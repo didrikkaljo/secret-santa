@@ -668,7 +668,7 @@ function rounds(s, d, me, iDuel){
       <p class="big" style="margin-top:12px">${whoTookIt}</p>${score(s, d)}
       <button class="btn" data-do="next_round" ${busy ? 'disabled' : ''}>Nästa rond</button>${earlierRounds(s, d)}`;
   }
-  if (d.kind === 'fifty_fifty') return `${heading}<p class="q">${esc(r.question)}</p>${voting(s, r.voted, me, iDuel)}${score(s, d)}${earlierRounds(s, d)}`;
+  if (d.kind === 'fifty_fifty') return `${heading}<p class="q">${esc(r.question)}</p>${voting(s, r.voted, me, iDuel, true)}${score(s, d)}${earlierRounds(s, d)}`;
   const answering = iDuel ? answerControls(s, d, r, me) : watching(s, d, r);
   return `${heading}${answering}${score(s, d)}${earlierRounds(s, d)}`;
 }
@@ -714,16 +714,24 @@ function watching(s, d, r){
 }
 
 /* The room votes on a 50/50 round and on a stage duel. Anyone can count the votes when someone has put their phone away. */
-function voting(s, voted, me, iDuel){
+/* 50/50: the duelists compare themselves for real, and the others judge who the statement is true for.
+   A stage duel: the others vote for the better performance. */
+function voting(s, voted, me, iDuel, isFiftyFifty = false){
   const voters = view.players.filter(p => p.id !== s.stealer && p.id !== s.owner);
   const iVote = voters.length ? !iDuel : true;
   const iHaveVoted = voted.includes(me.id);
   const missing = (voters.length ? voters : [player(s.stealer), player(s.owner)]).filter(p => !voted.includes(p.id));
   const waiting = missing.length ? `<p style="margin-top:10px">Väntar på röster från: ${missing.map(p => esc(p.name)).join(', ')}</p>` : '';
   const countNow = voted.length ? `<button class="btn ghost" data-do="count_votes" ${busy ? 'disabled' : ''}>Räkna rösterna nu (${voted.length})</button>` : '';
-  if (!iVote) return `<p style="margin-top:10px">De andra röstar.</p>${waiting}${countNow}`;
+  const forTheDuelists = isFiftyFifty
+    ? '<p style="margin-top:10px"><b>Jämför er med varandra</b>, till exempel rygg mot rygg eller med mobilerna framme. De andra dömer vem påståendet stämmer på.</p>'
+    : '<p style="margin-top:10px">De andra röstar.</p>';
+  if (!iVote) return `${forTheDuelists}${waiting}${countNow}`;
   if (iHaveVoted) return `<p class="big" style="margin-top:10px">Du har röstat! ${pickOne(QUIPS.voted, view.version >> 4)}</p>${waiting}${countNow}`;
-  return `<p style="margin-top:10px">Vem vinner?</p>${[s.stealer, s.owner].map(id =>
+  const forTheJudges = isFiftyFifty
+    ? '<p style="margin-top:10px"><b>Du är domare.</b> Låt dem jämföra sig, och rösta på den som påståendet stämmer på.</p>'
+    : '<p style="margin-top:10px"><b>Vem gjorde det bäst?</b></p>';
+  return `${forTheJudges}${[s.stealer, s.owner].map(id =>
     `<button class="btn ghost vote" data-do="vote" data-for="${id}" ${busy ? 'disabled' : ''}>${face(player(id), 'small')} ${name(id)}</button>`).join('')}${waiting}`;
 }
 
