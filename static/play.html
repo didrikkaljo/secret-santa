@@ -749,11 +749,15 @@ function lobby(){
       `<div>${face(p)}<b class="headline">${esc(p.name)}</b></div>`).join('')}</div>${sideGameLink()}${start}`);
 }
 
-/* Sidospelet: a game of its own on the big screen, steered from the phone. Only before and after the gifts. */
+/* Sidospelet: a game of its own on the big screen, steered from the phone. Only before and after the gifts.
+   Hidden for the 22nd: it has no Julbladet look yet. /sidospel still answers for whoever types the address. */
+const SIDE_GAME_IS_SHOWN = false;
 function sideGameLink(){
+  if (!SIDE_GAME_IS_SHOWN) return '';
   return `<a class="minor sheet side-link" href="/sidospel${esc(location.search)}">Sidospelet medan ni väntar</a>`;
 }
 function sideGameCard(){
+  if (!SIDE_GAME_IS_SHOWN) return '';
   return `<span class="label">Sidospelet</span><p>Styr en penna på tv:n med mobilen. Sist kvar vinner.</p>
     <a class="minor sheet" href="/sidospel${esc(location.search)}">Öppna sidospelet</a>`;
 }
