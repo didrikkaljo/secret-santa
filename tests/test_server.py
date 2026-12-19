@@ -12,7 +12,7 @@ import urllib.request
 import pytest
 
 import server
-from game import duel
+from game import duel, powers
 from game import live as live_game
 from tests.helpers import BANKS, NAMES, TurnsInArrivalOrder, assert_line_is_consistent
 
@@ -113,6 +113,12 @@ def table(tmp_path):
     table = Table(tmp_path)
     yield table
     table.close()
+
+
+def hand_out(table, player_id, kind):
+    """The deal at the start is random, so a test that needs one power gives it straight to its player."""
+    with table.live.lock:
+        table.live.state["players"][player_id]["power"] = {"kind": kind, "used": False}
 
 
 def seated(table, count):
@@ -219,6 +225,34 @@ def test_players_cannot_see_the_challenge_before_the_duel_or_reach_the_banks(tab
     assert table.request("GET", f"/api/host/banks?host_key={HOST_KEY}")[1]["animals"] == BANKS["animals"]
     for path in ("/static/../game/banks/tasks.json", "/game/banks/tasks.json", "/static/%2e%2e/server.py"):
         assert table.request("GET", path)[0] == 404
+
+
+def test_a_cheat_sheet_strikes_out_two_wrong_options_on_its_users_phone_and_nowhere_else(table):
+    tokens = seated(table, 3)
+    ada, bo, cy = tokens
+    table.must(tokens[cy], "start")
+    for player in tokens:
+        table.must(tokens[player], "unwrap", photo=A_PHOTO)
+    hand_out(table, bo, powers.CHEAT_SHEET)
+    table.must(tokens[bo], "steal", gift=1)
+    table.pass_time(10)
+    table.must(tokens[ada], "pick_duel", category="trivia")
+
+    table.must(tokens[bo], "power", kind=powers.CHEAT_SHEET)
+
+    right = table.state["steal"]["duel"]["round"]["answer"]
+    on_bos_phone = table.first_event(f"?token={tokens[bo]}")
+    struck = on_bos_phone["you"]["struck_out"]
+    options = on_bos_phone["steal"]["duel"]["round"]["options"]
+    assert len(struck) == 2 and right not in struck and set(struck) <= set(options)
+    for other_phone in (f"?token={tokens[ada]}", f"?token={tokens[cy]}", ""):
+        view = table.first_event(other_phone)
+        assert view.get("you", {}).get("struck_out", []) == []
+        assert "struck_out" not in json.dumps(view["steal"])
+        assert view["steal"]["duel"]["round"]["cheated"] == [bo]  # that it was used is announced, not what it struck
+
+    status, answer = table.play(tokens[bo], "power", kind=powers.CHEAT_SHEET)
+    assert status == 400 and "redan använt" in answer["error"]
 
 
 def test_host_routes_need_the_key_and_player_routes_need_a_token(table):
