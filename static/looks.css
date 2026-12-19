@@ -1,0 +1,43 @@
+/* Looks to try on the big screen, flipped with V (or ?look=a|b|c). A is the screen as it is.
+   B: the duelists split the screen like a fighting game, and the title is flat gold.
+   C: B, with wreaths instead of the garland and less decoration. */
+
+/* B and C: the title in one flat gold, no gradient and no glow */
+:is(.look-b,.look-c) .title h1{background:none;-webkit-background-clip:border-box;background-clip:border-box;
+  color:#d9ae55;-webkit-text-fill-color:#d9ae55;filter:none;text-shadow:0 .3vh 0 rgba(0,0,0,.45)}
+
+/* B and C: each duelist owns a half, from the edge in, with a big portrait. The same height in every phase. */
+:is(.look-b,.look-c) .versus{height:29vh;grid-template-rows:100%;gap:0;margin:0 -2vw}
+:is(.look-b,.look-c) .side{height:100%;overflow:hidden;border-radius:0;padding:1.5vh 2.5vw;gap:2.4vh;background:none}
+:is(.look-b,.look-c) .side.stealer{padding-right:4.5vw;background:linear-gradient(90deg,#86172e,rgba(134,23,46,.55) 60%,rgba(134,23,46,0));
+  clip-path:polygon(0 0,100% 0,90% 100%,0 100%)}
+:is(.look-b,.look-c) .side.owner{padding-left:4.5vw;background:linear-gradient(270deg,#4b2780,rgba(75,39,128,.55) 60%,rgba(75,39,128,0));
+  clip-path:polygon(10% 0,100% 0,100% 100%,0 100%)}
+:is(.look-b,.look-c) .side .face{width:20vh !important;border-width:.6vh;box-shadow:0 1vh 3vh rgba(0,0,0,.45)}
+:is(.look-b,.look-c) .side.stealer .face{border-color:#e05a70} :is(.look-b,.look-c) .side.owner .face{border-color:#a985e8}
+:is(.look-b,.look-c) .side .role{font-size:2.5vh;box-shadow:0 .4vh 1vh rgba(0,0,0,.3)}
+:is(.look-b,.look-c) .side .nm{font-size:min(6.4vh,3.2vw);white-space:nowrap;overflow-wrap:normal}
+:is(.look-b,.look-c) .side .persona li{color:rgba(236,223,203,.72)}
+:is(.look-b,.look-c) .side.won{box-shadow:none;filter:brightness(1.12)}
+:is(.look-b,.look-c) .side.won .nm{color:var(--gold)}
+:is(.look-b,.look-c) .prize{max-width:20vw;max-height:100%;padding:0 1vw}
+:is(.look-b,.look-c) .prize .present,:is(.look-b,.look-c) .prize img{width:13vh}
+:is(.look-b,.look-c) .prize img{height:13vh}
+:is(.look-b,.look-c) .prize .display{font-size:2.3vh}
+
+/* C: no garland, no candy-cane stripes, and more room at the top */
+.look-c #garland{display:none}
+.look-c #root{padding-top:4.5vh}
+.look-c .versus{margin-top:2.5vh}
+.look-c .board::before,.look-c .line::before,.look-c .prizes::before{display:none}
+/* the join code's white square is the brightest thing on the screen: a warm paper tone, still scannable */
+.look-c .back-in img{height:9vh;width:9vh;filter:sepia(.35) brightness(.86)}
+.look-c .back-in{gap:6.5vh;margin-right:3vh}
+
+/* C: two wreaths, one hung around the join code in the top right corner and its twin in the top left.
+   The join code is 9vh with its middle 9vh down, so a 21vh wreath from -1.5vh has it in the middle. */
+.wreath{position:fixed;top:-1.5vh;width:21vh;height:21vh;z-index:0;pointer-events:none;filter:drop-shadow(0 .8vh 1.2vh rgba(0,0,0,.55))}
+.wreath svg{width:100%;height:100%;display:block;overflow:visible}
+.wreath.right{right:calc(2vw - 3vh)}
+.wreath.left{left:calc(2vw - 3vh)}
+.wreath .glow{animation:twinkle var(--d) ease-in-out infinite alternate}
