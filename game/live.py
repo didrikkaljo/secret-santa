@@ -27,6 +27,7 @@ from game import (
     phone_duel,
     powers,
     public_view,
+    quick,
     reactions,
     rounds,
     rules,
@@ -97,12 +98,16 @@ class LiveGame:
         data_folder: Path | None = None,
         play_url: str | None = None,
         asked_file: Path | None = None,
+        quick_questions: bool = True,
+        quick_pause: float = 6.0,
     ) -> None:
         self.banks = banks
         self.photos_folder = photos_folder
         self.clock = clock
         self.rng = rng or random.Random()
         self.result_pause = result_pause  # how long a duel's result stays up before the gifts move
+        self.quick_questions = quick_questions  # snabbfrågor between duels; off, none is opened
+        self.quick_pause = quick_pause  # from a settled steal to the snabbfråga after it
         self.lock = threading.RLock()
         self.state = rules.new_game()
         self.identity = identity.new_identity()
@@ -222,6 +227,11 @@ class LiveGame:
             new = phone_duel.next_round(self.state, player_id, self.banks, self.rng, self.clock())
             self._commit(new, f"{self._name(player_id)} opened the next round")
 
+    def quick_answer(self, player_id: str, value: Any) -> None:
+        with self.lock:
+            new = quick.answer(self.state, player_id, value, self.clock())
+            self._commit(new, f"{self._name(player_id)} answered the quick question")
+
     def place_bet(self, player_id: str, backed_id: str) -> None:
         with self.lock:
             new = bets.place_bet(self.state, player_id, backed_id)
@@ -301,13 +311,13 @@ class LiveGame:
 
     def tick(self) -> None:
         """Closes a round whose time is up, and moves the gifts once a duel's result has been on the screens long
-        enough. Nothing else runs on a clock."""
+        enough. Between steals it opens and closes the snabbfrågor. Nothing else runs on a clock."""
         with self.lock:
             steal = self.state["steal"]
-            if steal is None:
-                self._first_seen.clear()
-                return
             now = self.clock()
+            if steal is None:
+                self._tick_between_steals(now)
+                return
             if rounds.time_is_up(steal, now):
                 self._commit(rounds.close_round_out_of_time(self.state, now), "round ran out of time")
                 return
@@ -318,6 +328,17 @@ class LiveGame:
 
             if result_has_been_shown:
                 self._commit(rules.resolve_steal(self.state), "steal resolved")
+
+    def _tick_between_steals(self, now: float) -> None:
+        """A snabbfråga waits a moment after the steal before it opens, so the room sees where the gift went."""
+        waiting_to_ask = ("quick", quick.steals_settled(self.state))
+        self._first_seen = {seen: at for seen, at in self._first_seen.items() if seen == waiting_to_ask}
+        if not self.quick_questions:
+            return
+        if quick.time_is_up(self.state, now):
+            self._commit(quick.close_out_of_time(self.state, now), "quick question ran out of time")
+        elif quick.is_due(self.state) and self._has_lasted(waiting_to_ask, self.quick_pause, now):
+            self._commit(quick.open_question(self.state, self.banks, self.rng, now), "quick question opened")
 
     def _has_lasted(self, situation: tuple, seconds: float, now: float) -> bool:
         first_seen = self._first_seen.setdefault(situation, now)

@@ -14,6 +14,7 @@ A phone-and-big-screen Christmas game. `README.md` has the game rules as players
 | `game/powers.py` | The superpowers: dealt one each at the start, used once, announced when used |
 | `game/personas.py` | Loads `personas.json`: who plays, their handicaps, and the family questions |
 | `game/awards.py` | Stilpoäng and the end screen's awards, counted from `state["log"]`, the record of every settled steal |
+| `game/quick.py` | Snabbfrågor: after every second duel the clock asks everyone one question, for stilpoäng |
 | `game/bets.py` | Satsningar: the others bet on a duel's winner until its first round is over; not on duels the room judges |
 | `game/reactions.py` | Which emojis a phone may throw at the big screen, and how often. Not part of the state |
 | `game/asked.py` | What earlier games asked, kept in `asked-questions.json`, so a new game does not repeat it |
@@ -59,9 +60,11 @@ A phone-and-big-screen Christmas game. `README.md` has the game rules as players
   reach only its user. Any new field that reaches players goes through `game/public_view.py`.
 - **Personas are private.** `personas.json` is about real people and is never committed; the fork is public.
   `personas.example.json` shows the shape. The family questions' answers are in the banks, so they never reach a phone.
-- **The clock.** The only thing that moves on its own is resolving a finished steal, after its result has been on
-  the screens for a few seconds (and after a guesstimate count-up has finished). Last call and the end follow from
-  moves: the last unwrap opens last call, and the game ends when nobody has a steal attempt left.
+- **The clock.** Three things move on their own: a finished steal is resolved after its result has been on the
+  screens for a few seconds (and after a guesstimate count-up has finished), a round answered on the phones closes
+  when its time is up, and between steals a snabbfråga opens and closes (`SANTA_QUICK=0` turns them off).
+  Last call and the end follow from moves: the last unwrap opens last call, and the game ends when nobody has a
+  steal attempt left.
 - **Language.** Everything people read is in Swedish: the pages, the banks and the rule messages. The code and its
   comments stay in English.
 

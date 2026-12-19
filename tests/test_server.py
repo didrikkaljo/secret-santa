@@ -12,7 +12,7 @@ import urllib.request
 import pytest
 
 import server
-from game import duel, powers, rounds
+from game import duel, powers, quick, rounds
 from game import live as live_game
 from tests.helpers import BANKS, NAMES, TurnsInArrivalOrder, assert_line_is_consistent
 
@@ -577,3 +577,33 @@ def test_a_player_can_join_as_a_christmas_figure_instead_of_a_selfie(table):
     assert status == 400 and "julfiguren" in answer["error"]
     status, answer = table.request("POST", "/api/join", {"name": "Bo"})
     assert status == 400 and "selfie" in answer["error"]
+
+
+def test_everyone_answers_a_quick_question_on_their_phones_after_the_second_duel(table):
+    tokens = seated(table, 3)
+    ada, bo, cy = tokens
+    table.host("start")
+    for player in (ada, bo, cy):
+        table.must(tokens[player], "unwrap", photo=A_PHOTO)
+    for stealer in (bo, cy):
+        table.must(tokens[stealer], "steal", gift=1)
+        table.host("declare_winner", player=ada)
+        table.pass_time(6)
+    table.pass_time(6)  # the room sees where the gift went, then the question comes
+    asked = table.first_event()["quick"]
+    assert asked["is_open"] and asked["answer"] is None and len(asked["options"]) == 4
+
+    status, answer = table.play(tokens[cy], "steal", gift=2)
+    assert status == 400 and "snabbfråga" in answer["error"]
+
+    right = table.state["quick"]["answer"]
+    wrong = next(option for option in asked["options"] if option != right)
+    table.must(tokens[bo], "quick_answer", value=right)
+    table.must(tokens[ada], "quick_answer", value=right)
+    table.must(tokens[cy], "quick_answer", value=wrong)
+    closed = table.first_event(f"?token={tokens[cy]}")["quick"]
+    assert not closed["is_open"] and closed["answer"] == right
+    assert closed["right"] == sorted([ada, bo]) and closed["first"] == bo
+    assert closed["answers"][cy] == wrong
+    assert table.first_event()["style"]["points"][bo] == 2
+    assert quick.DUELS_BETWEEN == 2

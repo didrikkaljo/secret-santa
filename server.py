@@ -151,6 +151,8 @@ class Handler(BaseHTTPRequestHandler):
             self.live.use_power(player_id, str(body["kind"]), body)
         elif path == "/api/next_round":
             self.live.next_round(player_id)
+        elif path == "/api/quick_answer":
+            self.live.quick_answer(player_id, body.get("value"))
         elif path == "/api/bet":
             self.live.place_bet(player_id, str(body["for"]))
         elif path == "/api/react":
@@ -308,7 +310,8 @@ def main() -> None:
     banks = personas.add_to_banks(tasks.load_banks(), set_up)
     asked_file = Path(os.environ.get("SANTA_ASKED") or ROOT / "asked-questions.json")
     live = live_game.LiveGame(
-        banks, data_folder / "photos", data_folder=data_folder, play_url=f"{base}/play", asked_file=asked_file
+        banks, data_folder / "photos", data_folder=data_folder, play_url=f"{base}/play", asked_file=asked_file,
+        quick_questions=os.environ.get("SANTA_QUICK", "1") != "0",
     )
     live.run_clock()
     server = make_server(live, host_key, port=port)

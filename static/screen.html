@@ -185,6 +185,20 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .choice{background:var(--well);border:.3vh solid var(--line);border-radius:1.4vh;padding:1.1vh;font-size:3vh;font-weight:600}
 .choice.right{background:var(--green);border-color:var(--green);color:#03170b}
 .question{font-size:4.6vh;font-weight:700;line-height:1.1}
+/* snabbfråga: the board alone, with everyone playing in a row under the answers */
+.quick{flex:1;display:flex;min-height:0;margin-top:2.5vh}
+.quick .board{gap:2.6vh}
+.quick .question{font-size:6vh;max-width:84vw}
+.quick .choice{font-size:3.6vh;padding:1.6vh}
+.quick-seats{display:flex;justify-content:center;gap:3vw;flex-wrap:wrap}
+.quick-seat{display:flex;flex-direction:column;align-items:center;gap:.5vh;opacity:.45;transition:opacity .2s}
+.quick-seat.in{opacity:1}
+.quick-seat .n{font-size:2.4vh;font-weight:600}
+.quick-seat .m{font-size:2vh;font-weight:600;color:var(--muted)}
+.quick-seat.in .face{border-color:var(--ink)}
+.quick-seat.right .face{border-color:var(--gold);box-shadow:0 0 3vh rgba(231,184,79,.45)}
+.quick-seat.right .m{color:var(--gold);font-size:2.6vh}
+.quick-seat.wrong:not(.right) .face{border-color:var(--line);filter:saturate(.5)}
 .pips{display:inline-flex;gap:.8vh;vertical-align:middle}
 .pip{width:2.4vh;height:2.4vh;border-radius:50%;border:.3vh solid var(--gold)}
 .pip.on{background:var(--gold)}
@@ -302,6 +316,8 @@ const genitive = name => /[sxz]$/i.test(name) ? name : name + 's';
 /* The jokes, picked by a stable seed so a line stays put until the situation changes. */
 const pickOne = (lines, seed) => lines[Math.abs([...String(seed)].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 7)) % lines.length];
 const QUIPS = {
+  quickFirst: ['Försök se ödmjuk ut.', 'Ni andra får öva till nästa gång.', 'Tummen satt där den skulle.'],
+  quickNobody: ['Rätt svar stod på skärmen hela tiden.', 'Vi går vidare och låtsas att det aldrig hände.', 'Tur att det inte var en duell.'],
   waitingForStart: ['Vem som helst. Ingen? Okej, vi väntar.', 'Ingen stress. Jo, lite.', 'Tomten har inte hela natten.', 'Den som trycker först får äran.'],
   allOpened: ['Nu börjar det roliga.', 'Nu ser vi vem som är snäll på riktigt.', 'Inga fler hemligheter. Bara girighet.'],
   noGifts: ['Spänningen är olidlig.', 'Allt är fortfarande möjligt.', 'Det doftar förväntan. Och glögg.'],
@@ -338,6 +354,7 @@ function render(){
   const screen = view.phase === 'lobby' ? lobby()
     : view.phase === 'ended' ? finale()
     : view.steal ? duel()
+    : quickIsShown(view.quick) ? quick()
     : table();
   root.innerHTML = header() + screen + powerBanner() + featBanner();
   paintCountUp();
@@ -371,6 +388,7 @@ function header(){
   if (view.phase === 'lobby') ribbon = `<b>${view.players.length}</b> med i spelet`;
   else if (view.phase === 'ended') { ribbon = 'Tack för att ni spelade!'; status = pickOne(QUIPS.finale, view.gifts.length); }
   else if (view.steal) ribbon = '<b>Stöld!</b>';
+  else if (quickIsShown(view.quick)) ribbon = '<b>Snabbfråga!</b>';
   else if (view.phase === 'last_call') { ribbon = '<span class="lastcall">Sista chansen att stjäla</span>'; status = stillStealing(); }
   else if (view.turn === null) ribbon = 'Alla paket är öppnade';
   else ribbon = `Paket <b>${view.gifts.length + 1}</b> på väg`;
@@ -431,6 +449,46 @@ function table(){
     ${view.gifts.length ? `<div class="gifts" style="${wallGrid()}">${cards}</div>` : `<div class="empty">Inga paket öppnade än. ${pickOne(QUIPS.noGifts, view.players.length)}</div>`}
     ${lastSteal()}</div>`;
   return `<div class="play">${line}${wall}</div>`;
+}
+
+/* Snabbfråga: between duels everyone answers one question on their phone, for stilpoäng. Its result stays up for
+   a while, then the table comes back; a steal takes the screen at once. */
+let quickEnd = null;
+const quickIsShown = q => Boolean(q) && (q.is_open || serverNow() < q.shown_until);
+function quick(){
+  const q = view.quick;
+  clearTimeout(quickEnd);
+  if (!q.is_open) quickEnd = setTimeout(render, (q.shown_until - serverNow()) * 1000 + 150);
+  const earned = id => q.points.right + (q.first === id ? q.points.first : 0);
+  const seat = p => {
+    const hasAnswered = q.answered.includes(p.id), wasRight = q.right.includes(p.id);
+    const look = q.is_open ? (hasAnswered ? 'in' : '') : wasRight ? 'in right' : 'in wrong';
+    const mark = q.is_open ? (hasAnswered ? 'Har svarat' : 'Tänker…')
+      : wasRight ? `+${earned(p.id)}${q.first === p.id ? ' · först' : ''}` : hasAnswered ? esc(q.answers[p.id]) : 'Hann inte';
+    return `<div class="quick-seat ${look}">${face(p, 'width:9vh')}<div class="n">${esc(p.name)}</div><div class="m">${mark}</div></div>`;
+  };
+  const choices = q.options.map(o => `<div class="choice ${!q.is_open && o === q.answer ? 'right' : ''}">${esc(o)}</div>`).join('');
+  const firstToo = q.points.first ? ` Först med rätt svar får ${q.points.first} till.` : '';
+  const outcome = q.is_open ? `Svara på mobilen. Rätt svar ger ${q.points.right} stilpoäng.${firstToo}`
+    : q.first ? `<b>${esc(nameOf(q.first))}</b> var först med rätt svar. ${pickOne(QUIPS.quickFirst, q.id)}`
+    : `Ingen hade rätt. ${pickOne(QUIPS.quickNobody, q.id)}`;
+  return `<div class="quick"><div class="board">
+    <div class="round-head"><span class="kind mono">⚡ Snabbfråga · alla svarar</span>${countdown(q)}</div>
+    <div class="question">${esc(q.question)}</div>
+    <div class="choices">${choices}</div>
+    <div class="quick-seats">${view.players.map(seat).join('')}</div>
+    <div class="text">${q.out_of_time && !q.is_open ? '⏰ Tiden tog slut. ' : ''}${outcome}</div></div></div>`;
+}
+function noticeQuick(now, before){
+  const q = now.quick, sameBefore = before && before.quick && q && before.quick.id === q.id ? before.quick : null;
+  if (!q || !before) return;
+  const justOpened = q.is_open && !sameBefore;
+  const justClosed = !q.is_open && sameBefore && sameBefore.is_open;
+  if (justOpened) { Challenger.fx.whoosh(0, .5); Narrator.say('quickOpens'); }
+  if (justClosed) {
+    Challenger.fx.impact(0, .9);
+    if (q.first) Narrator.say('quickFirst', {name: nameOf(q.first)}); else Narrator.say('quickNobody');
+  }
 }
 
 function lastSteal(){
@@ -901,6 +959,7 @@ function narrate(now, before){
 function reactTo(now, before){
   narrate(now, before);
   noticeFeats(now, before);
+  noticeQuick(now, before);
   const powerWasJustUsed = now.last_power && (!before || !before.last_power || before.last_power.id !== now.last_power.id);
   if (powerWasJustUsed) { Challenger.fx.glitch(0, .7); Challenger.fx.impact(.15, 1); }
   const s = now.steal;

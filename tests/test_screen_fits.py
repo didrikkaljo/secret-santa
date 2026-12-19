@@ -167,6 +167,18 @@ def test_the_big_screen_fits_its_window_in_every_phase(table):
         table.must(tokens[stealer], "next_round")
         answer_the_round(table, tokens, right_for=stealer, wrong_for=defender)
     table.pass_time(6)
+
+    table.must(tokens[ids[2]], "steal", gift=1)
+    table.host("declare_winner", player=ids[2])
+    table.pass_time(6)
+    table.pass_time(6)
+    assert table.state["quick"]["is_open"]
+    table.must(tokens[ids[0]], "quick_answer", value=table.state["quick"]["answer"])
+    assert_the_screen_fits(table, "a quick question")
+    for player in ids[1:]:
+        table.must(tokens[player], "quick_answer", value=table.state["quick"]["options"][0])
+    assert_the_screen_fits(table, "a quick question's answer")
+
     for player in ids[4:]:
         table.must(tokens[player], "unwrap", photo=A_PICTURE)
     for player in ids:

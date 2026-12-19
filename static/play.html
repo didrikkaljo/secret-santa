@@ -449,7 +449,45 @@ function body(me){
   if (view.phase === 'lobby') return lobby();
   if (view.phase === 'ended') return ended(me);
   if (view.steal) return powerNews() + doneNewsCard() + stealScreen(me) + betCard(me) + powerCard(me) + afterTheSteal(me);
-  return powerNews() + doneNewsCard() + turnCard(me) + powerCard(me) + lastStealCard() + stealList(me);
+  return quickCard(me) + powerNews() + doneNewsCard() + turnCard(me) + powerCard(me) + lastStealCard() + stealList(me);
+}
+
+/* ---- snabbfråga: between duels everyone answers one question, for stilpoäng ---- */
+const myQuickPicks = {};  // question id -> what this phone answered, to show it until the question closes
+let quickEnd = null;
+const quickIsShown = q => Boolean(q) && (q.is_open || serverNow() < q.shown_until);
+function quickCard(me){
+  const q = view.quick;
+  clearTimeout(quickEnd);
+  if (!quickIsShown(q)) return '';
+  const head = `<h2 class="round-h">⚡ Snabbfråga${countdown(q)}</h2><p class="q">${esc(q.question)}</p>`;
+  if (!q.is_open) {
+    quickEnd = setTimeout(render, (q.shown_until - serverNow()) * 1000 + 150);
+    return `<div class="card hot">${head}<p class="answer">Rätt svar: ${esc(q.answer)}</p>${myQuickResult(q, me)}${whoWasRight(q)}</div>`;
+  }
+  if (q.answered.includes(me.id)) {
+    const mine = myQuickPicks[q.id] !== undefined ? `<p class="big" style="margin-top:10px">Ditt svar: ${esc(myQuickPicks[q.id])}</p>` : '';
+    const waitingFor = view.players.filter(p => !q.answered.includes(p.id)).map(p => esc(p.name));
+    return `<div class="card hot">${head}${mine}<p>Låst! ${pickOne(QUIPS.locked, 'quick' + q.id)}</p>
+      ${waitingFor.length ? `<p style="margin-top:10px">Väntar på ${waitingFor.join(', ')}.</p>` : ''}</div>`;
+  }
+  const firstToo = q.points.first ? ` Den som är först med rätt svar får ${q.points.first} till.` : '';
+  return `<div class="card hot">${head}
+    <p style="margin-top:6px">Alla svarar. Rätt svar ger ${q.points.right} stilpoäng.${firstToo}</p>
+    ${q.options.map(option => `<button class="btn ghost" data-do="quick_answer" data-value="${esc(option)}" ${busy ? 'disabled' : ''}>${esc(option)}</button>`).join('')}</div>`;
+}
+function myQuickResult(q, me){
+  const mine = (q.answers || {})[me.id];
+  if (mine === undefined) return '<p class="big">Du hann inte svara.</p>';
+  if (!q.right.includes(me.id)) return `<p class="big">Du svarade ${esc(mine)}. Det var fel.</p>`;
+  const wasFirst = q.first === me.id;
+  const earned = q.points.right + (wasFirst ? q.points.first : 0);
+  return `<p class="big">${wasFirst ? 'Du var först med rätt svar!' : 'Du svarade rätt!'} +${earned} stilpoäng</p>`;
+}
+function whoWasRight(q){
+  if (!q.right.length) return '<p style="margin-top:8px">Ingen hade rätt.</p>';
+  const inOrder = [q.first, ...q.right.filter(id => id !== q.first)];
+  return `<p style="margin-top:8px">Hade rätt: ${inOrder.map((id, i) => `<b>${name(id)}</b>${i === 0 ? ' (först)' : ''}`).join(', ')}.</p>`;
 }
 
 /* ---- superpowers ---- */
@@ -1036,6 +1074,7 @@ app.addEventListener('click', e => {
   if (what === 'bet') return move('/api/bet', {for: target.dataset.for});
   if (what === 'memento') return makeMemento();
   if (what === 'pass') { rememberMyPick('passade'); return move('/api/answer', {pass: true}); }
+  if (what === 'quick_answer') { myQuickPicks[view.quick.id] = target.dataset.value; return move('/api/quick_answer', {value: target.dataset.value}); }
   if (what === 'answer') { rememberMyPick(target.dataset.value); return move('/api/answer', {value: target.dataset.value}); }
   if (what === 'send_typed') {
     const isGuess = Boolean(target.dataset.guess);

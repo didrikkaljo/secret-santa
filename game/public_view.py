@@ -6,6 +6,7 @@ Pure. This is the one place that enforces the secrecy rules:
 - who voted is public, but not for whom until the vote is over;
 - the guesses of a guesstimate round are sent with its answer, and the pages hold the result back
   until the big screen's count-up is over;
+- the answer of a snabbfråga, and what each player answered, stay hidden until it is closed.
 The banks and the tokens are not part of the state, so they cannot leak from here.
 """
 
@@ -39,8 +40,33 @@ def public_view(state: State) -> dict[str, Any]:
         "last_steal": copy.deepcopy(state["last_steal"]),
         "last_power": copy.deepcopy(state.get("last_power")),
         "last_done": copy.deepcopy(state.get("last_done")),
+        "quick": _public_quick(state.get("quick")),
         "style": awards.style(state),
         "awards": awards.awards(state) if state["phase"] == rules.ENDED else None,
+    }
+
+
+def _public_quick(asked: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Who has answered is public at once. What they answered, and the answer, only when the question is closed."""
+    if asked is None:
+        return None
+    is_closed = not asked["is_open"]
+    answers = asked["answers"]
+    return {
+        "id": asked["id"],
+        "subject": asked["subject"],
+        "question": asked["question"],
+        "options": list(asked["options"]),
+        "is_open": asked["is_open"],
+        "answer_by": asked["answer_by"],
+        "answered": sorted(answers),
+        "out_of_time": asked.get("out_of_time", False),
+        "answer": asked["answer"] if is_closed else None,
+        "answers": {player: given["value"] for player, given in answers.items()} if is_closed else None,
+        "right": list(asked.get("right", [])),
+        "first": asked.get("first"),
+        "shown_until": asked.get("shown_until"),
+        "points": {"right": awards.POINTS["quick_right"], "first": awards.POINTS["quick_first"]},
     }
 
 

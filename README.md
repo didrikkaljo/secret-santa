@@ -73,6 +73,7 @@ Settings, all optional, as environment variables:
 | `SANTA_HOST_KEY` | The admin key | random each start |
 | `SANTA_PUBLIC_URL` | The address phones use, if the guessed Wi-Fi address is wrong | `http://<wifi address>:<port>` |
 | `SANTA_DATA` | Where the game and the photos are saved | `data/` |
+| `SANTA_QUICK` | `0` turns off the snabbfrågor between duels | on |
 
 ## Så går spelet till
 
@@ -108,10 +109,11 @@ Settings, all optional, as environment variables:
 6. **En vunnen stöld** byter paketen. Om den som stal inte hade något paket än tar försvararen dennes plats i kön.
 7. **Stilpoäng och priser.** Utöver paketen samlar alla stilpoäng: lyckad stöld 2, försvarat paket 2, hämnd (att sno
    tillbaka sitt eget paket) 3 extra, en sköld som studsar 1, varje röst i en scenduell 1, en reaktion under 250 ms 1,
-   och tre vunna dueller i rad (hattrick) 3. Rätt satsning ger 1. TV:n visar topplistan under spelet och en banner vid
+   och tre vunna dueller i rad (hattrick) 3. Rätt satsning ger 1. Efter varannan duell kommer en **snabbfråga** som
+   alla svarar på i mobilen inom 20 sekunder: rätt svar ger 1, och den som är först med rätt svar får 1 till. TV:n visar topplistan under spelet och en banner vid
    hämnd och hattrick. På slutskärmen delas priserna ut: flest stilpoäng, Kvällens tjuv, Mest girig, Största offret,
-   Försvarsmuren, Kvällens skådespelare, Snabbast i stan, Hämnaren, Kvällens orakel, Satsade på fel häst och
-   Pacifisten.
+   Försvarsmuren, Kvällens skådespelare, Snabbast i stan, Hämnaren, Kvällens orakel, Satsade på fel häst,
+   Snabbtänkt och Pacifisten.
 8. **Satsa på duellen.** De som inte är med i en duell satsar på mobilen på vem som vinner, en gång per duell och
    tills första ronden är avgjord. Vem man satsat på är hemligt tills satsningen stänger. I 50/50 och scendueller
    dömer ni själva, så där går det inte att satsa, och satsningar som gjordes innan duellen valdes räknas inte.

@@ -16,7 +16,7 @@ import copy
 import random
 from typing import Any
 
-from game import bets, duel, gift_names, rounds
+from game import bets, duel, gift_names, quick, rounds
 from game.errors import require
 
 State = dict[str, Any]
@@ -59,6 +59,8 @@ def new_game() -> State:
         "used_animals": [],
         "used_trivia_ids": [],
         "log": [],  # every settled steal, oldest first: what style points and the awards are counted from
+        "quick": None,  # the latest snabbfråga, open or closed
+        "quick_log": [],  # who was right on every closed snabbfråga
     }
 
 
@@ -252,6 +254,7 @@ def start_steal(
     stealer = player_in(state, stealer_id)
     require(game_is_in_play(state), "Det går inte att stjäla just nu.")
     require(not a_steal_is_running(state), "En annan stöld pågår. En i taget, det här är ingen auktion.")
+    require(not quick.is_open(state), "En snabbfråga pågår. Svara på den först, stjäl sedan.")
     require(has_steal_attempt_left(stealer), "Du har inga stöldförsök kvar. Girighet har sina gränser.")
     gift = gift_in(state, gift_number)
     require(gift["holder"] != stealer_id, "Du har redan det paketet. Att stjäla från sig själv är ett nytt bottenrekord.")

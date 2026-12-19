@@ -62,6 +62,20 @@ const SWEDISH = {
     'Sista chansen att stjäla. Ingen dömer er. Eller jo, alla gör det.',
     'Alla paket är öppnade. Nu släpper vi girigheten fri.',
   ],
+  quickOpens: [
+    'Snabbfråga! Alla svarar på mobilen. Ni har tjugo sekunder.',
+    'Dags för en snabbfråga. Alla är med, och rätt svar ger stilpoäng.',
+    'Snabbfråga till alla. Tjugo sekunder, sedan är det för sent.',
+  ],
+  quickFirst: [
+    '{name} var först med rätt svar. Försök se ödmjuk ut.',
+    'Rätt och snabbast: {name}. Ni andra får öva till nästa gång.',
+    '{name} tar det. Tummen satt där den skulle.',
+  ],
+  quickNobody: [
+    'Ingen hade rätt. Svaret stod på skärmen hela tiden.',
+    'Noll rätt. Vi går vidare och låtsas att det aldrig hände.',
+  ],
   saidDone: [
     '{name} stjäl inte mer. Ett ovanligt fall av julanda.',
     '{name} är klar. Nöjd, eller bara rädd?',
@@ -130,6 +144,20 @@ const ENGLISH = {
     "Every present is open. Now we'll see who you really are.",
     "Last chance to steal. Nobody's judging. Well, everybody is.",
     "All the presents are out. Let the greed begin.",
+  ],
+  quickOpens: [
+    "Quick question! Everyone answers on their phone. You have twenty seconds.",
+    "Time for a quick question. Everyone plays, and a right answer is worth style points.",
+    "A quick question for everyone. Twenty seconds, then it's too late.",
+  ],
+  quickFirst: [
+    "{name} was first with the right answer. Try to look humble.",
+    "Right, and fastest: {name}. The rest of you can practise.",
+    "{name} takes it. That thumb knew where to go.",
+  ],
+  quickNobody: [
+    "Nobody got it. The answer was on the screen the whole time.",
+    "Zero right. Let's move on and pretend that never happened.",
   ],
   saidDone: [
     "{name} is done stealing. A rare case of Christmas spirit.",
