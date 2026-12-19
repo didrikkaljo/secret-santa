@@ -69,6 +69,19 @@ function fitText(ctx, text, maxWidth){
   return shortened + '…';
 }
 
+/* a prize's winners under its title: on one line while the letters stay big, else shared out over two */
+function winnersOfAPrize(ctx, names, x, y, maxWidth){
+  const fits = (text, px) => { ctx.font = HEADLINE(px); return ctx.measureText(text).width <= maxWidth; };
+  for (let px = 52; px >= 40; px -= 2) if (fits(names, px)) return ctx.fillText(names, x, y + 50);
+  const parts = names.split(' & ');
+  const firstLineCount = Math.ceil(parts.length / 2);
+  const lines = [parts.slice(0, firstLineCount).join(' & ') + ' &', parts.slice(firstLineCount).join(' & ')];
+  let px = 36;
+  while (px > 22 && !lines.every(line => fits(line, px))) px -= 2;
+  ctx.font = HEADLINE(px);
+  lines.forEach((line, i) => ctx.fillText(fitText(ctx, line, maxWidth), x, y + 34 + i * 32));
+}
+
 /* small wide capitals, spaced out */
 function label(ctx, text, x, y, px, colour = INK){
   ctx.font = LABEL(px); ctx.fillStyle = colour; ctx.letterSpacing = `${px * .15}px`;
@@ -158,8 +171,8 @@ async function make(view){
   prizes.forEach((prize, i) => {
     const x = MARGIN + 26 + (i % 2) * column, y = boxTop + PRIZES_TOP - 4 + Math.floor(i / 2) * PRIZE_LINE;
     label(ctx, prize.title, x, y, 15, RED);
-    ctx.fillStyle = INK; ctx.font = HEADLINE(52);
-    ctx.fillText(fitText(ctx, prize.who.toUpperCase(), column - 24), x, y + 50);
+    ctx.fillStyle = INK;
+    winnersOfAPrize(ctx, prize.who.toUpperCase(), x, y, column - 24);
   });
   if (!prizes.length) { ctx.fillStyle = INK; ctx.font = TEXT(32, 'italic'); ctx.fillText('Inga priser i år. Ni var för snälla.', MARGIN + 26, boxTop + PRIZES_TOP + 34); }
 
