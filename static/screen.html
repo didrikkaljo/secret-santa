@@ -893,9 +893,20 @@ function roomLine(s, d, r){
   if (r.is_open) return `<p class="room-line deck">Publiken svarar också: <b>${(r.crowd_answered || []).length} av ${room.length}</b> har svarat</p>`;
   if (!r.crowd || !Object.keys(r.crowd).length) return '';
   const right = r.crowd_right || [];
-  const who = right.length ? `${d.kind === 'guesstimate' ? 'Närmast i publiken' : 'Rätt i publiken'}: <b>${right.map(id => esc(nameOf(id))).join(', ')}</b>`
+  if (d.kind === 'guesstimate') return `<p class="room-line deck">${theRoomsGuesses(r, right)}</p>`;
+  const who = right.length ? `Rätt i publiken: <b>${right.map(id => esc(nameOf(id))).join(', ')}</b>`
     : 'Ingen i publiken hade rätt';
   return `<p class="room-line deck">${who}</p>`;
+}
+/* every guess from the room, closest first; the closest take the stilpoäng and stand in bold */
+function theRoomsGuesses(r, closest){
+  const offBy = value => Math.abs(Number(value) - Number(r.answer));
+  const guesses = Object.entries(r.crowd).sort(([, a], [, b]) => offBy(a) - offBy(b));
+  const oneGuess = ([id, value]) => {
+    const said = `${esc(nameOf(id))} ${givenAnswer('guesstimate', value)}`;
+    return closest.includes(id) ? `<b>${said}</b>` : said;
+  };
+  return `Publiken gissade: ${guesses.map(oneGuess).join(' · ')}`;
 }
 
 /* ---------------- guesstimate count-up ----------------
