@@ -14,7 +14,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from game import awards, duel, powers, rules
+from game import awards, duel, powers, rounds, rules
 
 State = dict[str, Any]
 
@@ -128,4 +128,20 @@ def _public_round(full: dict[str, Any]) -> dict[str, Any]:
         "guesses_were_equally_close": full.get("guesses_were_equally_close", False),
         "count_up": full.get("count_up"),
         "cheated": sorted(full.get("struck_out", {})),
+        **(_who_was_quicker(full) if round_is_closed else {}),
     }
+
+
+def _who_was_quicker(full: dict[str, Any]) -> dict[str, Any]:
+    """When both duelists were right, the first answer took the round: say so, and by how much."""
+    answers = full.get("answers", {})
+    right = {
+        player: given["at"]
+        for player, given in answers.items()
+        if not given.get("passed") and full.get("answer") is not None and rounds.is_the_right_answer(given["value"], full["answer"])
+    }
+    both_were_right = len(right) == 2 and len(answers) == 2
+    if not both_were_right:
+        return {"right": sorted(right)}
+    first, second = sorted(right.values())
+    return {"right": sorted(right), "quicker_by": round(second - first, 1)}

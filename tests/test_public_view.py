@@ -90,3 +90,16 @@ def test_a_winner_declared_before_the_duel_was_picked_can_still_be_shown():
     state = host_actions.declare_duel_winner(state, bo)
     shown = public_view.public_view(state)["steal"]["duel"]
     assert shown["winner"] == bo and shown["score"] == {} and shown["closed_rounds"] == []
+
+
+def test_when_both_are_right_the_screens_say_who_was_quicker_and_by_how_much():
+    from game import phone_duel
+
+    state, (ada, bo, _, _) = all_unwrapped(4)
+    state = rules.start_steal(state, bo, 1, random.Random(1), 0.0)
+    state = phone_duel.pick_duel(state, ada, duel.TRIVIA, BANKS, random.Random(1), 100.0)
+    right = state["steal"]["duel"]["round"]["answer"]
+    state = phone_duel.answer(state, ada, right, now=101.0)
+    state = phone_duel.answer(state, bo, right, now=102.3)
+    shown = public_view.public_view(state)["steal"]["duel"]["round"]
+    assert shown["winner"] == ada and shown["right"] == sorted([ada, bo]) and shown["quicker_by"] == 1.3

@@ -347,7 +347,7 @@ const ANIMS = {
     at(700, () => { bars.style.opacity = 1; nosig.style.display = 'none'; });
     at(830, () => { bars.style.opacity = 0; });
     const c = el('div','center',w,
-      `<div class="mono">&gt; INCOMING TRANSMISSION_</div>
+      `<div class="mono">&gt; INKOMMANDE SÄNDNING_</div>
        ${portrait(d.stealerPhoto)}
        <div class="name glitch" data-text="${esc(d.stealer)}" style="font-size:${size(d.stealer,15,110,d.stealerPhoto?16:26)}">${esc(d.stealer)}</div>
        <div class="mono typed" style="color:#fff"></div>

@@ -94,6 +94,10 @@ li .mini{width:auto;margin:0;padding:8px 14px;font-size:15px}
 .pad.go{background:var(--green);color:#03170b}
 .pad.done{background:rgba(0,0,0,.25);color:var(--ink)}
 .locked{color:var(--muted);font-size:14px;font-weight:800}
+.candy{height:14px;border-radius:99px;background:rgba(0,0,0,.35);overflow:hidden;margin-top:12px;box-shadow:inset 0 0 0 1px var(--line)}
+.candy-bar{height:100%;border-radius:99px;background:repeating-linear-gradient(-45deg,var(--red) 0 10px,#fff 10px 20px);animation:candy linear forwards}
+@keyframes candy{from{width:100%}to{width:0}}
+.candy-text{font-size:14px;color:var(--muted);margin-top:6px;font-weight:800}
 /* something to fiddle with while waiting: a tap on the background throws snow and stars */
 .spark{position:fixed;z-index:50;pointer-events:none;font-size:22px;line-height:1;transform:translate(-50%,-50%);
   animation:spark .9s cubic-bezier(.15,.7,.3,1) forwards}
@@ -560,10 +564,22 @@ function stealScreen(me){
     : `${name(s.stealer)} försöker stjäla paket ${s.gift} från ${name(s.owner)}`;
   let inner;
   if (!d) inner = beforeTheDuel(s, me);
-  else if (duelIsShownAsFinished(d)) inner = `<p class="big">${name(d.winner)} vinner duellen!</p>${!iDuel ? '' : `<p>${d.winner === me.id ? pickOne(QUIPS.won, s.id) : pickOne(QUIPS.lost, s.id)}</p>`}${d.kind === 'stage' ? stageVotes(s, d) : score(s, d) + earlierRounds(s, d)}`;
+  else if (duelIsShownAsFinished(d)) inner = `<p class="big">${name(d.winner)} vinner duellen!</p>${!iDuel ? '' : `<p>${d.winner === me.id ? pickOne(QUIPS.won, s.id) : pickOne(QUIPS.lost, s.id)}</p>`}${candyCane(s)}${d.kind === 'stage' ? stageVotes(s, d) : score(s, d) + earlierRounds(s, d)}`;
   else if (d.kind === 'stage') inner = stage(s, d, me, iDuel);
   else inner = rounds(s, d, me, iDuel);
   return `<div class="card alarm"><h2>Stöld</h2><p class="big">${headline}</p></div><div class="card hot">${inner}</div>`;
+}
+
+/* While a duel's result is up, the gifts wait a few seconds before they move. A candy cane is eaten meanwhile,
+   so everyone can see that something is about to happen. Timed from when this page first showed the result. */
+const resultSeenAt = {};
+function candyCane(s){
+  const key = `${s.id}-${s.rematched ? 1 : 0}`;
+  resultSeenAt[key] = resultSeenAt[key] || Date.now();
+  const total = view.result_pause || 8;
+  const elapsed = Math.min(total, (Date.now() - resultSeenAt[key]) / 1000);
+  return `<div class="candy"><div class="candy-bar" style="animation-duration:${total}s;animation-delay:-${elapsed.toFixed(2)}s"></div></div>
+    <div class="candy-text">🍬 ${s.duel && s.duel.winner === s.stealer ? 'Paketen flyttas strax…' : 'Tillbaka till bordet strax…'}</div>`;
 }
 
 /* The defender picks the duel, once the takeover on the big screen is over. */
@@ -610,7 +626,9 @@ function givenAnswer(kind, value){
 function whatTheyAnswered(s, d, r){
   if (!r.answers) return '';
   const shown = id => (r.passed || []).includes(id) ? 'passade' : givenAnswer(d.kind, r.answers[id]);
-  return `<p>${[s.stealer, s.owner].map(id => `${name(id)}: <b>${shown(id)}</b>`).join(' · ')}</p>`;
+  const bothRight = r.quicker_by !== undefined && r.winner;
+  const quicker = bothRight ? ` Båda svarade rätt, men <b>${name(r.winner)}</b> var ${r.quicker_by < 0.1 ? 'en hårsmån' : `${String(r.quicker_by).replace('.', ',')} s`} snabbare.` : '';
+  return `<p>${[s.stealer, s.owner].map(id => `${name(id)}: <b>${shown(id)}</b>`).join(' · ')}</p>${quicker ? `<p>${quicker.trim()}</p>` : ''}`;
 }
 function howTheyVoted(s, votes){
   if (!votes) return '';

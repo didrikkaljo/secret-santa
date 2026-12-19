@@ -445,6 +445,7 @@ class LiveGame:
         else:
             view = public_view.public_view(self.state)
         view["about_us_questions"] = len(self.banks.get("about_us", []))
+        view["result_pause"] = self.result_pause  # how long a result stays up, so the pages can show it running out
         view["now"] = self.clock()  # lets a page count down against the server's clock, not its own
         view["version"] = self.version()
         return json.dumps(view)
