@@ -30,7 +30,7 @@ Host key:    <key>
    Systemröst → Hantera röster, och starta sedan om webbläsaren. Siris röster går inte att använda i en webbläsare.
    Kugghjulet nere till höger (eller **S**) öppnar inställningarna: berättaren av eller på, berättaren på svenska
    eller engelska, och ljudeffekterna av eller på. Valen sparas i webbläsaren. Resten av storskärmen är på svenska.
-2. Alla skannar QR-koden, väljer vem de är (om `personas.json` finns), skriver ett smeknamn och väljer en
+2. Alla skannar QR-koden, väljer vem de är (om `personas.json` finns, annars skriver de ett namn) och väljer en
    animerad julfigur (tomten, Rudolf, pepparkakan…) eller tar en selfie. På selfien går det att lägga klistermärken
    och ett färgfilter. Paketfotona skickas som de är.
 3. När alla är med trycker någon på **Starta spelet** på sin mobil.

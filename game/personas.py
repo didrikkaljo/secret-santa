@@ -7,7 +7,8 @@
       "personas": [
         {"id": "anna", "name": "Anna", "job": "Barnmorska",
          "good_at": ["Huvudräkning"], "bad_at": ["Att sjunga rent"],
-         "tagline": "Har aldrig förlorat i Alfapet", "cant_pick": ["maths"]}
+         "tagline": "Har aldrig förlorat i Alfapet", "lines": ["Jag har räknat på det här. Du förlorar."],
+         "cant_pick": ["maths"]}
       ],
       "about_us": [
         {"id": "japan", "question": "Vem av oss har bott i Japan?", "answer": "anna"}
@@ -15,6 +16,8 @@
       "fifty_fifty": [...], "tasks": [...]   (optional: added to the ordinary banks)
     }
 
+`lines` is what the persona says in the speech bubble when they duel, in their own voice; without any, the big
+screen shows `facts` instead.
 `cant_pick` is the handicap: duels this player may not choose, because they would win them too easily.
 An answer in `about_us` is a persona id, or "ingen" when the true answer is none of us. "Ingen av oss" is always
 one of the options, so a question whose answer is nobody is not given away. A question about someone is drawn only
@@ -31,7 +34,7 @@ from game import duel
 
 Persona = dict[str, Any]
 
-PUBLIC_FIELDS = ("id", "name", "job", "good_at", "bad_at", "tagline", "facts", "cant_pick")
+PUBLIC_FIELDS = ("id", "name", "job", "good_at", "bad_at", "tagline", "facts", "lines", "cant_pick")
 NOBODY = "ingen"  # the answer to a "Vem av oss...?" question that none of us is
 NOBODY_OPTION = "Ingen av oss"
 
@@ -86,6 +89,8 @@ def _checked_persona(entry: dict[str, Any]) -> Persona:
     cant_pick = list(entry.get("cant_pick", []))
     facts = entry.get("facts", [])
     _require(isinstance(facts, list) and all(isinstance(fact, str) for fact in facts), f"{entry['name']}: facts is a list of sentences.")
+    lines = entry.get("lines", [])
+    _require(isinstance(lines, list) and all(isinstance(line, str) for line in lines), f"{entry['name']}: lines is a list of sentences.")
     unknown_duels = [category for category in cant_pick if category not in duel.CATEGORIES]
     _require(not unknown_duels, f"{entry['name']}: unknown duel in cant_pick: {unknown_duels}. Use {list(duel.CATEGORIES)}.")
     return {
@@ -96,6 +101,7 @@ def _checked_persona(entry: dict[str, Any]) -> Persona:
         "bad_at": list(entry.get("bad_at", [])),
         "tagline": entry.get("tagline"),
         "facts": [fact.strip() for fact in facts if fact.strip()],
+        "lines": [line.strip() for line in lines if line.strip()],
         "cant_pick": cant_pick,
     }
 

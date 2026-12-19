@@ -31,10 +31,10 @@ def family_banks(tmp_path, family=FAMILY):
 
 
 def family_game(banks):
-    """Anna, Bo and Cy join as their personas with nicknames, and every gift is unwrapped."""
+    """Anna, Bo and Cy join as their personas, and every gift is unwrapped."""
     state, ids = rules.new_game(), []
-    for persona, nickname in zip(banks["personas"], ["Annsan", "Bosse", "Cyan"]):
-        state, player_id = rules.join(state, nickname, "selfie.jpg", personas.public(persona))
+    for persona in banks["personas"]:
+        state, player_id = rules.join(state, persona["name"], "selfie.jpg", personas.public(persona))
         ids.append(player_id)
     state = rules.start(state, TurnsInArrivalOrder())
     for player_id in ids:
@@ -86,6 +86,34 @@ def test_the_facts_reach_the_big_screen_and_must_be_sentences(tmp_path):
         family_banks(tmp_path, broken)
 
 
+def test_a_personas_lines_reach_the_screens_and_a_persona_without_any_has_none(tmp_path):
+    with_lines = {"personas": [{"id": "anna", "name": "Anna", "lines": [" Du förlorar. ", ""]}, {"id": "bo", "name": "Bo"}]}
+    anna, bo = family_banks(tmp_path, with_lines)["personas"]
+    assert personas.public(anna)["lines"] == ["Du förlorar."]
+    assert personas.public(bo)["lines"] == []
+    state, player_id = rules.join(rules.new_game(), "Anna", "selfie.jpg", personas.public(anna))
+    assert public_view.public_view(state)["players"][0]["persona"]["lines"] == ["Du förlorar."]
+
+
+def test_a_personas_lines_must_be_a_list_of_sentences(tmp_path):
+    with pytest.raises(personas.PersonaFileError, match="lines"):
+        family_banks(tmp_path, {"personas": [{"id": "anna", "name": "Anna", "lines": "Du förlorar."}]})
+
+
+def test_a_player_who_joins_as_a_persona_goes_by_the_personas_name(tmp_path):
+    anna = personas.public(family_banks(tmp_path)["personas"][0])
+    for sent_by_the_phone in ("Annsan", ""):
+        state, player_id = rules.join(rules.new_game(), sent_by_the_phone, "selfie.jpg", anna)
+        assert state["players"][player_id]["name"] == anna["name"]
+
+
+def test_without_personas_a_player_goes_by_the_name_they_typed():
+    state, player_id = rules.join(rules.new_game(), "  Annsan  ", "selfie.jpg")
+    assert state["players"][player_id]["name"] == "Annsan"
+    with pytest.raises(RuleError, match="Skriv ett namn"):
+        rules.join(rules.new_game(), " ", "selfie.jpg")
+
+
 def test_a_persona_can_only_be_taken_once(tmp_path):
     banks = family_banks(tmp_path)
     anna = personas.public(banks["personas"][0])
@@ -110,9 +138,9 @@ def test_a_family_question_has_a_player_as_its_answer_and_avoids_the_duelists(tm
     state = phone_duel.pick_duel(state, anna, duel.ABOUT_US, banks, random.Random(1), AFTER_THE_TAKEOVER)
     asked = state["steal"]["duel"]["round"]
     assert asked["question"] == "Vem av oss har en häst?"  # Anna duels, so not the question about her
-    assert asked["answer"] == "Cyan" and "Cyan" in asked["options"]
-    state = phone_duel.answer(state, anna, "Cyan", now=1.0)
-    state = phone_duel.answer(state, bo, "Annsan", now=2.0)
+    assert asked["answer"] == "Cy" and "Cy" in asked["options"]
+    state = phone_duel.answer(state, anna, "Cy", now=1.0)
+    state = phone_duel.answer(state, bo, "Anna", now=2.0)
     assert state["steal"]["duel"]["round"]["winner"] == anna
 
 

@@ -175,7 +175,8 @@ def hand_gift_over(state: State, gift_number: int, taker_id: str) -> None:
 
 
 def add_player(state: State, name: str, selfie: str | None, persona: dict[str, Any] | None = None) -> tuple[State, str]:
-    name = clean_name(name)
+    joins_as_a_persona = persona is not None
+    name = persona["name"] if joins_as_a_persona else clean_name(name)  # the narrator's lines count on the real name
     require(state["phase"] != ENDED, "Spelet är slut.")
     require(persona is None or not persona_is_taken(state, persona["id"]), f"{persona and persona['name']} är redan med.")
     require(
@@ -203,7 +204,8 @@ def add_player(state: State, name: str, selfie: str | None, persona: dict[str, A
 
 
 def join(state: State, name: str, selfie: str | None, persona: dict[str, Any] | None = None) -> tuple[State, str]:
-    """Rule 1. Joining after the start puts the player last in line. With personas set up, the name is a nickname."""
+    """Rule 1. Joining after the start puts the player last in line. Whoever joins as a persona goes by the persona's
+    name, whatever name the phone sends; without personas the player picks a name."""
     require(bool(selfie), "Ta en selfie för att vara med.")
     return add_player(state, name, selfie, persona)
 

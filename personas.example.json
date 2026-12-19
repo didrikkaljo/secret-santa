@@ -13,6 +13,10 @@
         "Obesegrad i Monopol sedan 2009 (ingen vill spela längre)",
         "Sjunger gärna (ingen har bett om det)"
       ],
+      "lines": [
+        "Jag har räknat på det här. Du förlorar.",
+        "Det står i kalkylarket att paketet är mitt."
+      ],
       "cant_pick": ["maths"]
     },
     {
@@ -26,6 +30,10 @@
         "Åt upp alla lussekatter innan lucia 2019 (förnekar allt)",
         "Somnar i soffan inom tio minuter (rekordet är fyra)",
         "Snabbast reflexer i familjen (utom på morgonen)"
+      ],
+      "lines": [
+        "Väck mig när du har förlorat.",
+        "Jag tog inga lussekatter. Och inte ditt paket heller. Än."
       ],
       "cant_pick": ["reaction"]
     },
