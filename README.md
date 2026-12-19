@@ -28,6 +28,8 @@ Host key:    <key>
    stänga av eller slå på den. Den använder Macens svenska röst Alva. Den låter bättre om du laddar ner
    "Alva (Premium)" (eller "Alva (Förbättrad)") under Systeminställningar → Hjälpmedel → Uppläst innehåll →
    Systemröst → Hantera röster, och starta sedan om webbläsaren. Siris röster går inte att använda i en webbläsare.
+   Kugghjulet nere till höger (eller **S**) öppnar inställningarna: berättaren av eller på, berättaren på svenska
+   eller engelska, och ljudeffekterna av eller på. Valen sparas i webbläsaren. Resten av storskärmen är på svenska.
 2. Alla skannar QR-koden, väljer vem de är (om `personas.json` finns), skriver ett smeknamn och väljer en
    animerad julfigur (tomten, Rudolf, pepparkakan…) eller tar en selfie. På selfien går det att lägga klistermärken
    och ett färgfilter. Paketfotona skickas som de är.

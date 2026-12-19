@@ -262,6 +262,21 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 @keyframes float-up{0%{transform:translateY(0) scale(.6);opacity:0}12%{opacity:1;transform:translateY(-16vh) scale(1)}75%{opacity:1}100%{transform:translateY(-80vh) scale(1.1);opacity:0}}
 @keyframes wobble{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
 #unlock #voiceHint{font-size:2.4vh}
+/* settings for whoever sits at the big screen: a gear in the corner, or S */
+#settingsButton{position:fixed;right:1.4vh;bottom:1.4vh;z-index:520;width:4.6vh;height:4.6vh;border-radius:50%;border:.2vh solid rgba(231,184,79,.45);
+  background:rgba(20,10,14,.7);color:var(--gold);font-size:2.6vh;cursor:pointer;opacity:.45;transition:opacity .2s}
+#settingsButton:hover,#settingsButton.open{opacity:1}
+#settings{position:fixed;right:1.4vh;bottom:7vh;z-index:520;width:min(44vh,90vw);padding:2.2vh;border-radius:1.6vh;
+  background:linear-gradient(180deg,#2c141c,#1b0c11);box-shadow:inset 0 0 0 .25vh rgba(231,184,79,.55),0 2vh 5vh rgba(0,0,0,.6);display:flex;flex-direction:column;gap:1.6vh}
+#settings[hidden]{display:none}
+#settings h2{font:900 2.6vh/1 'Cinzel Decorative',Georgia,serif;color:var(--gold)}
+#settings .row{display:flex;align-items:center;justify-content:space-between;gap:1.4vh}
+#settings .row>span{font-size:2vh;font-weight:700}
+#settings .choice-pair{display:flex;border-radius:99px;overflow:hidden;box-shadow:inset 0 0 0 .2vh var(--line)}
+#settings .choice-pair button{font:700 1.8vh Rubik,system-ui,sans-serif;padding:.8vh 1.6vh;border:0;background:transparent;color:var(--muted);cursor:pointer}
+#settings .choice-pair button.on{background:var(--gold);color:#2a1206}
+#settings .test{font:700 1.8vh Rubik,system-ui,sans-serif;padding:1vh;border-radius:1vh;border:.2vh solid rgba(231,184,79,.6);background:transparent;color:var(--gold);cursor:pointer}
+#settings .voice{font-size:1.6vh;color:var(--muted);line-height:1.35}
 .toast{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);z-index:460;background:rgba(0,0,0,.8);color:var(--gold);
   font-size:2.6vh;font-weight:900;padding:1.2vh 2.4vh;border-radius:99px;animation:fidget 2.4s ease forwards;pointer-events:none}
 @keyframes fidget{0%{opacity:0}10%,80%{opacity:1}100%{opacity:0}}
@@ -270,7 +285,9 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 <body>
 <div id="garland"></div>
 <div id="root"></div>
-<div id="unlock"><div class="display">Kör igång showen</div><p>Klicka var som helst för att slå på ljudet. Tryck F för helskärm.</p><p id="awakeHint" hidden></p><p id="voiceHint"></p></div>
+<button id="settingsButton" aria-label="Inställningar">⚙︎</button>
+<div id="settings" hidden></div>
+<div id="unlock"><div class="display">Kör igång showen</div><p>Klicka var som helst för att slå på ljudet. Tryck F för helskärm och S för inställningar.</p><p id="awakeHint" hidden></p><p id="voiceHint"></p></div>
 <div id="stage"></div>
 <script src="/static/challenger.js"></script>
 <script src="/static/narrator.js"></script>
@@ -1029,6 +1046,47 @@ unlock.addEventListener('click', () => {
   keepScreenAwake();
   unlock.classList.add('gone');
 });
+/* Settings: the narrator on or off and in which language, and the sound effects on or off. Remembered here. */
+const EFFECTS_KEY = 'secret-santa-effects-off';
+let effectsOn = true;
+try { effectsOn = localStorage.getItem(EFFECTS_KEY) !== '1'; } catch (e) {}
+Challenger.sound(effectsOn);
+const settingsButton = document.getElementById('settingsButton');
+const settings = document.getElementById('settings');
+const pair = (setting, options) => `<div class="choice-pair">${options.map(([value, label, on]) =>
+  `<button data-setting="${setting}" data-value="${value}" class="${on ? 'on' : ''}">${label}</button>`).join('')}</div>`;
+function drawSettings(){
+  const narratorOn = Narrator.isOn();
+  settings.innerHTML = `<h2>Inställningar</h2>
+    <div class="row"><span>Berättare</span>${pair('narrator', [['on', 'På', narratorOn], ['off', 'Av', !narratorOn]])}</div>
+    <div class="row"><span>Språk</span>${pair('language', Narrator.languages().map(l => [l.code, l.name, Narrator.language() === l.code]))}</div>
+    <div class="row"><span>Ljudeffekter</span>${pair('effects', [['on', 'På', effectsOn], ['off', 'Av', !effectsOn]])}</div>
+    <button class="test" data-setting="test">🎙️ Testa rösten</button>
+    <div class="voice">${esc(Narrator.status().text)}</div>`;
+}
+function toggleSettings(){
+  settings.hidden = !settings.hidden;
+  settingsButton.classList.toggle('open', !settings.hidden);
+  if (!settings.hidden) drawSettings();
+}
+settingsButton.addEventListener('click', toggleSettings);
+settings.addEventListener('click', e => {
+  const button = e.target.closest('[data-setting]');
+  if (!button) return;
+  Challenger.unlock();   // a click here also lets the browser make sound
+  const {setting, value} = button.dataset;
+  if (setting === 'narrator') Narrator.setOn(value === 'on');
+  if (setting === 'language') { Narrator.setLanguage(value); Narrator.test(); }
+  if (setting === 'effects') {
+    effectsOn = value === 'on';
+    Challenger.sound(effectsOn);
+    try { localStorage.setItem(EFFECTS_KEY, effectsOn ? '0' : '1'); } catch (err) {}
+    if (effectsOn) Challenger.fx.sting(0, 131);
+  }
+  if (setting === 'test') Narrator.test();
+  drawSettings();
+});
+Narrator.onChange(() => { if (!settings.hidden) drawSettings(); });
 const voiceHint = document.getElementById('voiceHint');
 const showVoiceStatus = () => { voiceHint.textContent = Narrator.status().text; };
 Narrator.onChange(showVoiceStatus);
@@ -1057,6 +1115,7 @@ async function saveMemento(){
 document.addEventListener('click', e => { if (e.target.closest('#saveMemento')) saveMemento(); });
 document.addEventListener('keydown', e => {
   if (e.key === 'b' || e.key === 'B') saveMemento();
+  if (e.key === 's' || e.key === 'S') toggleSettings();
   if (e.key === 'r' || e.key === 'R') { Narrator.toggle(); toast((Narrator.status().on ? '🎙️ ' : '🔇 ') + Narrator.status().text); }
   if (e.key === 'f' || e.key === 'F') {
     const toggled = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();

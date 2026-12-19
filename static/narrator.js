@@ -1,71 +1,73 @@
-/* The big screen's narrator: a Swedish voice that says what just happened, plainly, and then makes a dry remark.
-   - The browser's own speech: no network and no files. Only a Swedish voice is used; Swedish read by an English
-     voice is worse than silence.
+/* The big screen's narrator: a voice that says what just happened, plainly, and then makes a dry remark.
+   - Swedish or English, picked in the big screen's settings and remembered. Each language has its own lines and is
+     read only by a natural voice of that language; Swedish read by an English voice is worse than silence.
+   - The browser's own speech: no network and no files.
    - The remarks tease the situation, never a person: names are filled in, but no line is about someone's looks,
      brains or habits.
    - R on the big screen turns it on and off; the choice is remembered.
    Narrator.say(event, words) picks one line at random. Narrator.sayDuel(category, words) names the duel first. */
 (() => {
 const STORE_KEY = 'secret-santa-narrator-off';
+const LANGUAGE_KEY = 'secret-santa-narrator-language';
 const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 const MOST_LINES_WAITING = 2;   // a busy moment drops lines rather than talking a minute behind the game
 
-const LINES = {
+const SWEDISH = {
   soundOn: [
-    'Ljudet är på. Jag ser allt, och jag kommer att kommentera det.',
-    'Hej. Jag är kvällens berättare. Ni kommer att ångra att ni slog på ljudet.',
-    'Ljudet funkar. Det var det enkla. Nu kommer det svåra: att vara snälla mot varandra.',
+    'Ljudet är på. Jag ser allt, och jag tänker kommentera allt.',
+    'Hej, jag är kvällens berättare. Ni kommer att ångra att ni slog på ljudet.',
+    'Ljudet funkar. Lätt som en plätt. Det svåra blir att vara snälla mot varandra.',
   ],
   gameStarts: [
-    'Välkomna till årets förjul. Paketen är många. Julandan är begränsad.',
-    'Spelet har börjat. Kom ihåg att det bara är saker. Fina, dyra saker.',
-    'Nu kör vi. Var snälla mot varandra. Åtminstone i början.',
+    'Välkomna till årets förjul! Gott om paket, ont om julanda.',
+    'Nu är spelet igång. Kom ihåg att det bara är prylar. Fina, dyra prylar.',
+    'Nu kör vi! Var snälla mot varandra. I alla fall i början.',
   ],
   unwrapped: [
-    '{name} öppnar {gift}. Säg åh, vad fint. Oavsett vad det är.',
-    '{name} har öppnat {gift}. Bli inte för fäst vid det.',
-    '{gift} är öppnat. Det kommer säkert få stanna där. Säkert.',
-    '{name} har ett paket. Hur länge, är en annan fråga.',
+    '{name} öppnar {gift}. Alla säger: åh, vad fint! Oavsett vad det är.',
+    '{name} har öppnat {gift}. Fäst dig inte för mycket vid det.',
+    '{gift} är öppnat. Det får säkert stanna där det är. Helt säkert.',
+    '{name} har fått ett paket. Hur länge är en annan femma.',
   ],
   stealStarts: [
-    '{stealer} vill ha {owner}s paket. Så mycket för julfriden.',
-    '{stealer} försöker ta paketet från {owner}. Det är ju det julen handlar om.',
-    'Stöld! {stealer} mot {owner}. Tomten antecknar.',
-    '{stealer} har siktet inställt på {owner}s paket. Familj, alltså.',
+    '{stealer} vill ha {owner}s paket. Där rök julfriden.',
+    '{stealer} försöker sno paketet från {owner}. Det är ju det julen handlar om.',
+    'Stöld! {stealer} mot {owner}. Tomten skriver upp det här.',
+    '{stealer} har siktat in sig på {owner}s paket. Ja, ja, familjen alltså.',
   ],
   stealerWins: [
-    '{stealer} tar paketet. {owner}, det var ändå inte din färg.',
+    '{stealer} tar paketet. {owner}, det var ändå inte din stil.',
     '{stealer} vinner. God jul, {owner}.',
     'Paketet byter ägare. {owner} får hålla till godo med julandan.',
     '{stealer} vinner duellen. {owner}, försök se glad ut för {stealer}s skull.',
   ],
   ownerDefends: [
-    '{owner} behåller paketet. {stealer} går tomhänt därifrån.',
-    'Försvaret håller. Snyggt försök, {stealer}.',
-    '{owner} vinner. {stealer}, det viktiga är att vara med. Sägs det.',
+    '{owner} behåller paketet. {stealer} får gå tomhänt därifrån.',
+    'Försvaret höll. Bra försök, {stealer}.',
+    '{owner} vinner. {stealer}, det viktigaste är att vara med. Påstås det.',
     'Paketet stannar hos {owner}. Rättvisan segrade. Den här gången.',
   ],
   power: [
     '{name} använder {power}. Fusk? Nej då, en superkraft.',
-    '{name} spelar ut {power}. Väldigt sportsligt.',
-    'Superkraft! {name} använder {power}. Det här såg ingen komma.',
+    '{name} spelar ut {power}. Mycket sportsligt.',
+    'Superkraft! {name} använder {power}. Det hade ingen räknat med.',
   ],
   locked: [
     '{gift} är låst. Inga fler försök. Grattis, {holder}.',
     '{gift} har stulits två gånger och är nu låst. {holder} får behålla det. På riktigt den här gången.',
   ],
   lastCall: [
-    'Alla paket är öppnade. Nu visar vi vilka vi verkligen är.',
-    'Sista chansen att stjäla. Ingen dömer er. Jo, alla gör det.',
-    'Alla paket är ute. Låt girigheten börja.',
+    'Alla paket är öppnade. Nu får vi se vilka ni verkligen är.',
+    'Sista chansen att stjäla. Ingen dömer er. Eller jo, alla gör det.',
+    'Alla paket är öppnade. Nu släpper vi girigheten fri.',
   ],
   saidDone: [
     '{name} stjäl inte mer. Ett ovanligt fall av julanda.',
     '{name} är klar. Nöjd, eller bara rädd?',
-    '{name} har gett upp stölderna. Eller vuxit upp. Svårt att säga.',
+    '{name} har slutat stjäla. Eller blivit vuxen. Svårt att säga.',
   ],
   revenge: [
-    'Hämnd! {name} tar tillbaka sitt paket. Det här kommer att diskuteras i flera år.',
+    'Hämnd! {name} tar tillbaka sitt paket. Det här kommer det att pratas om i flera år.',
     'Hämnd! {name} fick tillbaka sitt eget paket. Det var bara utlånat.',
   ],
   hattrick: [
@@ -73,65 +75,169 @@ const LINES = {
     'Tre raka vinster för {name}. Det här börjar bli lite pinsamt för er andra.',
   ],
   ended: [
-    'Det var allt för i år. Inga vänskaper förstördes. Tror vi.',
-    'Spelet är slut. Byten görs inte. Det finns inga kvitton.',
+    'Det var allt för i år. Inga relationer kom till skada. Tror vi.',
+    'Spelet är slut. Öppet köp gäller inte. Det finns inga kvitton.',
     'Tack för i år. Vi ses nästa jul. Kanske.',
   ],
 };
 
-/* How each duel is said, and a remark on it */
-const DUELS = {
-  trivia: ['trivia', ['Gissa med självförtroende, det brukar funka.', 'Lycka till. Ni kommer att behöva det.']],
-  nintendo: ['Nintendo', ['Här finns det mycket stolthet att förlora.', 'Någon har förberett sig hela livet för det här.']],
-  makeup_and_series: ['smink och serier', ['Alla timmar framför Netflix lönar sig äntligen.', 'Det här blir djupt vetenskapligt.']],
-  about_us: ['känner du familjen', ['Det här kan bli obekvämt.', 'Nu får vi se vem som lyssnar på middagarna.']],
-  maths: ['matte', ['Ta fram fingrarna.', 'Huvudräkning. Det kommer att göra ont.']],
-  guesstimate: ['gissa siffran', ['Ingen vet. Alla låtsas.', 'Gissa högt. Gissa stolt.']],
-  reaction: ['reaktionstest', ['Lägg ifrån er glöggen.', 'Snabbast vinner. Glöggen kan vänta.']],
-  rps: ['sten, sax, påse', ['Ren skicklighet. Inte alls tur.', 'Strategi på högsta nivå.']],
-  fifty_fifty: ['femtio femtio', ['Nu blir det personligt.', 'Ni andra dömer. Helt opartiskt, förstås.']],
-  stage: ['scenduell', ['Ingen värdighet kvar efter det här.', 'Mobilerna fram. Det här ska filmas.']],
+const ENGLISH = {
+  soundOn: [
+    "Sound's on. I see everything, and I've got opinions.",
+    "Hi, I'm your narrator tonight. You'll regret turning the sound on.",
+    "Sound works. Easy peasy lemon squeezy. The hard part is being nice to each other.",
+  ],
+  gameStarts: [
+    "Welcome to this year's Christmas party! Plenty of presents, not much Christmas spirit.",
+    "Game on. Remember, it's only stuff. Nice, expensive stuff.",
+    "Here we go! Be nice to each other. At least to begin with.",
+  ],
+  unwrapped: [
+    "{name} opens {gift}. Everybody say: oh, how lovely! Whatever it is.",
+    "{name} has opened {gift}. Don't get too attached.",
+    "{gift} is open. I'm sure it'll stay right where it is. Absolutely sure.",
+    "{name} has a present. For how long is another story.",
+  ],
+  stealStarts: [
+    "{stealer} wants {owner}'s present. So much for peace on earth.",
+    "{stealer} is out to nick {owner}'s present. That's what Christmas is all about.",
+    "Robbery! {stealer} versus {owner}. Santa's making a list.",
+    "{stealer} has their eye on {owner}'s present. Families, eh?",
+  ],
+  stealerWins: [
+    "{stealer} takes the present. {owner}, it wasn't really you anyway.",
+    "{stealer} wins. Merry Christmas, {owner}.",
+    "The present changes hands. {owner} will have to make do with the Christmas spirit.",
+    "{stealer} wins the duel. {owner}, try to look happy for them.",
+  ],
+  ownerDefends: [
+    "{owner} keeps the present. {stealer} walks away empty-handed.",
+    "The defence holds. Nice try, {stealer}.",
+    "{owner} wins. {stealer}, it's the taking part that counts. Apparently.",
+    "The present stays with {owner}. Justice wins. This time.",
+  ],
+  power: [
+    "{name} uses {power}. Cheating? Not at all. It's a superpower.",
+    "{name} plays {power}. Very sporting.",
+    "Superpower! {name} uses {power}. Nobody saw that coming.",
+  ],
+  locked: [
+    "{gift} is locked. No more attempts. Congratulations, {holder}.",
+    "{gift} has been stolen twice and is now locked. {holder} gets to keep it. For real this time.",
+  ],
+  lastCall: [
+    "Every present is open. Now we'll see who you really are.",
+    "Last chance to steal. Nobody's judging. Well, everybody is.",
+    "All the presents are out. Let the greed begin.",
+  ],
+  saidDone: [
+    "{name} is done stealing. A rare case of Christmas spirit.",
+    "{name} is done. Happy, or just scared?",
+    "{name} has given up stealing. Or grown up. Hard to tell.",
+  ],
+  revenge: [
+    "Revenge! {name} takes back their own present. This will be talked about for years.",
+    "Revenge! {name} got their own present back. It was only on loan.",
+  ],
+  hattrick: [
+    "Hat trick! {name} has won three duels in a row. Somebody stop them.",
+    "Three in a row for {name}. This is getting a bit awkward for the rest of you.",
+  ],
+  ended: [
+    "That's all for this year. No relationships were harmed. We think.",
+    "Game over. No refunds. There are no receipts.",
+    "Thanks for this year. See you next Christmas. Maybe.",
+  ],
 };
 
-let switchedOff = false;
-try { switchedOff = localStorage.getItem(STORE_KEY) === '1'; } catch (e) {}
+/* How each duel is said, and a remark on it */
+const SWEDISH_DUELS = {
+  trivia: ['trivia', ['Gissa med självförtroende, det brukar funka.', 'Lycka till. Det behöver ni.']],
+  nintendo: ['Nintendo', ['Här står mycket prestige på spel.', 'Någon har tränat inför det här hela livet.']],
+  makeup_and_series: ['smink och serier', ['Alla timmar framför Netflix lönar sig äntligen.', 'Nu blir det vetenskap på hög nivå.']],
+  about_us: ['känner du familjen', ['Det här kan bli pinsamt.', 'Nu får vi se vem som faktiskt lyssnar vid middagarna.']],
+  maths: ['matte', ['Fram med fingrarna.', 'Huvudräkning. Det här kommer att göra ont.']],
+  guesstimate: ['gissa siffran', ['Ingen vet, men alla låtsas.', 'Gissa friskt!']],
+  reaction: ['reaktionstest', ['Ställ ifrån er glöggen.', 'Snabbast vinner. Glöggen kan vänta.']],
+  rps: ['sten, sax, påse', ['Ren skicklighet. Ingen tur alls.', 'Strategi på högsta nivå.']],
+  fifty_fifty: ['femtio femtio', ['Nu blir det personligt.', 'Ni andra dömer. Helt opartiskt, förstås.']],
+  stage: ['scenduell', ['Här ryker all värdighet.', 'Fram med mobilerna, det här måste filmas.']],
+};
+const ENGLISH_DUELS = {
+  trivia: ['trivia', ['Guess with confidence. It usually works.', "Good luck. You'll need it."]],
+  nintendo: ['Nintendo', ['A lot of pride on the line here.', 'Someone has trained their whole life for this.']],
+  makeup_and_series: ['make-up and TV series', ['All those hours of Netflix finally pay off.', 'This is going to be highly scientific.']],
+  about_us: ['know your family', ['This could get awkward.', "Now we'll find out who actually listens at dinner."]],
+  maths: ['maths', ['Fingers at the ready.', 'Mental arithmetic. This is going to hurt.']],
+  guesstimate: ['guess the number', ['Nobody knows. Everybody pretends.', 'Go big or go home.']],
+  reaction: ['a reaction test', ['Put down the mulled wine.', 'Fastest wins. The mulled wine can wait.']],
+  rps: ['rock, paper, scissors', ['Pure skill. No luck involved whatsoever.', 'Strategy at the highest level.']],
+  fifty_fifty: ['fifty-fifty', ['Now it gets personal.', 'The rest of you judge. Completely impartially, of course.']],
+  stage: ['a stage duel', ['Dignity leaves the building.', 'Phones out. This needs filming.']],
+};
+
+/* Each language: its lines, its duels, how a duel is announced, and which voices may read it, best first */
+const named = (v, pattern) => pattern.test(v.name) || pattern.test(v.voiceURI || '');
+const LANGUAGES = {
+  sv: {
+    name: 'Svenska', code: 'sv-SE', lines: SWEDISH, duels: SWEDISH_DUELS,
+    announce: (picker, duel) => `${picker} väljer ${duel}.`,
+    /* Apple's natural Swedish voices. Never the novelty voices (Eddy, Grandma, Rocko…), which sound like a robot
+       from 1990: if none of these is here, the narrator stays quiet. */
+    voices: [
+      v => named(v, /alva/i) && named(v, /premium/i),
+      v => named(v, /alva/i) && named(v, /förbättrad|enhanced/i),
+      v => named(v, /premium|förbättrad|enhanced/i),
+      v => named(v, /alva/i),
+      v => named(v, /oskar|klara/i),
+    ],
+  },
+  en: {
+    name: 'English', code: 'en-GB', lines: ENGLISH, duels: ENGLISH_DUELS,
+    announce: (picker, duel) => `${picker} picks ${duel}.`,
+    voices: [
+      v => named(v, /premium/i),
+      v => named(v, /förbättrad|enhanced/i),
+      v => named(v, /^(Serena|Daniel|Kate|Oliver|Jamie|Moira|Tessa|Karen|Samantha|Ava|Allison|Susan|Tom|Evan|Nathan|Zoe|Alex)\b/),
+      v => named(v, /Google (UK|US) English/),
+    ],
+  },
+};
+const speaks = (v, language) => (v.lang || '').toLowerCase().replace('_', '-').startsWith(language);
+
+let switchedOff = false, language = 'sv';
+try {
+  switchedOff = localStorage.getItem(STORE_KEY) === '1';
+  if (LANGUAGES[localStorage.getItem(LANGUAGE_KEY)]) language = localStorage.getItem(LANGUAGE_KEY);
+} catch (e) {}
+const spoken = () => LANGUAGES[language];
 let voice = null, waiting = 0;
 const silentVoices = new Set();   // voices that never started a line here: Safari lists voices it cannot speak with
 const listeners = [];
 
-function pickSwedishVoice(){
-  const swedish = speechSynthesis.getVoices().filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith('sv') && !silentVoices.has(v.name));
-  const named = (v, pattern) => pattern.test(v.name) || pattern.test(v.voiceURI || '');
-  /* Apple's natural Swedish voices, best first. Never the novelty voices (Eddy, Grandma, Rocko…), which sound
-     like a robot from 1990: if none of these is here, the narrator stays quiet. */
-  const ranked = [
-    v => named(v, /alva/i) && named(v, /premium/i),
-    v => named(v, /alva/i) && named(v, /förbättrad|enhanced/i),
-    v => named(v, /premium|förbättrad|enhanced/i),
-    v => named(v, /alva/i),
-    v => named(v, /oskar|klara/i),
-  ];
-  voice = ranked.map(fits => swedish.find(fits)).find(Boolean) || null;
+function pickVoice(){
+  const candidates = speechSynthesis.getVoices().filter(v => speaks(v, language) && !silentVoices.has(v.name));
+  voice = spoken().voices.map(fits => candidates.find(fits)).find(Boolean) || null;
   listeners.forEach(tell => tell());
 }
 if (canSpeak) {
-  pickSwedishVoice();
-  speechSynthesis.addEventListener ? speechSynthesis.addEventListener('voiceschanged', pickSwedishVoice) : (speechSynthesis.onvoiceschanged = pickSwedishVoice);
+  pickVoice();
+  speechSynthesis.addEventListener ? speechSynthesis.addEventListener('voiceschanged', pickVoice) : (speechSynthesis.onvoiceschanged = pickVoice);
 }
 
 /* Swedish genitive: Linus paket, Max paket, Nikos paket. A name ending in s, x or z takes no extra s. */
 const genitive = name => /[sxz]$/i.test(name) ? name : name + 's';
 const pick = lines => lines[Math.floor(Math.random() * lines.length)];
-/* {owner} is the name; {owner}s is its genitive */
+/* {owner} is the name; {owner}s is its Swedish genitive. The English lines never use it. */
 const fill = (line, words) => line.replace(/\{(\w+)\}(s\b)?/g, (_, key, possessive) => possessive ? genitive(String(words[key] ?? '')) : (words[key] ?? ''));
 
 /* Says one line now. If the voice has not started within a few seconds, or fails, it is put aside for the evening and
-   the line is said once more with the next Swedish voice. */
+   the line is said once more with the next voice of the language. */
 const SECONDS_TO_START = 6;   // a premium voice can take a few seconds to load the first time
 function sayNow(text, finished = () => {}, isARetry = false){
   const line = new SpeechSynthesisUtterance(text);
   const triedVoice = voice;
-  if (triedVoice) { line.voice = triedVoice; line.lang = triedVoice.lang; } else { line.lang = 'sv-SE'; }
+  if (triedVoice) { line.voice = triedVoice; line.lang = triedVoice.lang; } else { line.lang = spoken().code; }
   line.rate = 1.03; line.pitch = 1;
   let started = false, over = false;
   const end = () => { if (!over) { over = true; finished(); } };
@@ -139,7 +245,7 @@ function sayNow(text, finished = () => {}, isARetry = false){
     if (started || over) return;
     over = true;
     speechSynthesis.cancel();
-    if (triedVoice) { silentVoices.add(triedVoice.name); pickSwedishVoice(); }
+    if (triedVoice) { silentVoices.add(triedVoice.name); pickVoice(); }
     if (isARetry) return finished();
     sayNow(text, finished, true);
   };
@@ -162,26 +268,41 @@ window.Narrator = {
   /* Safari speaks only if the first line starts inside a click, so the start overlay's click says hello at once */
   wakeUp(){
     if (!canSpeak || switchedOff) return;
-    if (voice) return sayNow(pick(LINES.soundOn));
+    if (voice) return sayNow(pick(spoken().lines.soundOn));
     const silentUnlock = new SpeechSynthesisUtterance(' ');   // no good voice yet: unlock speech without a robot saying hello
     silentUnlock.volume = 0;
     speechSynthesis.speak(silentUnlock);
   },
-  say(event, words = {}, delayMs = 0){ if (LINES[event]) speak(fill(pick(LINES[event]), words), delayMs); },
-  sayDuel(category, words = {}){
-    const known = DUELS[category];
-    if (known) speak(`${words.picker} väljer ${known[0]}. ${pick(known[1])}`);
+  say(event, words = {}, delayMs = 0){
+    const lines = spoken().lines[event];
+    if (lines) speak(fill(pick(lines), words), delayMs);
   },
-  toggle(){
-    switchedOff = !switchedOff;
+  sayDuel(category, words = {}){
+    const known = spoken().duels[category];
+    if (known) speak(`${spoken().announce(words.picker, known[0])} ${pick(known[1])}`);
+  },
+  toggle(){ return this.setOn(switchedOff); },
+  setOn(on){
+    switchedOff = !on;
     try { localStorage.setItem(STORE_KEY, switchedOff ? '1' : '0'); } catch (e) {}
     if (switchedOff && canSpeak) { speechSynthesis.cancel(); waiting = 0; }
     listeners.forEach(tell => tell());
     return !switchedOff;
   },
-  /* what the start overlay should say about the voice */
+  isOn(){ return !switchedOff; },
+  languages(){ return Object.entries(LANGUAGES).map(([code, l]) => ({code, name: l.name})); },
+  language(){ return language; },
+  setLanguage(code){
+    if (!LANGUAGES[code]) return;
+    language = code;
+    try { localStorage.setItem(LANGUAGE_KEY, code); } catch (e) {}
+    if (canSpeak) { speechSynthesis.cancel(); waiting = 0; pickVoice(); }
+  },
+  /* says hello in the chosen voice now: from a click, so Safari lets it talk */
+  test(){ if (canSpeak && voice && !switchedOff) sayNow(pick(spoken().lines.soundOn)); },
+  /* what the start overlay and the settings say about the voice, in Swedish like the rest of the screen */
   status(){
-    if (!canSpeak || !voice) return {on: false, text: 'Ingen bra svensk röst finns i den här webbläsaren, så berättaren är tyst. Prova Chrome.'};
+    if (!canSpeak || !voice) return {on: false, text: `Ingen bra röst på ${spoken().name.toLowerCase()} finns i den här webbläsaren, så berättaren är tyst. Prova Chrome.`};
     return switchedOff ? {on: false, text: `Berättarrösten (${voice.name}) är avstängd. Tryck R för att slå på den.`}
       : {on: true, text: `Berättarrösten (${voice.name}) är på. Tryck R för att stänga av den.`};
   },
