@@ -99,6 +99,17 @@ function nameplate(ctx, name, x, y, px, maxWidth){
   return width;
 }
 
+const COUNT_WORDS = ['', '', '', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio', 'tio', 'elva', 'tolv'];
+/* a prize the whole room shares is unreadable as a row of names */
+function winnersOf(award, view, nameOf){
+  const everyoneSharesIt = view.players.length >= 3 && award.players.length === view.players.length;
+  if (everyoneSharesIt) return COUNT_WORDS[view.players.length] ? `Alla ${COUNT_WORDS[view.players.length]}` : 'Alla';
+  const leftOut = view.players.filter(p => !award.players.includes(p.id));
+  const allButOneShareIt = view.players.length >= 4 && leftOut.length === 1;
+  if (allButOneShareIt) return `Alla utom ${leftOut[0].name}`;
+  return award.players.map(nameOf).join(' & ');
+}
+
 async function make(view){
   try {
     await Promise.all([HEADLINE(96), LABEL(20), TEXT(30), TEXT(30, 'italic'), MASTHEAD(96)].map(font => document.fonts.load(font)));
@@ -111,7 +122,7 @@ async function make(view){
   const awards = view.awards || [];
   const nameOf = id => (view.players.find(p => p.id === id) || {}).name || 'någon';
   const prizes = [...(champion ? [{title: 'Flest stilpoäng', who: `${champion.name} (${pointsOf(champion.id)})`}] : []),
-    ...awards.map(award => ({title: award.title, who: award.players.map(nameOf).join(' & ')}))];
+    ...awards.map(award => ({title: award.title, who: winnersOf(award, view, nameOf)}))];
 
   const HEADER = 420, PRIZES_TOP = 96, PRIZE_LINE = 92, WIRE = 96;
   const prizeRows = Math.max(1, Math.ceil(prizes.length / 2));   // two to a row; with no prizes, one line says so

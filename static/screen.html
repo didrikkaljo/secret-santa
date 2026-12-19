@@ -653,12 +653,23 @@ function league(ranked){
   return `<div class="league sheet"><span class="label red">Stilpoängsligan</span><div class="row" style="--league-cols:${columns}">${entries}</div></div>`;
 }
 
+const COUNT_WORDS = ['', '', '', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio', 'tio', 'elva', 'tolv'];
+/* a prize the whole room shares is unreadable as a row of names */
+function winnersOf(award, view, nameOf){
+  const everyoneSharesIt = view.players.length >= 3 && award.players.length === view.players.length;
+  if (everyoneSharesIt) return COUNT_WORDS[view.players.length] ? `Alla ${COUNT_WORDS[view.players.length]}` : 'Alla';
+  const leftOut = view.players.filter(p => !award.players.includes(p.id));
+  const allButOneShareIt = view.players.length >= 4 && leftOut.length === 1;
+  if (allButOneShareIt) return `Alla utom ${leftOut[0].name}`;
+  return award.players.map(nameOf).join(' & ');
+}
+
 function finale(){
   const wentHomeWithAGift = view.players.filter(p => p.gift !== null).sort((a, b) => a.gift - b.gift);
   const cards = wentHomeWithAGift.map(p => giftPanel(giftN(p.gift), p, false)).join('');
   const awards = view.awards || [];
   const prizes = awards.map(award => `<div class="award"><div class="award-title label">${esc(award.title)}</div>
-    <div class="award-who headline" data-shrink>${award.players.map(id => esc(nameOf(id))).join(' & ')}</div>
+    <div class="award-who headline" data-shrink>${esc(winnersOf(award, view, nameOf))}</div>
     <div class="award-why">${esc(award.why)}</div></div>`).join('');
   const ranked = [...view.players].sort((a, b) => pointsOf(b.id) - pointsOf(a.id));
   const someoneHasPoints = ranked.length > 0 && pointsOf(ranked[0].id) > 0;
