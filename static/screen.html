@@ -660,7 +660,7 @@ const DUELS = {
   nintendo: ['Nintendo-duell', 'Svara på mobilen · först med rätt svar tar ronden'],
   makeup_and_series: ['Smink & serier', 'Svara på mobilen · först med rätt svar tar ronden'],
   about_us: ['Känner du familjen?', 'Svara på mobilen · först med rätt svar tar ronden'],
-  guesstimate: ['Gissa siffran', 'Gissa på mobilen · närmast tar ronden · lika nära går till försvararen'],
+  guesstimate: ['Gissa siffran', 'Gissa på mobilen · närmast tar ronden'],
   reaction: ['Reaktionstest', 'Tryck så fort mobilen blir grön · snabbast tar ronden · tjuvstart förlorar'],
   rps: ['Sten, sax, påse', 'Välj i hemlighet på mobilen · blir det lika kör ni igen'],
   fifty_fifty: ['50/50', 'Jämför er! Ni andra dömer på mobilen vem påståendet stämmer på'],
@@ -791,8 +791,10 @@ function voteCount(s, votes){
   const count = id => Object.values(votes).filter(v => v === id).length;
   return `<div class="votes headline"><span class="label red">Rösterna</span> ${count(s.stealer)} – ${count(s.owner)}</div>`;
 }
-function votesSoFar(voted){
-  return `<p class="deck">${voted.length ? `<b>${voted.length}</b> har röstat` : 'Rösta på mobilen!'}</p>`;
+function votesSoFar(s, voted){
+  const theOthers = view.players.filter(p => p.id !== s.stealer && p.id !== s.owner).length;
+  const mayVote = theOthers || 2;   // in a game of two, the duelists vote themselves
+  return `<p class="deck">${voted.length ? `<b>${voted.length} av ${mayVote}</b> har röstat` : 'Rösta på mobilen!'}</p>`;
 }
 
 /* While a duel's result is up, the gifts wait a few seconds before they move. A red bar drains meanwhile,
@@ -827,7 +829,7 @@ function question(s, d){
   }
   const [title, how] = DUELS[d.kind === 'quiz' ? d.subject : d.kind];
   if (d.kind === 'stage') return `${askHead(title, how)}<h2 class="headline sentence" data-shrink>${esc(d.task.title)}</h2>
-    <p class="deck"><b>${esc(d.task.text)}</b></p>${votesSoFar(d.voted)}`;
+    <p class="deck"><b>${esc(d.task.text)}</b></p>${votesSoFar(s, d.voted)}`;
   const r = d.round;
   if (!r) return askHead(title) + '<h2 class="headline shout">Första ronden kommer…</h2>';
   const isAGame = d.kind === 'reaction' || d.kind === 'rps';
@@ -836,7 +838,7 @@ function question(s, d){
   if (r.is_open) {
     const options = r.options ? optionsRow(r.options) : '';
     const big = isAGame ? `<h2 class="headline shout">${d.kind === 'rps' ? 'Sten, sax, påse' : 'Redo…'}</h2>` : '';
-    const waiting = d.kind === 'fifty_fifty' ? votesSoFar(r.voted) : '';
+    const waiting = d.kind === 'fifty_fifty' ? votesSoFar(s, r.voted) : '';
     return head + big + options + waiting + roomLine(s, d, r);
   }
   if (r.guesses) return head + countUp(s, r) + roomLine(s, d, r);
