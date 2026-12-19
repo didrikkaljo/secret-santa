@@ -1,10 +1,10 @@
-# Secret Santa steal game
+# Secret Santa steal game (hemmafest-versionen)
 
-A party game for a gift exchange where gifts can be stolen. Everyone plays on their phone, a big screen shows the
-gifts and plays a takeover animation when someone tries to steal, and the host runs the duels from an admin page.
-Made for about 20 people and an hour of play.
+Ett partyspel för julklappsbyte där paket kan stjälas. Alla spelar på mobilen och storskärmen visar paketen. När
+någon försöker stjäla spelas en animation. Den här versionen är en fork av Joel Källins spel, ombyggd för 5–6 personer
+hemma i soffan: ingen behöver sitta som värd, för mobilerna sköter duellerna själva. Allt är på svenska.
 
-It runs on one laptop on the same Wi-Fi as the phones. Python 3.11 or newer, no packages to install.
+Spelet körs på en laptop på samma wifi som mobilerna. Det behöver Python 3.11 eller senare och inga paket.
 
 ## Start a game
 
@@ -21,10 +21,12 @@ Host:        http://192.168.1.20:8080/host#<key>
 Host key:    <key>
 ```
 
-1. Open **Big screen** on the TV or projector. Click once to turn the sound on, and press F for fullscreen.
-2. Open **Host** on your own phone or laptop. Keep the key to yourself: it is the admin page.
-3. Players scan the QR code on the big screen, type a name and take a selfie.
-4. When everyone is in, press **Start** on the admin page.
+1. Öppna **Big screen** på TV:n. Klicka en gång för att slå på ljudet och tryck F för helskärm.
+2. Alla skannar QR-koden, skriver sitt namn och tar en selfie.
+3. När alla är med trycker någon på **Starta spelet** på sin mobil.
+
+**Host**-sidan behövs inte för att spela. Den är en nödutgång om något krånglar, till exempel en mobil som dör mitt i
+en duell, och nyckeln är bara din.
 
 For a clean game, `./fresh-start.sh` moves the previous game to a `backup-<date>-data/` folder and starts an empty
 one. Nothing is deleted.
@@ -38,27 +40,29 @@ Settings, all optional, as environment variables:
 | `SANTA_PUBLIC_URL` | The address phones use, if the guessed Wi-Fi address is wrong | `http://<wifi address>:<port>` |
 | `SANTA_DATA` | Where the game and the photos are saved | `data/` |
 
-## How the game goes
+## Så går spelet till
 
-1. **Turns.** The turn order is shuffled when the game starts. The big screen shows who is on stage and who is next.
-   On your turn you take a wrapped gift, unwrap it and photograph it with your phone. The photo is the gift from then on.
-2. **Steals.** Everyone has one steal attempt for the whole game. You can use it at any time, on any gift someone
-   holds, also after the last gift is unwrapped and during last call. The attempt is spent when the steal starts,
-   win or lose. One steal runs at a time, and turns wait until it is over.
-3. **Duels.** The defender picks the duel and tells the host, who enters it:
-   - **Maths, trivia, 50/50:** best of three questions, played out loud. The host sees the answer and taps who took
-     each round.
-   - **Guesstimate:** best of three. The host types in both guesses, the big screen counts up from zero to the
-     answer past both guesses, and the closest guess takes the round.
-   - **Stage:** both players perform the same task (dance-off, song, catwalk or an animal). The room raises hands
-     and the host enters the winner.
+1. **Turer.** Turordningen lottas vid start. När det är din tur öppnar du ett paket inför alla och fotar det med
+   mobilen. Fotot är paketet från och med då.
+2. **Stölder.** Alla har **2 stöldförsök** under hela spelet, och de kan användas när som helst på vilket paket som
+   helst. Ett försök är förbrukat när stölden startar, vinst eller förlust. En stöld i taget, och turerna väntar.
+3. **Låsta paket.** Ett paket som har stulits 2 gånger är låst och kan inte stjälas igen.
+4. **Dueller.** Försvararen väljer duell på sin mobil när animationen är slut:
+   - **Trivia:** flerval på mobilen. Snabbast rätt svar tar ronden.
+   - **Matte:** skriv svaret. Snabbast rätt svar tar ronden.
+   - **Gissa siffran:** skriv en gissning. Storskärmen räknar upp till svaret och närmast tar ronden.
+   - **Reaktionstest:** tryck när mobilen blir grön. Snabbast tar ronden, och tjuvstart förlorar. Tiden mäts på
+     mobilen, så eftersläpning på wifi spelar ingen roll.
+   - **Sten, sax, påse:** välj i hemlighet. Oavgjort spelas om.
+   - **50/50:** ett påstående om er två, till exempel att den som fyller år tidigast vinner. **De andra röstar** på
+     mobilen om vem som stämmer.
+   - **Scen:** båda gör samma uppgift (dans, jultal, TV-shop…) och **de andra röstar** på bästa insatsen.
 
-   Ties always go to the defender: equally close guesses, and a duel that ends level.
-4. **A won steal** swaps the two gifts. If the stealer had no gift yet, the defender takes the stealer's place in line.
-5. **The end.** After the last gift, the host gives a last call for steals, then ends the game. The big screen shows
-   who goes home with what.
-
-Nothing that decides a duel happens on a phone, so a locked phone or a slow connection cannot cost anyone a gift.
+   Alla dueller utom scen är bäst av 3 (sten, sax, påse: först till 2). Oavgjort går alltid till försvararen. Vem
+   som helst kan trycka på **Nästa rond** och på **Räkna rösterna nu**, om någon har lagt undan mobilen.
+5. **En vunnen stöld** byter paketen. Om den som stal inte hade något paket än tar försvararen dennes plats i kön.
+6. **Slutet.** När sista paketet är öppnat blir det automatiskt sista chansen. Den som inte vill stjäla mer trycker
+   **Jag är klar**. När ingen har några stölder kvar slutar spelet, och storskärmen visar vem som går hem med vad.
 
 ## When something goes wrong
 
@@ -68,8 +72,8 @@ Nothing that decides a duel happens on a phone, so a locked phone or a slow conn
   **Back to here** returns the game to any earlier point.
 - **The laptop restarts:** start the server again. The game goes on from the last change.
 
-The admin page can also rename players, add a player without a phone, move or delete gifts, give back a steal
-attempt, cancel a duel or declare its winner by hand.
+The admin page can also rename players, add a player without a phone, move or delete gifts, give or take a steal
+attempt, cancel a duel, judge a round or declare a duel's winner by hand.
 
 ## Change the questions
 
@@ -77,14 +81,14 @@ The questions are plain JSON files in `game/banks/`. Only the admin page can see
 
 | File | What it holds |
 |---|---|
-| `trivia.json` | `{"id", "question", "answer"}` |
+| `trivia.json` | `{"id", "question", "answer", "wrong"}`, with exactly three wrong options for the multiple choice |
 | `guesstimates.json` | `{"id", "question", "unit", "answer"}`, the answer a number |
 | `fifty_fifty.json` | `{"id", "wins", "opposite"}`, a trait and its opposite; one of the two is drawn |
 | `tasks.json` | the stage tasks and the animals |
 
 Every id must be unique within its file. A question is not asked again until its whole file has been used.
 
-The guesstimate answers and most trivia answers were written from memory. Check the ones you use before the party.
+The banks are in Swedish. The answers were checked for the 22 December party, but read through the ones you use.
 
 ## Tests
 

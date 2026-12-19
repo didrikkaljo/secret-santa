@@ -1,12 +1,15 @@
-"""The best-of-three duels: maths, trivia, 50/50 and guesstimate.
+"""The best-of-three duels: maths, trivia, guesstimate, reaction, rock-paper-scissors and 50/50.
 
-They are played in the room, not on the phones. The host opens a question, the
-two players answer out loud, and the host says who took the round. Only then
-does the answer become public.
+The two duelists answer on their phones and the rules judge, so nobody has to sit out as host:
+- maths and trivia: a right answer takes the round; when both are right, the first one to answer;
+- guesstimate: the closest guess, shown with the big screen's count-up from zero to the answer;
+- reaction: the fastest tap after both phones turn green; a tap before green is a false start;
+- rock-paper-scissors: the usual rules; a draw is played again and does not count as a round;
+- 50/50: the others in the room vote on who matches the statement.
 
-A guesstimate round is judged on numbers instead: the host types in both guesses,
-the big screen counts up from zero to the answer, and the closest guess takes the round.
+An answer, a guess and the votes stay hidden until the round is closed.
 A tie goes to the defender: equally close guesses, and a duel that ends level.
+The host can still open a round and say who took it, to rescue a duel when a phone gives up.
 """
 
 from __future__ import annotations
@@ -28,6 +31,13 @@ ROUNDS_TO_WIN = 2
 # The big screen's count-up for a guesstimate round. No result is shown and no gift moves before it is over.
 COUNT_UP_SECONDS = 8.0
 CLOSEST_GUESS_SHOWN_SECONDS = 4.0
+
+# A reaction faster than this is a guess, not a reaction: it counts as a false start.
+FASTEST_HUMAN_REACTION_MS = 100
+SLOWEST_REACTION_MS = 5000
+
+ROCK, SCISSORS, PAPER = "sten", "sax", "påse"
+BEATS = {ROCK: SCISSORS, SCISSORS: PAPER, PAPER: ROCK}
 
 
 # --- named conditions -------------------------------------------------------
@@ -57,38 +67,208 @@ def is_a_guess(value: Any) -> bool:
     return is_a_number and math.isfinite(value) and value >= 0
 
 
+def is_a_reaction_time(value: Any) -> bool:
+    """None is a false start; anything else is the milliseconds from green to the tap."""
+    return value is None or (is_a_guess(value) and value <= SLOWEST_REACTION_MS)
+
+
+def is_a_false_start(reaction_ms: float | None) -> bool:
+    return reaction_ms is None or reaction_ms < FASTEST_HUMAN_REACTION_MS
+
+
+def both_duelists_have_answered(steal: Steal) -> bool:
+    return {steal["stealer"], steal["owner"]} <= set(steal["duel"]["round"]["answers"])
+
+
+def is_the_right_answer(given: Any, right: str) -> bool:
+    """Case, spaces and a trailing full stop do not matter. A typed number matches however it is written."""
+    def plain(text: Any) -> str:
+        return " ".join(str(text).casefold().split()).rstrip(".").replace(",", ".")
+
+    given_plain, right_plain = plain(given), plain(right)
+    if given_plain == right_plain:
+        return True
+    try:
+        return float(given_plain) == float(right_plain)
+    except ValueError:
+        return False
+
+
 def _running_round_duel(state: State) -> Steal:
     steal = duel.running_steal(state)
-    require(steal["duel"]["kind"] in duel.ROUND_KINDS, "This duel is not played in rounds.")
-    require(duel.duel_is_running(steal), "The duel is not running.")
+    require(steal["duel"]["kind"] in duel.ROUND_KINDS, "Den här duellen spelas inte i ronder.")
+    require(duel.duel_is_running(steal), "Duellen pågår inte.")
     return steal
 
 
-# --- moves ------------------------------------------------------------------
+def _open_round_of(state: State) -> Steal:
+    steal = _running_round_duel(state)
+    require(a_round_is_open(steal), "Ingen rond är öppen.")
+    return steal
 
 
-def open_round(state: State, banks: dict[str, Any], rng: random.Random) -> State:
+# --- opening a round ----------------------------------------------------------
+
+
+def open_round(state: State, banks: dict[str, Any], rng: random.Random, now: float = 0.0) -> State:
     """The question is drawn here, so it cannot leak before its round starts."""
     steal = _running_round_duel(state)
-    require(not a_round_is_open(steal), "Say who took this round first.")
+    require(not a_round_is_open(steal), "Ronden är inte slut än.")
+    require(not count_up_is_running(steal, now), "Vänta tills storskärmen har räknat klart.")
     new = copy.deepcopy(state)
     played = new["steal"]["duel"]
     asked = questions.draw_question(new, duel.category_of(played), banks, rng)
     round_before = played["round"]
     if round_before is not None:
         played["closed_rounds"].append(round_before)  # kept so the screens can still show its answer
-    played["round"] = {"number": played["rounds_played"] + 1, "winner": None, "is_open": True, **asked}
+    played["rounds_opened"] = played.get("rounds_opened", played["rounds_played"]) + 1
+    played["round"] = {
+        "number": played["rounds_opened"],
+        "winner": None,
+        "is_open": True,
+        "answers": {},
+        "votes": {},
+        **asked,
+    }
     return new
+
+
+# --- the duelists answer on their phones -------------------------------------
+
+
+def submit_answer(state: State, player_id: str, value: Any, now: float) -> State:
+    """One answer per duelist per round. The round is judged the moment the second answer arrives."""
+    steal = _open_round_of(state)
+    kind = steal["duel"]["kind"]
+    require(duel.is_duelist(steal, player_id), "Bara duellanterna svarar. Du får rösta i andra dueller.")
+    require(kind in duel.ANSWERED_ON_THE_PHONES, "Den här ronden avgörs av de andras röster.")
+    require(player_id not in steal["duel"]["round"]["answers"], "Du har redan svarat i den här ronden.")
+    value = _checked_answer(kind, value)
+
+    new = copy.deepcopy(state)
+    new_steal = new["steal"]
+    new_steal["duel"]["round"]["answers"][player_id] = {"value": value, "at": now}
+    if both_duelists_have_answered(new_steal):
+        _judge_answers(new_steal, now)
+    return new
+
+
+def _checked_answer(kind: str, value: Any) -> Any:
+    if kind == duel.QUIZ:
+        require(value is not None and str(value).strip() != "", "Skriv eller välj ett svar.")
+        return str(value).strip()[:80]
+    if kind == duel.GUESSTIMATE:
+        require(is_a_guess(value), "En gissning är ett tal, noll eller högre.")
+        return value
+    if kind == duel.REACTION:
+        require(is_a_reaction_time(value), "Det är ingen reaktionstid.")
+        return value
+    require(value in BEATS, "Välj sten, sax eller påse.")
+    return value
+
+
+def _judge_answers(steal: Steal, now: float) -> None:
+    """Changes the steal in place (only ever called on a copy)."""
+    stealer, owner = steal["stealer"], steal["owner"]
+    current = steal["duel"]["round"]
+    given = {player: current["answers"][player]["value"] for player in (stealer, owner)}
+    kind = steal["duel"]["kind"]
+
+    if kind == duel.GUESSTIMATE:
+        _judge_closest_guess(steal, given, now)
+    elif kind == duel.QUIZ:
+        _close_round(steal, _first_right_answer(steal))
+    elif kind == duel.REACTION:
+        _close_round(steal, _fastest_reaction(given, stealer, owner))
+    else:
+        winner = _rock_paper_scissors_winner(given, stealer, owner)
+        _close_round(steal, winner, counts_as_a_round=winner is not None)
+
+
+def _first_right_answer(steal: Steal) -> str | None:
+    current = steal["duel"]["round"]
+    right = [
+        (answer["at"], player)
+        for player, answer in current["answers"].items()
+        if is_the_right_answer(answer["value"], current["answer"])
+    ]
+    return min(right)[1] if right else None
+
+
+def _fastest_reaction(reaction_ms: dict[str, float | None], stealer: str, owner: str) -> str | None:
+    stealer_false_start, owner_false_start = is_a_false_start(reaction_ms[stealer]), is_a_false_start(reaction_ms[owner])
+    if stealer_false_start and owner_false_start:
+        return None
+    if stealer_false_start or owner_false_start:
+        return owner if stealer_false_start else stealer
+    if reaction_ms[stealer] == reaction_ms[owner]:
+        return None
+    return stealer if reaction_ms[stealer] < reaction_ms[owner] else owner
+
+
+def _rock_paper_scissors_winner(picks: dict[str, str], stealer: str, owner: str) -> str | None:
+    if picks[stealer] == picks[owner]:
+        return None
+    return stealer if BEATS[picks[stealer]] == picks[owner] else owner
+
+
+# --- the room votes on a 50/50 round ------------------------------------------
+
+
+def voters(state: State, steal: Steal) -> list[str]:
+    """Everyone but the two duelists. In a game of two, the duelists vote themselves."""
+    others = [player_id for player_id in state["players"] if not duel.is_duelist(steal, player_id)]
+    return others or [steal["stealer"], steal["owner"]]
+
+
+def majority_of(votes: dict[str, str], steal: Steal) -> str | None:
+    """None when the votes are level."""
+    for_stealer = sum(1 for chosen in votes.values() if chosen == steal["stealer"])
+    for_owner = sum(1 for chosen in votes.values() if chosen == steal["owner"])
+    if for_stealer == for_owner:
+        return None
+    return steal["stealer"] if for_stealer > for_owner else steal["owner"]
+
+
+def vote_on_round(state: State, voter_id: str, chosen_id: str) -> State:
+    steal = _open_round_of(state)
+    require(steal["duel"]["kind"] == duel.FIFTY_FIFTY, "Den här ronden besvaras av duellanterna.")
+    _require_a_valid_vote(state, steal, steal["duel"]["round"]["votes"], voter_id, chosen_id)
+    new = copy.deepcopy(state)
+    new_steal = new["steal"]
+    new_steal["duel"]["round"]["votes"][voter_id] = chosen_id
+    if set(voters(new, new_steal)) <= set(new_steal["duel"]["round"]["votes"]):
+        _close_round(new_steal, majority_of(new_steal["duel"]["round"]["votes"], new_steal))
+    return new
+
+
+def count_round_votes(state: State) -> State:
+    """Closes the vote with the votes cast so far, for when someone has put their phone away."""
+    steal = _open_round_of(state)
+    require(steal["duel"]["kind"] == duel.FIFTY_FIFTY, "Den här ronden besvaras av duellanterna.")
+    votes = steal["duel"]["round"]["votes"]
+    require(bool(votes), "Ingen har röstat än.")
+    new = copy.deepcopy(state)
+    _close_round(new["steal"], majority_of(votes, new["steal"]))
+    return new
+
+
+def _require_a_valid_vote(state: State, steal: Steal, votes: dict[str, str], voter_id: str, chosen_id: str) -> None:
+    require(voter_id in voters(state, steal), "Duellanterna röstar inte på sig själva.")
+    require(voter_id not in votes, "Du har redan röstat.")
+    require(duel.is_duelist(steal, chosen_id), "Rösta på en av duellanterna.")
+
+
+# --- the host's rescue ----------------------------------------------------------
 
 
 def award_round(state: State, winner_id: str | None) -> State:
     """The host's call. Nobody takes the round when neither player got it, or when they are equal."""
-    steal = _running_round_duel(state)
-    require(a_round_is_open(steal), "No round is open.")
+    steal = _open_round_of(state)
     nobody_took_the_round = winner_id is None
     require(
         nobody_took_the_round or duel.is_duelist(steal, winner_id),
-        "The round goes to one of the two duelists, or to nobody.",
+        "Ronden går till en av duellanterna, eller till ingen.",
     )
     new = copy.deepcopy(state)
     _close_round(new["steal"], winner_id)
@@ -96,24 +276,31 @@ def award_round(state: State, winner_id: str | None) -> State:
 
 
 def award_closest_guess(state: State, guesses: dict[str, float], now: float) -> State:
-    """A guesstimate round: the host types in both guesses. Equally close guesses give the round to the defender."""
-    steal = _running_round_duel(state)
-    require(steal["duel"]["kind"] == duel.GUESSTIMATE, "Only a guesstimate round is decided by guesses.")
-    require(a_round_is_open(steal), "No round is open.")
+    """A guesstimate round, typed in by the host. Equally close guesses give the round to the defender."""
+    steal = _open_round_of(state)
+    require(steal["duel"]["kind"] == duel.GUESSTIMATE, "Bara en gissa siffran-rond avgörs med gissningar.")
     stealer, owner = steal["stealer"], steal["owner"]
     both_duelists_guessed = isinstance(guesses, dict) and set(guesses) == {stealer, owner}
-    require(both_duelists_guessed, "Enter one guess for each of the two duelists.")
-    require(all(is_a_guess(guess) for guess in guesses.values()), "A guess is a number, zero or higher.")
+    require(both_duelists_guessed, "Skriv in en gissning för var och en av duellanterna.")
+    require(all(is_a_guess(guess) for guess in guesses.values()), "En gissning är ett tal, noll eller högre.")
+    new = copy.deepcopy(state)
+    _judge_closest_guess(new["steal"], guesses, now)
+    return new
 
+
+# --- closing a round (each changes the steal in place, only ever on a copy) -------
+
+
+def _judge_closest_guess(steal: Steal, guesses: dict[str, float], now: float) -> None:
+    stealer, owner = steal["stealer"], steal["owner"]
     answer = steal["duel"]["round"]["answer"]
     stealer_is_off_by = abs(guesses[stealer] - answer)
     owner_is_off_by = abs(guesses[owner] - answer)
     stealer_is_strictly_closer = stealer_is_off_by < owner_is_off_by
     closest = stealer if stealer_is_strictly_closer else owner  # a tie goes to the defender
 
-    new = copy.deepcopy(state)
-    _close_round(new["steal"], closest)
-    judged = new["steal"]["duel"]["round"]
+    _close_round(steal, closest)
+    judged = steal["duel"]["round"]
     judged["guesses"] = dict(guesses)
     judged["guesses_were_equally_close"] = stealer_is_off_by == owner_is_off_by
     counter_stops_at = now + COUNT_UP_SECONDS
@@ -122,15 +309,16 @@ def award_closest_guess(state: State, guesses: dict[str, float], now: float) -> 
         "stops_at": counter_stops_at,
         "ends_at": counter_stops_at + CLOSEST_GUESS_SHOWN_SECONDS,
     }
-    return new
 
 
-def _close_round(steal: Steal, winner_id: str | None) -> None:
-    """Changes the steal in place (only ever called on a copy). Finishes the duel when it is decided."""
+def _close_round(steal: Steal, winner_id: str | None, *, counts_as_a_round: bool = True) -> None:
+    """Finishes the duel when it is decided. A round that does not count (a drawn rock-paper-scissors) is replayed."""
     played = steal["duel"]
     played["round"]["is_open"] = False
     played["round"]["winner"] = winner_id
-    played["rounds_played"] += 1
+    played["round"]["counted"] = counts_as_a_round
+    if counts_as_a_round:
+        played["rounds_played"] += 1
     somebody_took_the_round = winner_id is not None
     if somebody_took_the_round:
         played["score"][winner_id] = played["score"].get(winner_id, 0) + 1

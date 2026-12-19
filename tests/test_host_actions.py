@@ -19,7 +19,7 @@ from tests.helpers import (
 
 def test_rename_refuses_a_name_another_player_has_but_allows_your_own():
     state, (ada, _, _) = lobby(3)
-    with pytest.raises(RuleError, match="Another player"):
+    with pytest.raises(RuleError, match="Någon annan"):
         host_actions.rename(state, ada, "bo")
     assert host_actions.rename(state, ada, "ADA")["players"][ada]["name"] == "ADA"
 
@@ -33,14 +33,14 @@ def test_a_player_added_by_hand_needs_no_selfie_and_joins_the_line():
 
 def test_removing_a_player_who_holds_a_gift_is_rejected():
     state, (ada, _, _) = all_unwrapped(3)
-    with pytest.raises(RuleError, match="Move their gift"):
+    with pytest.raises(RuleError, match="Flytta deras paket"):
         host_actions.remove_player(state, ada)
 
 
 def test_removing_a_player_who_is_in_a_duel_is_rejected():
     state, (ada, _, cy) = started(3)
     state = start_steal(unwrap(state, ada), cy, 1)
-    with pytest.raises(RuleError, match="in a duel"):
+    with pytest.raises(RuleError, match="mitt i en duell"):
         host_actions.remove_player(state, cy)
 
 
@@ -63,8 +63,8 @@ def test_a_player_removed_in_the_lobby_leaves_no_gap_in_the_numbers():
 def test_the_host_can_give_back_and_take_away_a_steal_attempt():
     state, (ada, _, _) = lobby(3)
     state = host_actions.take_away_steal_attempt(state, ada)
-    assert not state["players"][ada]["steal_attempt_left"]
-    assert host_actions.give_back_steal_attempt(state, ada)["players"][ada]["steal_attempt_left"]
+    assert state["players"][ada]["steal_attempts_left"] == rules.STEAL_ATTEMPTS_PER_PLAYER - 1
+    assert host_actions.give_back_steal_attempt(state, ada)["players"][ada]["steal_attempts_left"] == 2
 
 
 # --- fix a gift -------------------------------------------------------------
@@ -131,7 +131,7 @@ def test_a_skipped_player_goes_last_in_line():
     assert rules.is_players_turn(state, bo)
     state = unwrap(unwrap(state, bo), cy)
     assert rules.is_players_turn(state, ada)
-    with pytest.raises(RuleError, match="still has a gift"):
+    with pytest.raises(RuleError, match="fortfarande ett paket"):
         rules.last_call(state)
 
 
@@ -140,7 +140,7 @@ def test_the_host_can_move_any_waiting_player_to_the_front_of_the_line():
     state = unwrap(state, ada)
     assert rules.is_players_turn(host_actions.set_turn(state, cy), cy)
     assert host_actions.set_turn(state, cy)["line"] == [cy, state["line"][0]]
-    with pytest.raises(RuleError, match="not waiting"):
+    with pytest.raises(RuleError, match="väntar inte"):
         host_actions.set_turn(state, ada)
 
 
@@ -151,14 +151,14 @@ def test_cancelling_a_duel_moves_nothing_and_refunds_the_attempt():
     state, (ada, bo, _) = all_unwrapped(3)
     state = host_actions.cancel_duel(begin(start_steal(state, bo, 1)))
     assert state["steal"] is None
-    assert state["players"][bo]["steal_attempt_left"]
+    assert state["players"][bo]["steal_attempts_left"] == rules.STEAL_ATTEMPTS_PER_PLAYER
     assert state["gifts"]["1"]["holder"] == ada
 
 
 def test_the_host_can_decide_a_duel_by_hand_for_a_duelist_only():
     state, (_, bo, cy) = all_unwrapped(3)
     state = start_steal(state, bo, 1)
-    with pytest.raises(RuleError, match="duelists"):
+    with pytest.raises(RuleError, match="duellanter"):
         host_actions.declare_duel_winner(state, cy)
     state = rules.resolve_steal(host_actions.declare_duel_winner(state, bo))
     assert state["gifts"]["1"]["holder"] == bo
@@ -167,7 +167,7 @@ def test_the_host_can_decide_a_duel_by_hand_for_a_duelist_only():
 def test_a_gift_cannot_be_moved_or_deleted_while_a_steal_runs():
     state, (_, bo, cy) = all_unwrapped(3)
     state = start_steal(state, bo, 1)
-    with pytest.raises(RuleError, match="running steal"):
+    with pytest.raises(RuleError, match="stölden som pågår"):
         host_actions.move_gift(state, 3, bo)
-    with pytest.raises(RuleError, match="running steal"):
+    with pytest.raises(RuleError, match="stölden som pågår"):
         host_actions.delete_gift(state, 3)

@@ -139,7 +139,7 @@ def test_a_full_game_with_both_kinds_of_duel(table):
 
     # Out of turn is refused with the rule's own words.
     status, answer = table.play(tokens[di], "unwrap", photo=A_PHOTO)
-    assert status == 400 and "not your turn" in answer["error"]
+    assert status == 400 and "inte din tur" in answer["error"]
 
     # A no-gift steal on Cy's own turn, settled by a quiz duel that Cy wins 2-0.
     table.start_steal(tokens[cy], 1, duel.QUIZ)
@@ -166,10 +166,10 @@ def test_a_full_game_with_both_kinds_of_duel(table):
     assert table.state["steal"]["duel"]["winner"] == bo
     table.pass_time(6)
     assert table.state["gifts"]["2"]["holder"] == bo
-    assert not table.state["players"][di]["steal_attempt_left"]
+    assert table.state["players"][di]["steal_attempts_left"] == 1
 
-    # A won stage duel: Ed takes gift 1 from Cy on a show of hands.
-    table.host("last_call")
+    # A won stage duel: Ed takes gift 1 from Cy on a show of hands. Last call came by itself.
+    assert table.state["phase"] == "last_call"
     table.start_steal(tokens[ed], 1, duel.STAGE)
     table.host_starts_the_duel_after_the_takeover()
     table.host("declare_winner", player=ed)
@@ -248,7 +248,7 @@ def test_rejoining_by_code_moves_the_player_to_the_new_phone(table):
 def test_a_taken_name_points_to_the_host_and_creates_nobody(table):
     seated(table, 2)
     status, answer = table.request("POST", "/api/join", {"name": "ada", "selfie": A_PHOTO})
-    assert status == 400 and "rejoin code" in answer["error"]
+    assert status == 400 and "kod för att komma in" in answer["error"]
     status, answer = table.request("POST", "/api/join", {"name": "Zed"})
     assert status == 400 and "selfie" in answer["error"]
     assert len(table.state["players"]) == 2
@@ -277,17 +277,132 @@ def test_the_phone_page_is_served(table):
         assert page.url.endswith("/play") and b"Secret Santa" in page.read()
 
 
-def test_no_phone_can_decide_a_duel(table):
-    tokens = seated(table, 4)
-    ada, bo, _, _ = tokens
-    table.host("start")
+def test_only_the_defender_picks_and_only_after_the_takeover(table):
+    tokens = seated(table, 3)
+    ada, bo, cy = tokens
+    table.must(tokens[cy], "start")
     for player in tokens:
         table.must(tokens[player], "unwrap", photo=A_PHOTO)
-    table.start_steal(tokens[bo], 1, duel.GUESSTIMATE)
-    table.host_starts_the_duel_after_the_takeover()
-    for move in ("choose", "ready", "answer", "guess", "vote"):
-        status, answer = table.play(tokens[ada], move, category="maths", choice=0, value=1)
-        assert status == 400 and "Unknown move" in answer["error"]
+    table.must(tokens[bo], "steal", gift=1)
+    status, answer = table.play(tokens[ada], "pick_duel", category="trivia")
+    assert status == 400 and "animationen" in answer["error"]
+    table.pass_time(10)
+    status, answer = table.play(tokens[bo], "pick_duel", category="trivia")
+    assert status == 400 and "försvararen" in answer["error"]
+    status, answer = table.play(tokens[ada], "pick_duel", category="karaoke")
+    assert status == 400
+    table.must(tokens[ada], "pick_duel", category="trivia")
+    assert table.state["steal"]["duel"]["round"]["number"] == 1
+
+
+def test_a_whole_game_runs_from_the_phones_without_a_host(table):
+    tokens = seated(table, 4)
+    ada, bo, cy, di = tokens
+    table.must(tokens[di], "start")
+    for player in tokens:
+        table.must(tokens[player], "unwrap", photo=A_PHOTO)
+    assert table.state["phase"] == "last_call"
+
+    # Trivia on the phones: the answer and the other duelist's choice stay hidden until both have answered.
+    table.must(tokens[bo], "steal", gift=1)
+    table.pass_time(10)
+    table.must(tokens[ada], "pick_duel", category="trivia")
+    for _ in range(2):
+        right = table.state["steal"]["duel"]["round"]["answer"]
+        asked = table.first_event(f"?token={tokens[cy]}")["steal"]["duel"]["round"]
+        assert right in asked["options"] and len(asked["options"]) == 4 and asked["answer"] is None
+        wrong = next(option for option in asked["options"] if option != right)
+        table.must(tokens[bo], "answer", value=right)
+        status, answer = table.play(tokens[cy], "answer", value=right)
+        assert status == 400 and "duellanterna" in answer["error"]
+        hidden = table.first_event()["steal"]["duel"]["round"]
+        assert hidden["answered"] == [bo] and hidden["answers"] is None and hidden["is_open"]
+        table.clock.advance(1)
+        table.must(tokens[ada], "answer", value=wrong)
+        shown = table.first_event()["steal"]["duel"]["round"]
+        assert shown["winner"] == bo and shown["answers"] == {bo: right, ada: wrong}
+        if table.state["steal"]["duel"]["status"] == duel.RUNNING:
+            table.must(tokens[di], "next_round")  # anyone can move the duel on
+    assert table.state["steal"]["duel"]["winner"] == bo
+    table.pass_time(6)
+    assert table.state["gifts"]["1"]["holder"] == bo and table.state["gifts"]["2"]["holder"] == ada
+
+    # Reaction: a false start loses the round, the faster tap takes it.
+    table.must(tokens[cy], "steal", gift=4)
+    table.pass_time(10)
+    table.must(tokens[di], "pick_duel", category="reaction")
+    assert table.first_event()["steal"]["duel"]["round"]["wait_ms"] >= 1000
+    table.must(tokens[cy], "answer", value=None)
+    table.must(tokens[di], "answer", value=420)
+    table.must(tokens[cy], "next_round")
+    table.must(tokens[cy], "answer", value=250)
+    table.must(tokens[di], "answer", value=40)  # faster than a human: a false start
+    table.must(tokens[cy], "next_round")
+    table.must(tokens[cy], "answer", value=300)
+    table.must(tokens[di], "answer", value=290)
+    assert table.state["steal"]["duel"]["winner"] == di and table.state["steal"]["duel"]["score"] == {di: 2, cy: 1}
+    table.pass_time(6)
+
+    # Rock-paper-scissors: a draw is replayed and does not count.
+    table.must(tokens[di], "steal", gift=2)
+    table.pass_time(10)
+    table.must(tokens[ada], "pick_duel", category="rps")
+    table.must(tokens[di], "answer", value="sten")
+    table.must(tokens[ada], "answer", value="sten")
+    assert table.state["steal"]["duel"]["rounds_played"] == 0
+    for _ in range(2):
+        table.must(tokens[ada], "next_round")
+        table.must(tokens[di], "answer", value="sten")
+        table.must(tokens[ada], "answer", value="sax")
+    assert table.state["steal"]["duel"]["winner"] == di
+    table.pass_time(6)
+    assert table.state["gifts"]["2"]["holder"] == di
+
+    # 50/50: the two others vote, and their votes stay hidden until both have voted.
+    table.must(tokens[ada], "steal", gift=1)
+    table.pass_time(10)
+    table.must(tokens[bo], "pick_duel", category="fifty_fifty")
+    status, answer = table.play(tokens[ada], "vote", **{"for": ada})
+    assert status == 400 and "röstar inte" in answer["error"]
+    table.must(tokens[cy], "vote", **{"for": ada})
+    assert table.first_event()["steal"]["duel"]["round"]["votes"] is None
+    table.must(tokens[di], "vote", **{"for": ada})
+    assert table.first_event()["steal"]["duel"]["round"]["votes"] == {cy: ada, di: ada}
+    table.must(tokens[cy], "next_round")
+    table.must(tokens[cy], "vote", **{"for": bo})
+    table.must(tokens[cy], "count_votes")  # Di put the phone away; the votes so far decide
+    table.must(tokens[cy], "next_round")
+    table.must(tokens[cy], "vote", **{"for": bo})
+    table.must(tokens[di], "vote", **{"for": ada})
+    assert table.state["steal"]["duel"]["winner"] == bo  # 1-1 and a level vote: a draw goes to the defender
+    table.pass_time(6)
+
+    # The stage: one vote, and a level vote goes to the defender.
+    table.must(tokens[bo], "steal", gift=2)
+    table.pass_time(10)
+    table.must(tokens[di], "pick_duel", category="stage")
+    assert table.first_event()["steal"]["duel"]["task"]["title"]
+    table.must(tokens[ada], "vote", **{"for": bo})
+    table.must(tokens[cy], "vote", **{"for": bo})
+    assert table.state["steal"]["duel"]["winner"] == bo
+    table.pass_time(6)
+    assert table.state["gifts"]["2"]["holder"] == bo
+    assert table.state["gifts"]["2"]["times_stolen"] == 2
+
+    # Gift 2 has been stolen twice and is locked. Then everyone says they are done, and the game ends.
+    status, answer = table.play(tokens[ada], "steal", gift=2)
+    assert status == 400 and "låst" in answer["error"]
+    for player in tokens:
+        if table.state["players"][player]["steal_attempts_left"]:
+            table.must(tokens[player], "done_stealing")
+    assert table.state["phase"] == "ended"
+    assert_line_is_consistent(table.state)
+
+
+def test_unknown_moves_are_refused(table):
+    tokens = seated(table, 2)
+    status, answer = table.play(next(iter(tokens.values())), "decide", winner="me")
+    assert status == 400 and "Okänt drag" in answer["error"]
 
 
 def test_the_host_runs_a_guesstimate_and_a_fifty_fifty_duel_over_http(table):
@@ -301,7 +416,7 @@ def test_the_host_runs_a_guesstimate_and_a_fifty_fifty_duel_over_http(table):
     table.must(tokens[bo], "steal", gift=1)
     assert table.first_event(f"?token={tokens[cy]}")["steal"]["category_chosen"] is False
     status, answer = table.request("POST", "/api/host/start_duel", {}, {"X-Host-Key": HOST_KEY})
-    assert status == 400 and "category" in answer["error"]
+    assert status == 400 and "duell försvararen" in answer["error"]
     table.host("choose_category", to="guesstimate")
     assert table.first_event()["steal"]["duel"] is None
     table.host_starts_the_duel_after_the_takeover()
@@ -321,7 +436,7 @@ def test_the_host_runs_a_guesstimate_and_a_fifty_fifty_duel_over_http(table):
     status, answer = table.request(
         "POST", "/api/host/award_closest_guess", {"guesses": {bo: "many"}}, {"X-Host-Key": HOST_KEY}
     )
-    assert status == 400 and "one guess for each" in answer["error"]
+    assert status == 400 and "en gissning för var" in answer["error"]
     table.host("award_closest_guess", guesses={bo: right + 1, ada: right + 2})
     counted = table.first_event()["steal"]["duel"]
     assert counted["winner"] == bo and counted["round"]["guesses"] == {bo: right + 1, ada: right + 2}
@@ -344,4 +459,4 @@ def test_the_host_runs_a_guesstimate_and_a_fifty_fifty_duel_over_http(table):
     table.host("award_round", player=di)
     assert table.state["steal"]["duel"]["winner"] == di
     table.pass_time(6)
-    assert table.state["gifts"]["4"]["holder"] == di and not table.state["players"][cy]["steal_attempt_left"]
+    assert table.state["gifts"]["4"]["holder"] == di and table.state["players"][cy]["steal_attempts_left"] == 1

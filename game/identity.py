@@ -56,7 +56,7 @@ def redeem_rejoin_code(
     identity: Identity, code: str, new_token: Callable[[], str] = _new_token
 ) -> tuple[Identity, str, str]:
     """Moves the player to the device that scanned the code: one use, and the old device is out."""
-    require(code in identity["rejoin_codes"], "That rejoin code is not valid. Ask the host for a new one.")
+    require(code in identity["rejoin_codes"], "Koden fungerar inte. Be värden om en ny.")
     new = copy.deepcopy(identity)
     player_id = new["rejoin_codes"].pop(code)
     _drop_entries_of(new["tokens"], player_id)

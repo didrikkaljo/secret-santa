@@ -33,16 +33,16 @@ def save_photo(folder: Path, data_url: object) -> str:
     is_a_base64_data_url = (
         isinstance(data_url, str) and data_url.startswith("data:") and ";base64," in data_url
     )
-    require(is_a_base64_data_url, "Take a photo first.")
+    require(is_a_base64_data_url, "Ta ett foto först.")
     header, encoded = data_url.split(";base64,", 1)
     media_type = header.removeprefix("data:")
-    require(media_type in EXTENSION_OF, "The photo must be a JPEG, PNG or WebP image.")
+    require(media_type in EXTENSION_OF, "Fotot måste vara en JPEG-, PNG- eller WebP-bild.")
     try:
         raw = base64.b64decode(encoded, validate=True)
     except (binascii.Error, ValueError) as error:
-        raise RuleError("The photo did not arrive whole. Try again.") from error
-    require(len(raw) > 0, "The photo is empty. Try again.")
-    require(len(raw) <= MAX_PHOTO_BYTES, "The photo is too large.")
+        raise RuleError("Fotot kom inte fram helt. Försök igen.") from error
+    require(len(raw) > 0, "Fotot är tomt. Försök igen.")
+    require(len(raw) <= MAX_PHOTO_BYTES, "Fotot är för stort.")
 
     name = f"{secrets.token_hex(12)}.{EXTENSION_OF[media_type]}"
     folder.mkdir(parents=True, exist_ok=True)

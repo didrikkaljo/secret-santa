@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from game import rules
+from game import host_actions, rules
 from game.errors import RuleError
 from tests.helpers import (
     all_unwrapped,
@@ -31,7 +31,7 @@ def test_joining_needs_a_selfie():
 
 def test_joining_with_a_taken_name_creates_nothing():
     state, _ = lobby(2)
-    with pytest.raises(RuleError, match="rejoin code"):
+    with pytest.raises(RuleError, match="kod för att komma in"):
         rules.join(state, "  aDA ", "selfie.jpg")
     assert len(state["players"]) == 2
 
@@ -92,7 +92,7 @@ def test_unwrapping_numbers_the_gift_by_unwrap_order_and_passes_the_turn():
 
 def test_you_cannot_unwrap_out_of_turn():
     state, (_, bo, _) = started(3)
-    with pytest.raises(RuleError, match="not your turn"):
+    with pytest.raises(RuleError, match="inte din tur"):
         unwrap(state, bo)
 
 
@@ -107,34 +107,52 @@ def test_the_turn_ends_after_the_last_player():
 
 def test_there_is_nothing_to_steal_before_the_photo_is_uploaded():
     state, (_, bo, _) = started(3)
-    with pytest.raises(RuleError, match="not on the table"):
+    with pytest.raises(RuleError, match="inte på bordet"):
         start_steal(state, bo, 1)
 
 
 def test_the_attempt_is_spent_when_the_steal_starts():
     state, (ada, bo, _) = all_unwrapped(3)
     state = start_steal(state, bo, 1)
-    assert not state["players"][bo]["steal_attempt_left"]
+    assert state["players"][bo]["steal_attempts_left"] == rules.STEAL_ATTEMPTS_PER_PLAYER - 1
     assert state["steal"]["owner"] == ada
 
 
 def test_a_second_steal_at_the_same_time_is_rejected():
     state, (_, bo, cy) = all_unwrapped(3)
     state = start_steal(state, bo, 1)
-    with pytest.raises(RuleError, match="One at a time"):
+    with pytest.raises(RuleError, match="En i taget"):
         start_steal(state, cy, 1)
 
 
-def test_each_player_has_one_attempt():
-    state, (ada, bo, _) = all_unwrapped(3)
+def test_each_player_has_two_attempts():
+    state, (ada, bo, cy) = all_unwrapped(3)
     state = decide_steal(start_steal(state, bo, 1), ada)
-    with pytest.raises(RuleError, match="used your steal"):
-        start_steal(state, bo, 3)
+    state = decide_steal(start_steal(state, bo, 3), cy)
+    with pytest.raises(RuleError, match="inga stöldförsök kvar"):
+        start_steal(state, bo, 1)
+
+
+def test_a_gift_stolen_twice_is_locked():
+    state, (ada, bo, cy) = all_unwrapped(3)
+    state = decide_steal(start_steal(state, bo, 1), bo)
+    assert state["gifts"]["1"]["times_stolen"] == 1
+    state = decide_steal(start_steal(state, cy, 1), cy)
+    assert state["gifts"]["1"]["holder"] == cy and rules.gift_is_locked(state["gifts"]["1"])
+    with pytest.raises(RuleError, match="låst"):
+        start_steal(state, ada, 1)
+
+
+def test_a_lost_steal_does_not_count_towards_the_lock():
+    state, (ada, bo, cy) = all_unwrapped(3)
+    state = decide_steal(start_steal(state, bo, 1), ada)
+    state = decide_steal(start_steal(state, cy, 1), ada)
+    assert state["gifts"]["1"]["times_stolen"] == 0
 
 
 def test_you_cannot_steal_your_own_gift():
     state, (ada, _, _) = all_unwrapped(3)
-    with pytest.raises(RuleError, match="already hold"):
+    with pytest.raises(RuleError, match="har redan det paketet"):
         start_steal(state, ada, 1)
 
 
@@ -142,7 +160,7 @@ def test_turns_pause_while_a_steal_runs():
     state, (ada, bo, _) = started(3)
     state = unwrap(state, ada)
     state = start_steal(state, bo, 1)
-    with pytest.raises(RuleError, match="paused"):
+    with pytest.raises(RuleError, match="pausas"):
         unwrap(state, bo)
 
 
@@ -208,14 +226,14 @@ def test_a_lost_steal_moves_nothing_and_still_costs_the_attempt():
     before = holders(state)
     state = decide_steal(start_steal(state, bo, 1), ada)
     assert holders(state) == before
-    assert not state["players"][bo]["steal_attempt_left"]
-    assert state["players"][ada]["steal_attempt_left"]  # being stolen from costs the owner nothing
+    assert state["players"][bo]["steal_attempts_left"] == rules.STEAL_ATTEMPTS_PER_PLAYER - 1
+    assert state["players"][ada]["steal_attempts_left"] == rules.STEAL_ATTEMPTS_PER_PLAYER  # being stolen from is free
     assert not state["last_steal"]["stealer_won"]
 
 
 def test_a_steal_cannot_be_resolved_before_the_duel_is_over():
     state, (_, bo, _) = all_unwrapped(3)
-    with pytest.raises(RuleError, match="not over"):
+    with pytest.raises(RuleError, match="inte slut"):
         rules.resolve_steal(start_steal(state, bo, 1))
 
 
@@ -224,26 +242,49 @@ def test_a_steal_cannot_be_resolved_before_the_duel_is_over():
 
 def test_last_call_waits_for_the_last_gift():
     state, (ada, _, _) = started(3)
-    with pytest.raises(RuleError, match="still has a gift"):
+    with pytest.raises(RuleError, match="fortfarande ett paket"):
         rules.last_call(unwrap(state, ada))
 
 
-def test_steals_are_open_during_last_call_and_closed_after_the_end():
+def test_last_call_comes_by_itself_when_the_last_gift_is_unwrapped():
+    state, (ada, bo, cy) = started(3)
+    state = unwrap(unwrap(state, ada), bo)
+    assert state["phase"] == rules.PICKING
+    assert unwrap(state, cy)["phase"] == rules.LAST_CALL
+
+
+def test_the_game_ends_by_itself_once_everyone_is_done_stealing():
     state, (ada, bo, cy) = all_unwrapped(3)
-    state = rules.last_call(state)
-    state = decide_steal(start_steal(state, bo, 1), bo)
-    state = rules.end(state)
+    state = rules.stop_stealing(rules.stop_stealing(state, ada), bo)
+    with pytest.raises(RuleError, match="redan klar"):
+        rules.stop_stealing(state, ada)
+    state = decide_steal(start_steal(state, cy, 1), cy)
+    assert state["phase"] == rules.LAST_CALL  # Cy has one attempt left
+    state = rules.stop_stealing(state, cy)
     assert state["phase"] == rules.ENDED
-    with pytest.raises(RuleError, match="not open"):
-        start_steal(state, cy, 1)
+    with pytest.raises(RuleError, match="inte att stjäla"):
+        start_steal(state, cy, 2)
 
 
-def test_the_game_cannot_end_without_a_last_call_or_during_a_steal():
+def test_the_last_steal_ends_the_game_when_it_is_resolved():
+    state, (ada, bo, cy) = all_unwrapped(3)
+    state = rules.stop_stealing(rules.stop_stealing(state, ada), bo)
+    state = start_steal(state, cy, 1)
+    state = start_steal(rules.resolve_steal(host_actions.declare_duel_winner(state, ada)), cy, 2)
+    assert state["phase"] == rules.LAST_CALL  # a running steal keeps the game going
+    assert rules.resolve_steal(host_actions.declare_duel_winner(state, cy))["phase"] == rules.ENDED
+
+
+def test_nobody_can_say_they_are_done_before_last_call():
+    state, (ada, _, _) = started(3)
+    with pytest.raises(RuleError, match="alla paket är öppnade"):
+        rules.stop_stealing(state, ada)
+
+
+def test_the_host_can_still_end_the_game_by_hand_but_not_during_a_steal():
     state, (_, bo, _) = all_unwrapped(3)
-    with pytest.raises(RuleError, match="last call"):
-        rules.end(state)
-    state = start_steal(rules.last_call(state), bo, 1)
-    with pytest.raises(RuleError, match="steal is running"):
+    state = start_steal(state, bo, 1)
+    with pytest.raises(RuleError, match="stöld pågår"):
         rules.end(state)
 
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="sv">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -26,6 +26,12 @@ p b,li b{color:var(--ink)}
 .btn.ghost{background:#1d1a40;color:var(--ink);border:1px solid var(--line)}
 .btn.picked{outline:3px solid var(--green)}
 .btn:disabled{opacity:.45}
+.btn.duel{text-align:left;padding:12px 14px}
+.btn.duel small{display:block;font:500 14px/1.3 system-ui,sans-serif;color:#4a3b00;margin-top:2px}
+.vote{display:flex;align-items:center;gap:12px;text-align:left}
+.rps{display:flex;gap:10px}
+.rps .btn{font-size:34px;padding:14px 0}
+.rps .btn small{display:block;font-size:14px}
 input[type=text]{width:100%;margin-top:8px;background:#0d0b22;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:14px;font:600 18px system-ui,sans-serif}
 input[type=file]{display:none}
 ul{list-style:none}
@@ -45,10 +51,17 @@ li .mini{width:auto;margin:0;padding:8px 14px;font-size:15px}
 .step{padding:22px 18px}
 .q{font-size:24px;font-weight:900;color:var(--ink);margin:6px 0 2px}
 .preview{display:block;width:120px;height:120px;border-radius:50%;object-fit:cover;margin:14px auto 0;border:3px solid var(--gold)}
+.pad{margin-top:12px;height:46vh;min-height:240px;border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;
+  font:900 30px/1.2 system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;cursor:pointer}
+.pad.ready{background:#1d1a40;border:2px dashed var(--gold);color:var(--gold)}
+.pad.wait{background:var(--red);color:#fff}
+.pad.go{background:var(--green);color:#03170b}
+.pad.done{background:#1d1a40;color:var(--ink)}
+.locked{color:var(--muted);font-size:14px;font-weight:700}
 </style>
 </head>
 <body>
-<main id="app"><p>Loading…</p></main>
+<main id="app"><p>Laddar…</p></main>
 <script>
 (() => {
 const app = document.getElementById('app');
@@ -68,22 +81,25 @@ let stream = null;
 let notice = '';          // last refusal from the server
 let busy = false;
 let stealTarget = null;   // gift number waiting for the second, confirming tap
+let confirming = null;    // 'start' or 'done' while waiting for the second, confirming tap
 let joinSelfie = null;    // data URL
+let typed = {key: null, text: ''};   // what is typed in a maths or guesstimate round, kept across redraws
+const myPicks = {};       // round key -> what this phone answered, to show it until the round closes
 
-const CATEGORIES = [
-  ['Maths', 'Quick sums. First right answer takes the round.'],
-  ['Trivia', 'Questions. First right answer takes the round.'],
-  ['Guesstimate', 'Guess a number. Closest takes the round.'],
-  ['50/50', 'A personal trait decides each round.'],
-  ['Stage', 'Both perform a task. The room votes by raising hands.']
-];
-const ROUND_DUELS = {
-  maths: ['Maths duel', 'Say the answer out loud. First right answer takes the round.'],
-  trivia: ['Trivia duel', 'Say the answer out loud. First right answer takes the round.'],
-  guesstimate: ['Guesstimate', 'Say your guess out loud. Closest takes the round.'],
-  fifty_fifty: ['50/50', 'Compare yourselves. The host says who takes the round.']
+const DUELS = {
+  trivia:      {title: 'Trivia',          how: 'Flerval. Snabbast rätt svar tar ronden.'},
+  maths:       {title: 'Matte',           how: 'Enkel huvudräkning. Snabbast rätt svar tar ronden.'},
+  guesstimate: {title: 'Gissa siffran',   how: 'Skriv en gissning. Närmast tar ronden.'},
+  reaction:    {title: 'Reaktionstest',   how: 'Tryck när skärmen blir grön. Snabbast tar ronden, tjuvstart förlorar.'},
+  rps:         {title: 'Sten, sax, påse', how: 'Välj i hemlighet. Först till två vinster, oavgjort spelas om.'},
+  fifty_fifty: {title: '50/50',           how: 'Ett påstående om er två. De andra röstar om vem som stämmer.'},
+  stage:       {title: 'Scen',            how: 'Båda gör samma uppgift. De andra röstar på bästa insatsen.'}
 };
-const fmt = n => Number(n).toLocaleString('en');
+const DUEL_ORDER = ['trivia', 'maths', 'guesstimate', 'reaction', 'rps', 'fifty_fifty', 'stage'];
+const RPS = [['sten', '✊', 'Sten'], ['sax', '✌️', 'Sax'], ['påse', '✋', 'Påse']];
+const rpsLabel = v => { const found = RPS.find(([key]) => key === v); return found ? `${found[1]} ${found[2]}` : esc(v); };
+
+const fmt = n => Number(n).toLocaleString('sv-SE');
 let lastHeard = 0;        // when the server last sent anything; it pings every 5 seconds
 let checking = false;
 
@@ -96,7 +112,7 @@ const streamIsSilent = () => Date.now() - lastHeard > SILENCE_MEANS_DEAD_MS;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const serverNow = () => Date.now() / 1000 + clockOffset;
 
-/* a move that gets no answer is given up on, so the phone never sits on "Uploading…" for ever */
+/* a move that gets no answer is given up on, so the phone never sits on "Laddar upp…" for ever */
 const MOVE_TIMEOUT_MS = 25000;
 
 async function post(path, body){
@@ -112,13 +128,13 @@ async function post(path, body){
     });
   } catch (e) {
     const timedOut = e.name === 'AbortError';
-    throw new Error(timedOut ? 'That took too long. Try again.' : 'No connection to the game. Try again.');
+    throw new Error(timedOut ? 'Det tog för lång tid. Försök igen.' : 'Ingen kontakt med spelet. Försök igen.');
   } finally {
     clearTimeout(timer);
   }
   const answer = await response.json().catch(() => ({}));
-  if (response.status === 401) { letGo(); throw new Error('This phone is no longer in the game.'); }
-  if (!response.ok) throw new Error(answer.error || 'Something went wrong. Try again.');
+  if (response.status === 401) { letGo(); throw new Error('Den här mobilen är inte längre med i spelet.'); }
+  if (!response.ok) throw new Error(answer.error || 'Något gick fel. Försök igen.');
   return answer;
 }
 
@@ -144,7 +160,7 @@ function shrink(file, longestSide){
       URL.revokeObjectURL(url);
       resolve(canvas.toDataURL('image/jpeg', 0.82));
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That photo could not be read. Try again.')); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Fotot gick inte att läsa. Försök igen.')); };
     img.src = url;
   });
 }
@@ -224,30 +240,33 @@ function render(){
   try { draw(); }
   catch (e) {
     tellTheHost(`render failed: ${e.message} | ${(e.stack || '').split('\n').slice(0, 3).join(' ')}`);
-    app.innerHTML = '<div class="card alarm"><h2>Something went wrong on this page</h2><button class="btn" onclick="location.reload()">Reload</button></div>';
+    app.innerHTML = '<div class="card alarm"><h2>Något gick fel på sidan</h2><button class="btn" onclick="location.reload()">Ladda om</button></div>';
   }
 }
 
 function draw(){
   if (!keyring.get()) return renderJoin();
-  if (!view) { app.innerHTML = '<p>Connecting…</p>'; return; }
+  if (!view) { app.innerHTML = '<p>Ansluter…</p>'; return; }
   const me = view.players.find(p => p.id === view.you.id);
   if (!me) return letGo();
-  const reconnecting = streamIsSilent() ? '<p class="error">Reconnecting…</p>' : '';
+  const typing = document.activeElement && document.activeElement.id === 'typed';
+  const reconnecting = streamIsSilent() ? '<p class="error">Återansluter…</p>' : '';
   app.innerHTML = header(me) + reconnecting + body(me) + (notice ? `<p class="error">${esc(notice)}</p>` : '');
+  const field = document.getElementById('typed');
+  if (field && typing) { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }
 }
 
 function renderJoin(){
-  const typed = document.getElementById('name')?.value ?? '';
+  const typedName = document.getElementById('name')?.value ?? '';
   app.innerHTML = `
     <h1>Secret Santa</h1>
     <div class="card">
-      <h2>Join the game</h2>
-      <input id="name" type="text" maxlength="24" placeholder="Your name" autocomplete="off" value="${esc(typed)}">
-      ${joinSelfie ? `<img class="preview" src="${joinSelfie}" alt="Your selfie">` : ''}
-      <label class="btn ghost">${joinSelfie ? 'Retake selfie' : 'Take a selfie'}
+      <h2>Gå med i spelet</h2>
+      <input id="name" type="text" maxlength="24" placeholder="Ditt namn" autocomplete="off" value="${esc(typedName)}">
+      ${joinSelfie ? `<img class="preview" src="${joinSelfie}" alt="Din selfie">` : ''}
+      <label class="btn ghost">${joinSelfie ? 'Ta om selfien' : 'Ta en selfie'}
         <input id="selfie" type="file" accept="image/*" capture="user"></label>
-      <button class="btn" data-do="join" ${busy || !joinSelfie ? 'disabled' : ''}>${busy ? 'Joining…' : 'Join'}</button>
+      <button class="btn" data-do="join" ${busy || !joinSelfie ? 'disabled' : ''}>${busy ? 'Går med…' : 'Gå med'}</button>
       ${notice ? `<p class="error">${esc(notice)}</p>` : ''}
     </div>`;
 }
@@ -256,15 +275,19 @@ const face = (p, cls = '') => p && p.selfie
   ? `<img class="face ${cls}" src="/photos/${esc(p.selfie)}" alt="">`
   : `<span class="face ${cls}"></span>`;
 const player = id => view.players.find(p => p.id === id);
-const name = id => esc(player(id)?.name ?? 'someone');
+const name = id => esc(player(id)?.name ?? 'någon');
 const gift = n => view.gifts.find(g => g.number === n);
+const STEALS_BEFORE_A_GIFT_LOCKS = 2;
+const isLocked = g => (g.times_stolen || 0) >= STEALS_BEFORE_A_GIFT_LOCKS;
+const stealsLeft = p => p.steal_attempts_left || 0;
+const stealsTag = n => n === 0 ? 'Inga stölder kvar' : n === 1 ? '1 stöld kvar' : `${n} stölder kvar`;
 
 function header(me){
   const placeInLine = view.line.indexOf(me.id) + 1;
-  const place = me.gift !== null ? `Holding gift ${me.gift}` : placeInLine === 1 ? 'Your turn' : placeInLine > 1 ? `No. ${placeInLine} in line` : 'Waiting for the start';
+  const place = me.gift !== null ? `Har paket ${me.gift}` : placeInLine === 1 ? 'Din tur' : placeInLine > 1 ? `Nr ${placeInLine} i kön` : 'Väntar på start';
   return `<div class="me">${face(me)}<div>
     <h1>${esc(me.name)}</h1>
-    <span class="tag">Player ${me.number}</span><span class="tag">${place}</span><span class="tag ${me.steal_attempt_left ? 'on' : ''}">${me.steal_attempt_left ? 'Steal ready' : 'Steal used'}</span>
+    <span class="tag">${place}</span><span class="tag ${stealsLeft(me) ? 'on' : ''}">${stealsTag(stealsLeft(me))}</span>
   </div></div>`;
 }
 
@@ -276,100 +299,118 @@ function body(me){
 }
 
 function lobby(){
-  return `<div class="card"><h2>You are in</h2><p class="big">Waiting for the host to start.</p></div>
-    <div class="card"><h2>${view.players.length} in the game</h2><ul>${view.players.map(p =>
-      `<li>${face(p, 'small')}<span class="grow"><b>${esc(p.name)}</b></span><span class="tag">${p.number}</span></li>`).join('')}</ul></div>`;
+  const enough = view.players.length >= 2;
+  const start = confirming === 'start'
+    ? `<button class="btn red" data-do="start" ${busy ? 'disabled' : ''}>Säker? Alla är med?</button>`
+    : `<button class="btn" data-do="confirm" data-what="start" ${enough ? '' : 'disabled'}>Starta spelet</button>`;
+  return `<div class="card hot"><h2>Du är med</h2><p class="big">Starta när alla har gått med.</p>
+      <p>Alla kan trycka på start. Turordningen lottas.</p>${start}</div>
+    <div class="card"><h2>${view.players.length} med i spelet</h2><ul>${view.players.map(p =>
+      `<li>${face(p, 'small')}<span class="grow"><b>${esc(p.name)}</b></span></li>`).join('')}</ul></div>`;
 }
 
 function ended(me){
   const mine = me.gift !== null ? gift(me.gift) : null;
-  return `<div class="card hot"><h2>Game over</h2><p class="big">${mine ? `You go home with gift ${mine.number}.` : 'You hold no gift.'}</p>
+  return `<div class="card hot"><h2>Spelet är slut</h2><p class="big">${mine ? `Du går hem med paket ${mine.number}.` : 'Du har inget paket.'}</p>
     ${mine ? `<img class="thumb" style="width:100%;height:auto;margin-top:12px" src="/photos/${esc(mine.photo)}" alt="">` : ''}</div>`;
 }
 
 /* What a waiting player should be doing, by their place in line: 1 is on stage, 2 picks a gift, 3 gets ready. */
 function turnCard(me){
-  if (view.turn === null) {
-    const text = view.phase === 'last_call' ? 'Last call for steals!' : 'Every gift is unwrapped.';
-    return `<div class="card"><h2>Now</h2><p class="big">${text}</p></div>`;
-  }
+  if (view.turn === null) return lastCallCard(me);
   const placeInLine = view.line.indexOf(me.id) + 1;
   const isOnStage = placeInLine === 1, isNext = placeInLine === 2, isNextButOne = placeInLine === 3;
-  const nowUnwrapping = `<p style="margin-top:10px">Now unwrapping: <b>${name(view.turn)}</b></p>`;
-  if (isOnStage) return `<div class="card hot step"><h2>Your turn</h2>
-    <p class="huge">Unwrap your gift on stage</p>
-    <p>Then take a photo of it. The turn passes when the photo is in.</p>
-    <label class="btn">${busy ? 'Uploading…' : 'Take the photo'}
+  const nowUnwrapping = `<p style="margin-top:10px">Öppnar nu: <b>${name(view.turn)}</b></p>`;
+  if (isOnStage) return `<div class="card hot step"><h2>Din tur</h2>
+    <p class="huge">Öppna ditt paket inför alla</p>
+    <p>Ta sedan ett foto av det. Turen går vidare när fotot är uppladdat.</p>
+    <label class="btn">${busy ? 'Laddar upp…' : 'Ta fotot'}
       <input id="giftphoto" type="file" accept="image/*" capture="environment" ${busy ? 'disabled' : ''}></label></div>`;
-  if (isNext) return `<div class="card hot step"><h2>You are next</h2>
-    <p class="huge">Pick a gift under the tree</p>
-    <p>Keep it wrapped. You unwrap it on stage when it is your turn.</p>${nowUnwrapping}</div>`;
-  if (isNextButOne) return `<div class="card step"><h2>Get ready</h2>
-    <p class="huge">You pick a gift in one turn</p>
-    <p>Stay close to the tree.</p>${nowUnwrapping}</div>`;
+  if (isNext) return `<div class="card hot step"><h2>Du är näst på tur</h2>
+    <p class="huge">Välj ett paket under granen</p>
+    <p>Låt det vara inslaget. Du öppnar det när det är din tur.</p>${nowUnwrapping}</div>`;
+  if (isNextButOne) return `<div class="card step"><h2>Gör dig redo</h2>
+    <p class="huge">Du väljer paket om en tur</p>
+    <p>Håll dig nära granen.</p>${nowUnwrapping}</div>`;
   const turnsUntilIPick = placeInLine - 2;
-  const myWait = placeInLine > 3 ? `<p style="margin-top:10px">You pick a gift in ${turnsUntilIPick} turns.</p>` : '';
-  return `<div class="card"><h2>Now unwrapping</h2><p class="big">${name(view.turn)}</p>${myWait}</div>`;
+  const myWait = placeInLine > 3 ? `<p style="margin-top:10px">Du väljer paket om ${turnsUntilIPick} turer.</p>` : '';
+  return `<div class="card"><h2>Öppnar nu</h2><p class="big">${name(view.turn)}</p>${myWait}</div>`;
+}
+
+/* With no host, the game ends when everyone who could still steal has said they are done. */
+function lastCallCard(me){
+  const stillIn = view.players.filter(p => stealsLeft(p) > 0);
+  const waitingFor = stillIn.length ? `<p style="margin-top:10px">Kan fortfarande stjäla: ${stillIn.map(p => `<b>${esc(p.name)}</b>`).join(', ')}</p>` : '';
+  const done = !stealsLeft(me) ? '<p style="margin-top:10px">Du är klar. Spelet slutar när alla är klara.</p>'
+    : confirming === 'done' ? `<button class="btn red" data-do="done" ${busy ? 'disabled' : ''}>Säker? Dina stölder försvinner</button>`
+    : `<button class="btn ghost" data-do="confirm" data-what="done">Jag är klar, stjäl inte mer</button>`;
+  return `<div class="card hot"><h2>Sista chansen</h2><p class="big">Alla paket är öppnade. Sista chansen att stjäla!</p>${waitingFor}${done}</div>`;
 }
 
 /* turns pause during a steal, but the next players should still know what is coming for them */
 function afterTheSteal(me){
   const placeInLine = view.line.indexOf(me.id) + 1;
-  const comingUp = placeInLine === 1 ? 'you unwrap your gift on stage.'
-    : placeInLine === 2 ? 'you are next. Pick a gift under the tree.'
-    : placeInLine === 3 ? 'get ready. You pick a gift in one turn.' : '';
-  return comingUp ? `<div class="card"><h2>After the steal</h2><p><b>${esc(me.name)}</b>, ${comingUp}</p></div>` : '';
+  const comingUp = placeInLine === 1 ? 'du öppnar ditt paket inför alla.'
+    : placeInLine === 2 ? 'du är näst på tur. Välj ett paket under granen.'
+    : placeInLine === 3 ? 'gör dig redo. Du väljer paket om en tur.' : '';
+  return comingUp ? `<div class="card"><h2>Efter stölden</h2><p><b>${esc(me.name)}</b>, ${comingUp}</p></div>` : '';
 }
 
 function lastStealCard(){
   const last = view.last_steal;
   if (!last) return '';
-  return `<div class="card"><h2>Last steal</h2><p><b>${name(last.stealer)}</b> ${last.stealer_won
-    ? `took gift ${last.gift} from <b>${name(last.owner)}</b>.` : `failed to take gift ${last.gift} from <b>${name(last.owner)}</b>.`}</p></div>`;
+  return `<div class="card"><h2>Senaste stölden</h2><p><b>${name(last.stealer)}</b> ${last.stealer_won
+    ? `tog paket ${last.gift} från <b>${name(last.owner)}</b>.` : `misslyckades med att ta paket ${last.gift} från <b>${name(last.owner)}</b>.`}</p></div>`;
 }
 
 function stealList(me){
   const others = view.gifts.filter(g => g.holder !== me.id);
   if (!others.length) return '';
+  const canSteal = stealsLeft(me) > 0;
   const row = g => {
-    const confirming = stealTarget === g.number;
-    const button = !me.steal_attempt_left ? ''
-      : confirming ? `<button class="btn red mini" data-do="steal" data-gift="${g.number}" ${busy ? 'disabled' : ''}>Sure?</button>`
-      : `<button class="btn ghost mini" data-do="aim" data-gift="${g.number}">Steal</button>`;
+    const aimed = stealTarget === g.number;
+    const button = isLocked(g) ? '<span class="locked">🔒 Låst</span>'
+      : !canSteal ? ''
+      : aimed ? `<button class="btn red mini" data-do="steal" data-gift="${g.number}" ${busy ? 'disabled' : ''}>Säker?</button>`
+      : `<button class="btn ghost mini" data-do="aim" data-gift="${g.number}">Stjäl</button>`;
+    const stolen = g.times_stolen ? ` · stulet ${g.times_stolen}×` : '';
     return `<li><img class="thumb" src="/photos/${esc(g.photo)}" alt="">
-      <span class="grow"><b>Gift ${g.number}</b><br><span style="color:var(--muted)">${name(g.holder)}</span></span>${button}</li>`;
+      <span class="grow"><b>Paket ${g.number}</b><br><span style="color:var(--muted)">${name(g.holder)}${stolen}</span></span>${button}</li>`;
   };
-  return `<div class="card"><h2>${me.steal_attempt_left ? 'Steal a gift (one attempt)' : 'Gifts on the table'}</h2><ul>${others.map(row).join('')}</ul></div>`;
+  const title = canSteal ? `Stjäl ett paket (${stealsTag(stealsLeft(me)).toLowerCase()})` : 'Paketen på bordet';
+  return `<div class="card"><h2>${title}</h2><p style="font-size:14px">Ett paket som stulits ${STEALS_BEFORE_A_GIFT_LOCKS} gånger är låst.</p><ul>${others.map(row).join('')}</ul></div>`;
 }
 
 /* ---- a steal is running ---- */
 function stealScreen(me){
   const s = view.steal, d = s.duel;
   const iAmStealer = s.stealer === me.id, iAmOwner = s.owner === me.id, iDuel = iAmStealer || iAmOwner;
-  const headline = iAmStealer ? `You are stealing gift ${s.gift} from ${name(s.owner)}`
-    : iAmOwner ? `${name(s.stealer)} wants your gift ${s.gift}!`
-    : `${name(s.stealer)} is stealing gift ${s.gift} from ${name(s.owner)}`;
+  const headline = iAmStealer ? `Du försöker stjäla paket ${s.gift} från ${name(s.owner)}`
+    : iAmOwner ? `${name(s.stealer)} vill ha ditt paket ${s.gift}!`
+    : `${name(s.stealer)} försöker stjäla paket ${s.gift} från ${name(s.owner)}`;
   let inner;
-  if (!d) inner = beforeTheDuel(s, iDuel, iAmOwner);
-  else if (duelIsShownAsFinished(d)) inner = `<p class="big">${name(d.winner)} wins the duel.</p>${d.kind === 'stage' ? '' : score(s, d) + earlierRounds(d)}`;
-  else if (d.kind === 'stage') inner = stage(d);
-  else inner = rounds(s, d, iDuel);
-  return `<div class="card alarm"><h2>Steal</h2><p class="big">${headline}</p></div><div class="card hot">${inner}</div>`;
+  if (!d) inner = beforeTheDuel(s, iAmOwner);
+  else if (duelIsShownAsFinished(d)) inner = `<p class="big">${name(d.winner)} vinner duellen!</p>${d.kind === 'stage' ? stageVotes(s, d) : score(s, d) + earlierRounds(s, d)}`;
+  else if (d.kind === 'stage') inner = stage(s, d, me, iDuel);
+  else inner = rounds(s, d, me, iDuel);
+  return `<div class="card alarm"><h2>Stöld</h2><p class="big">${headline}</p></div><div class="card hot">${inner}</div>`;
 }
 
-/* Nothing about a duel is decided on a phone. The phone only says where to be and shows what the big screen shows. */
-function beforeTheDuel(s, iDuel, iAmOwner){
-  if (!iDuel) return `<h2>Duel coming</h2><p>Watch the stage.</p>`;
-  const goOnStage = `<p class="big">Go to the stage.</p>`;
-  if (!iAmOwner || s.category_chosen) return `<h2>Duel coming</h2>${goOnStage}<p>The host starts the duel. Nothing to tap.</p>`;
-  const options = CATEGORIES.map(([title, how]) => `<p style="margin-top:10px"><b>${title}</b><br><span class="muted">${how}</span></p>`).join('');
-  return `<h2>Your choice</h2>${goOnStage}<p>You defend your gift. <b>Tell the host</b> which duel you want:</p>${options}`;
+/* The defender picks the duel, once the takeover on the big screen is over. */
+let takeoverEnd = null;
+function beforeTheDuel(s, iAmOwner){
+  const takeoverIsPlaying = serverNow() < s.takeover_ends_at;
+  if (takeoverIsPlaying) { clearTimeout(takeoverEnd); takeoverEnd = setTimeout(render, (s.takeover_ends_at - serverNow()) * 1000 + 100); }
+  if (!iAmOwner) return `<h2>Duell på väg</h2><p class="big">${name(s.owner)} väljer duell…</p>`;
+  const options = DUEL_ORDER.map(key => `<button class="btn duel" data-do="pick" data-category="${key}" ${busy || takeoverIsPlaying ? 'disabled' : ''}>
+    ${DUELS[key].title}<small>${DUELS[key].how}</small></button>`).join('');
+  return `<h2>Du försvarar</h2><p class="big">Välj duell${takeoverIsPlaying ? ' (strax…)' : ''}</p>
+    <p>Oavgjort går alltid till dig.</p>${options}`;
 }
 
 /* A guesstimate round is counted up on the big screen. Until that is over the phone keeps the result to itself. */
 const countUpIsRunning = d => Boolean(d && d.round && d.round.count_up) && serverNow() < d.round.count_up.ends_at;
 const duelIsShownAsFinished = d => d.status === 'finished' && !countUpIsRunning(d);
-const guessesOf = (s, r) => `<p>${name(s.stealer)} guessed <b>${fmt(r.guesses[s.stealer])}</b> · ${name(s.owner)} guessed <b>${fmt(r.guesses[s.owner])}</b></p>`;
 let countUpEnd = null;
 function showTheResultWhenTheCountUpIsOver(d){
   clearTimeout(countUpEnd);
@@ -379,43 +420,159 @@ function showTheResultWhenTheCountUpIsOver(d){
 function answerOf(r){
   const hasAnAnswer = r.answer !== null && r.answer !== undefined;
   if (!hasAnAnswer) return '';
-  return r.unit ? `${fmt(r.answer)} ${esc(r.unit)}` : esc(r.answer);
+  return r.unit && r.unit !== 'ms' ? `${fmt(r.answer)} ${esc(r.unit)}` : esc(r.answer);
 }
 
-/* the answers of the rounds already played stay on the phone until the duel is over */
-function earlierRounds(d){
+/* What each duelist answered, once the round is closed. */
+function givenAnswer(kind, value){
+  if (kind === 'reaction') return value === null || value < 100 ? 'tjuvstart' : `${fmt(Math.round(value))} ms`;
+  if (kind === 'rps') return rpsLabel(value);
+  if (kind === 'guesstimate') return fmt(value);
+  return esc(value);
+}
+function whatTheyAnswered(s, d, r){
+  if (!r.answers) return '';
+  return `<p>${[s.stealer, s.owner].map(id => `${name(id)}: <b>${givenAnswer(d.kind, r.answers[id])}</b>`).join(' · ')}</p>`;
+}
+function howTheyVoted(s, votes){
+  if (!votes) return '';
+  const count = id => Object.values(votes).filter(v => v === id).length;
+  return `<p>Röster: ${name(s.stealer)} <b>${count(s.stealer)}</b> – <b>${count(s.owner)}</b> ${name(s.owner)}</p>`;
+}
+
+function earlierRounds(s, d){
   const theDecidingRound = duelIsShownAsFinished(d) && d.round ? [d.round] : [];
   const played = [...d.closed_rounds, ...theDecidingRound];
   if (!played.length) return '';
-  return `<div class="past"><h2>${theDecidingRound.length ? 'The rounds' : 'Earlier rounds'}</h2>${played.map(r =>
-    `<div>Round ${r.number}: ${esc(r.question)} <b class="is">${answerOf(r)}</b> · ${r.winner ? name(r.winner) : 'nobody'}</div>`).join('')}</div>`;
+  return `<div class="past"><h2>${theDecidingRound.length ? 'Ronderna' : 'Tidigare ronder'}</h2>${played.map(r =>
+    `<div>Rond ${r.number}: ${esc(r.question)} <b class="is">${answerOf(r)}</b> · ${r.winner ? name(r.winner) : r.counted === false ? 'oavgjort, spelas om' : 'ingen'}</div>`).join('')}</div>`;
 }
 
-function rounds(s, d, iDuel){
-  const [title, how] = ROUND_DUELS[d.kind === 'quiz' ? d.subject : d.kind];
+const duelKey = d => d.kind === 'quiz' ? d.subject : d.kind;
+const roundKey = (s, r) => `${s.id}-${r.number}`;
+
+function rounds(s, d, me, iDuel){
+  const {title, how} = DUELS[duelKey(d)];
   const r = d.round;
-  if (!r) return `<h2>${title} · best of 3</h2><p class="big">Get ready…</p>${score(s, d)}`;
-  const unit = r.unit ? `<p>Answer in <b>${esc(r.unit)}</b>.</p>` : '';
-  const guesses = r.guesses ? guessesOf(s, r) : '';
+  const bestOf = d.kind === 'rps' ? 'först till 2' : 'bäst av 3';
+  if (!r) return `<h2>${title} · ${bestOf}</h2><p class="big">Gör er redo…</p>${score(s, d)}`;
+  const heading = `<h2>${title} · rond ${r.number} · ${bestOf}</h2>`;
   if (countUpIsRunning(d)) {
     showTheResultWhenTheCountUpIsOver(d);
-    return `<h2>${title} · round ${r.number} of 3</h2><p class="q">${esc(r.question)}</p>${guesses}
-      <p class="big" style="margin-top:12px">Look at the big screen.</p>${earlierRounds(d)}`;
+    return `${heading}<p class="q">${esc(r.question)}</p>${whatTheyAnswered(s, d, r)}
+      <p class="big" style="margin-top:12px">Titta på storskärmen!</p>${earlierRounds(s, d)}`;
   }
-  const whoTookIt = r.winner ? `${name(r.winner)} takes round ${r.number}.` : `Nobody takes round ${r.number}.`;
-  const status = !r.is_open ? whoTookIt : iDuel ? how : 'Watch the stage.';
-  const answer = !r.is_open && answerOf(r) ? `<p class="answer">${answerOf(r)}</p>` : '';
-  return `<h2>${title} · round ${r.number} of 3</h2><p class="q">${esc(r.question)}</p>${unit}${guesses}${answer}
-    <p style="margin-top:12px">${status}</p>${score(s, d)}${earlierRounds(d)}`;
+  if (!r.is_open) {
+    const whoTookIt = r.winner ? `${name(r.winner)} tar rond ${r.number}.` : r.counted === false ? 'Oavgjort! Ronden spelas om.' : `Ingen tar rond ${r.number}.`;
+    const answer = answerOf(r) ? `<p class="answer">${answerOf(r)}</p>` : '';
+    const question = d.kind === 'reaction' || d.kind === 'rps' ? '' : `<p class="q">${esc(r.question)}</p>`;
+    return `${heading}${question}${answer}${whatTheyAnswered(s, d, r)}${d.kind === 'fifty_fifty' ? howTheyVoted(s, r.votes) : ''}
+      <p class="big" style="margin-top:12px">${whoTookIt}</p>${score(s, d)}
+      <button class="btn" data-do="next_round" ${busy ? 'disabled' : ''}>Nästa rond</button>${earlierRounds(s, d)}`;
+  }
+  if (d.kind === 'fifty_fifty') return `${heading}<p class="q">${esc(r.question)}</p>${voting(s, r.voted, me, iDuel)}${score(s, d)}${earlierRounds(s, d)}`;
+  const answering = iDuel ? answerControls(s, d, r, me) : watching(s, d, r);
+  return `${heading}${answering}${score(s, d)}${earlierRounds(s, d)}`;
 }
 
-const score = (s, d) => `<p>${name(s.stealer)} <b>${d.score[s.stealer] || 0}</b> – <b>${d.score[s.owner] || 0}</b> ${name(s.owner)}</p>`;
-function stage(d){
-  return `<h2>Stage duel</h2><p class="q">${esc(d.task.title)}</p><p>${esc(d.task.text)}</p>
-    <p style="margin-top:12px">Both perform. Then the room votes by raising hands.</p>`;
+function waitingForTheOther(s, r, me){
+  const other = s.stealer === me.id ? s.owner : s.stealer;
+  return r.answered.includes(other) ? '' : `<p style="margin-top:10px">Väntar på ${name(other)}…</p>`;
 }
+
+function answerControls(s, d, r, me){
+  const key = roundKey(s, r);
+  const iHaveAnswered = r.answered.includes(me.id);
+  const question = `<p class="q">${esc(r.question)}</p>`;
+  if (d.kind === 'reaction') return reactionPad(s, r, me, iHaveAnswered);
+  if (iHaveAnswered) {
+    const mine = myPicks[key] !== undefined ? `<p class="big" style="margin-top:10px">Ditt svar: ${d.kind === 'rps' ? rpsLabel(myPicks[key]) : esc(myPicks[key])}</p>` : '';
+    return `${d.kind === 'rps' ? '' : question}${mine}<p>Låst!</p>${waitingForTheOther(s, r, me)}`;
+  }
+  if (d.kind === 'rps') return `<p class="big">Välj i hemlighet</p><div class="rps">${RPS.map(([value, emoji, label]) =>
+    `<button class="btn ghost" data-do="answer" data-value="${value}" ${busy ? 'disabled' : ''}>${emoji}<small>${label}</small></button>`).join('')}</div>`;
+  if (r.options) return `${question}${r.options.map(option =>
+    `<button class="btn ghost" data-do="answer" data-value="${esc(option)}" ${busy ? 'disabled' : ''}>${esc(option)}</button>`).join('')}`;
+  if (typed.key !== key) typed = {key, text: ''};
+  const isGuess = d.kind === 'guesstimate';
+  const unit = r.unit ? `<p>Svara i <b>${esc(r.unit)}</b>.</p>` : '';
+  return `${question}${unit}<input id="typed" type="text" inputmode="${isGuess ? 'decimal' : 'numeric'}" autocomplete="off"
+      placeholder="${isGuess ? 'Din gissning' : 'Ditt svar'}" value="${esc(typed.text)}">
+    <button class="btn" data-do="send_typed" data-guess="${isGuess ? 1 : ''}" ${busy ? 'disabled' : ''}>Skicka</button>`;
+}
+
+function watching(s, d, r){
+  const shown = d.kind === 'reaction' || d.kind === 'rps' ? `<p class="big">${DUELS[duelKey(d)].title}</p>` : `<p class="q">${esc(r.question)}</p>`;
+  const options = r.options ? `<p>${r.options.map(esc).join(' · ')}</p>` : '';
+  const answered = r.answered.length ? `<p style="margin-top:10px">Har svarat: ${r.answered.map(name).join(', ')}</p>` : '';
+  return `${shown}${options}<p style="margin-top:10px">Titta på duellen!</p>${answered}`;
+}
+
+/* The room votes on a 50/50 round and on a stage duel. Anyone can count the votes when someone has put their phone away. */
+function voting(s, voted, me, iDuel){
+  const voters = view.players.filter(p => p.id !== s.stealer && p.id !== s.owner);
+  const iVote = voters.length ? !iDuel : true;
+  const iHaveVoted = voted.includes(me.id);
+  const missing = (voters.length ? voters : [player(s.stealer), player(s.owner)]).filter(p => !voted.includes(p.id));
+  const waiting = missing.length ? `<p style="margin-top:10px">Väntar på röster från: ${missing.map(p => esc(p.name)).join(', ')}</p>` : '';
+  const countNow = voted.length ? `<button class="btn ghost" data-do="count_votes" ${busy ? 'disabled' : ''}>Räkna rösterna nu (${voted.length})</button>` : '';
+  if (!iVote) return `<p style="margin-top:10px">De andra röstar.</p>${waiting}${countNow}`;
+  if (iHaveVoted) return `<p class="big" style="margin-top:10px">Du har röstat!</p>${waiting}${countNow}`;
+  return `<p style="margin-top:10px">Vem vinner?</p>${[s.stealer, s.owner].map(id =>
+    `<button class="btn ghost vote" data-do="vote" data-for="${id}" ${busy ? 'disabled' : ''}>${face(player(id), 'small')} ${name(id)}</button>`).join('')}${waiting}`;
+}
+
+/* The reaction test runs on this phone alone: lag cannot cost anyone the round. */
+let reaction = {key: null, phase: 'ready', greenAt: 0, timer: null};
+function reactionPad(s, r, me, iHaveAnswered){
+  const key = roundKey(s, r);
+  if (reaction.key !== key) { clearTimeout(reaction.timer); reaction = {key, phase: 'ready', greenAt: 0, timer: null, wait: r.wait_ms}; }
+  if (iHaveAnswered || reaction.phase === 'done') {
+    const mine = myPicks[key] !== undefined ? `Din tid: ${givenAnswer('reaction', myPicks[key])}` : 'Skickat!';
+    return `<div class="pad done">${mine}</div>${waitingForTheOther(s, r, me)}`;
+  }
+  const text = {ready: 'Tryck här för att starta', wait: 'Vänta…', go: 'TRYCK!'}[reaction.phase];
+  return `<div class="pad ${reaction.phase}" id="pad">${text}</div><p style="margin-top:8px">Trycker du på rött är det tjuvstart.</p>`;
+}
+const REACTION_GIVE_UP_MS = 5000;
+function tapPad(){
+  if (reaction.phase === 'ready') {
+    reaction.phase = 'wait'; render();
+    reaction.timer = setTimeout(() => {
+      reaction.phase = 'go'; reaction.greenAt = performance.now(); render();
+      reaction.timer = setTimeout(() => sendReaction(REACTION_GIVE_UP_MS), REACTION_GIVE_UP_MS);
+    }, reaction.wait);
+  } else if (reaction.phase === 'wait') {
+    sendReaction(null);
+  } else if (reaction.phase === 'go') {
+    sendReaction(performance.now() - reaction.greenAt);
+  }
+}
+function sendReaction(ms){
+  clearTimeout(reaction.timer);
+  reaction.phase = 'done';
+  myPicks[reaction.key] = ms === null ? null : Math.round(ms);
+  move('/api/answer', {value: myPicks[reaction.key]});
+}
+
+function stage(s, d, me, iDuel){
+  return `<h2>Scenduell</h2><p class="q">${esc(d.task.title)}</p><p>${esc(d.task.text)}</p>
+    <p style="margin-top:12px">Båda gör uppgiften, sedan röstar de andra.</p>${voting(s, d.voted, me, iDuel)}`;
+}
+function stageVotes(s, d){ return howTheyVoted(s, d.votes); }
+
+const score = (s, d) => `<p style="margin-top:8px">${name(s.stealer)} <b>${d.score[s.stealer] || 0}</b> – <b>${d.score[s.owner] || 0}</b> ${name(s.owner)}</p>`;
 
 /* ---------------- taps ---------------- */
+app.addEventListener('pointerdown', e => {
+  if (e.target.closest('#pad')) { e.preventDefault(); tapPad(); }
+});
+app.addEventListener('input', e => {
+  if (e.target.id === 'typed') typed.text = e.target.value;
+});
+app.addEventListener('keydown', e => {
+  if (e.target.id === 'typed' && e.key === 'Enter') document.querySelector('[data-do="send_typed"]')?.click();
+});
 app.addEventListener('click', e => {
   const target = e.target.closest('[data-do]');
   if (!target || target.disabled) return;
@@ -423,7 +580,28 @@ app.addEventListener('click', e => {
   if (what === 'join') return join();
   if (what === 'aim') { stealTarget = Number(target.dataset.gift); notice = ''; return render(); }
   if (what === 'steal') return move('/api/steal', {gift: Number(target.dataset.gift)});
+  if (what === 'confirm') { confirming = target.dataset.what; notice = ''; return render(); }
+  if (what === 'start') { confirming = null; return move('/api/start'); }
+  if (what === 'done') { confirming = null; return move('/api/done_stealing'); }
+  if (what === 'pick') return move('/api/pick_duel', {category: target.dataset.category});
+  if (what === 'next_round') return move('/api/next_round');
+  if (what === 'count_votes') return move('/api/count_votes');
+  if (what === 'vote') return move('/api/vote', {for: target.dataset.for});
+  if (what === 'answer') { rememberMyPick(target.dataset.value); return move('/api/answer', {value: target.dataset.value}); }
+  if (what === 'send_typed') {
+    const isGuess = Boolean(target.dataset.guess);
+    const text = typed.text.trim();
+    if (!text) { notice = 'Skriv ett svar först.'; return render(); }
+    const value = isGuess ? Number(text.replace(/\s/g, '').replace(',', '.')) : text;
+    if (isGuess && !Number.isFinite(value)) { notice = 'Skriv en siffra.'; return render(); }
+    rememberMyPick(isGuess ? fmt(value) : text);
+    return move('/api/answer', {value});
+  }
 });
+function rememberMyPick(value){
+  const s = view.steal, r = s && s.duel && s.duel.round;
+  if (r) myPicks[roundKey(s, r)] = value;
+}
 
 app.addEventListener('change', async e => {
   const file = e.target.files && e.target.files[0];
@@ -435,10 +613,10 @@ app.addEventListener('change', async e => {
 });
 
 async function join(){
-  const typed = document.getElementById('name').value;
+  const typedName = document.getElementById('name').value;
   busy = true; notice = ''; render();
   try {
-    keyring.set((await post('/api/join', {name: typed, selfie: joinSelfie})).token);
+    keyring.set((await post('/api/join', {name: typedName, selfie: joinSelfie})).token);
     joinSelfie = null;
     connect();
   } catch (e) { notice = e.message; }

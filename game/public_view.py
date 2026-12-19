@@ -2,7 +2,8 @@
 
 Pure. This is the one place that enforces the secrecy rules:
 - the category and task of a duel stay hidden until the duel starts;
-- the answer of a round stays hidden until the host has said who took it;
+- the answer of a round, and what the duelists answered, stay hidden until the round is closed;
+- who voted is public, but not for whom until the vote is over;
 - the guesses of a guesstimate round are sent with its answer, and the pages hold the result back
   until the big screen's count-up is over;
 The banks and the tokens are not part of the state, so they cannot leak from here.
@@ -60,7 +61,8 @@ def _public_steal(steal: dict[str, Any] | None) -> dict[str, Any] | None:
 def _public_duel(full: dict[str, Any]) -> dict[str, Any]:
     shown = {"kind": full["kind"], "status": full["status"], "winner": full["winner"]}
     if full["kind"] == duel.STAGE:
-        return shown | {"task": dict(full["task"])}
+        vote_is_over = full["status"] == duel.FINISHED
+        return shown | {"task": dict(full["task"]), **_public_votes(full.get("votes", {}), shown_in_full=vote_is_over)}
     return shown | {
         "subject": full.get("subject"),
         "score": dict(full["score"]),
@@ -70,15 +72,27 @@ def _public_duel(full: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _public_votes(votes: dict[str, str], *, shown_in_full: bool) -> dict[str, Any]:
+    """Who has voted is public at once, so the room can see who it waits for. For whom, only afterwards."""
+    return {"voted": sorted(votes), "votes": dict(votes) if shown_in_full else None}
+
+
 def _public_round(full: dict[str, Any]) -> dict[str, Any]:
     round_is_closed = not full["is_open"]
+    answers = full.get("answers", {})
     return {
         "number": full["number"],
         "question": full["question"],
         "unit": full["unit"],
+        "options": full.get("options"),
+        "wait_ms": full.get("wait_ms"),
         "winner": full["winner"],
         "is_open": full["is_open"],
+        "counted": full.get("counted", True),
         "answer": full["answer"] if round_is_closed else None,
+        "answered": sorted(answers),
+        "answers": {player: given["value"] for player, given in answers.items()} if round_is_closed else None,
+        **_public_votes(full.get("votes", {}), shown_in_full=round_is_closed),
         "guesses": full.get("guesses"),
         "guesses_were_equally_close": full.get("guesses_were_equally_close", False),
         "count_up": full.get("count_up"),

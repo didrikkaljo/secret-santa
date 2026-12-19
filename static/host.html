@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="sv">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Secret Santa — host</title>
+<title>Secret Santa — värd</title>
 <style>
 :root{--bg:#0b0a1a;--panel:#141230;--line:#2a2650;--ink:#f4f1ff;--muted:#a29dc8;--red:#ff2d55;--gold:#ffd23f;--blue:#2f7bff;--green:#2fd27a}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -50,7 +50,7 @@ li:first-child{border-top:0}
 </style>
 </head>
 <body>
-<main id="app"><p>Loading…</p></main>
+<main id="app"><p>Laddar…</p></main>
 <script>
 (() => {
 const app = document.getElementById('app');
@@ -86,7 +86,7 @@ async function host(action, body){
       method: 'POST', headers: {'Content-Type': 'application/json', 'X-Host-Key': hostKey}, body: JSON.stringify(body || {})
     });
     const answer = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(answer.error || 'That did not work.');
+    if (!response.ok) throw new Error(answer.error || 'Det fungerade inte.');
     return answer;
   } catch (e) { notice = e.message; render(); return null; }
 }
@@ -101,14 +101,14 @@ function shrink(file, longestSide){
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url); resolve(canvas.toDataURL('image/jpeg', 0.82));
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That photo could not be read.')); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Fotot gick inte att läsa.')); };
     img.src = url;
   });
 }
 
 /* A button that needs two taps: the first arms it, the second does it. */
 const sure = (key, label, extra = '') => armed === key
-  ? `<button class="btn armed" data-do="${key.split(':')[0]}" ${extra}>Sure?</button>`
+  ? `<button class="btn armed" data-do="${key.split(':')[0]}" ${extra}>Säker?</button>`
   : `<button class="btn danger" data-arm="${key}">${label}</button>`;
 
 /* ---------------- sections ---------------- */
@@ -117,43 +117,44 @@ function render(){
   if (someoneIsTyping && view) { renderIsWaiting = true; return; }   // do not pull the field from under the host
   renderIsWaiting = false;
   if (!hostKey || keyWasRefused) return renderKeyForm();
-  if (!view) { app.innerHTML = '<p>Connecting…</p>'; return; }
+  if (!view) { app.innerHTML = '<p>Ansluter…</p>'; return; }
   app.innerHTML = [
-    `<header><h1>Host</h1><span class="tag on">${esc(state().phase.replace('_', ' '))}</span>
-      <span class="tag">${view.connected.length} of ${Object.keys(state().players).length} phones connected</span></header>`,
+    `<header><h1>Värd (nödutgång)</h1><span class="tag on">${esc(PHASES[state().phase] || state().phase)}</span>
+      <span class="tag">${view.connected.length} av ${Object.keys(state().players).length} mobiler anslutna</span></header>`,
     notice ? `<div id="notice">${esc(notice)}</div>` : '',
     stealCard(), gameCard(), playersCard(), giftsCard(), undoCard(), banksCard()
   ].join('');
 }
 
+const PHASES = {lobby: 'lobby', picking: 'paket öppnas', last_call: 'sista chansen', ended: 'slut'};
 function renderKeyForm(){
-  app.innerHTML = `<div class="card"><h2>Host key</h2>
-    <p>${keyWasRefused ? 'That key was refused. ' : ''}Enter the key the server printed when it started.</p>
-    <div class="row" style="margin-top:10px"><input id="key" type="password" autocomplete="off"><button class="btn go" data-do="usekey">Open</button></div></div>`;
+  app.innerHTML = `<div class="card"><h2>Värdnyckel</h2>
+    <p>${keyWasRefused ? 'Nyckeln fungerade inte. ' : ''}Skriv nyckeln som servern skrev ut när den startade.</p>
+    <div class="row" style="margin-top:10px"><input id="key" type="password" autocomplete="off"><button class="btn go" data-do="usekey">Öppna</button></div></div>`;
 }
 
 function gameCard(){
   const s = state(), up = whoIsUp();
   const everyGiftIsUnwrapped = s.line.length === 0;
   let controls = '';
-  if (s.phase === 'lobby') controls = `<button class="btn go" data-do="start" ${Object.keys(s.players).length < 2 ? 'disabled' : ''}>Start the game</button>`;
+  if (s.phase === 'lobby') controls = `<button class="btn go" data-do="start" ${Object.keys(s.players).length < 2 ? 'disabled' : ''}>Starta spelet</button>`;
   else if (s.phase === 'picking') controls = `
-    <button class="btn" data-do="skip_turn" ${up && !s.steal ? '' : 'disabled'}>Skip ${up ? esc(up.name) : 'turn'}</button>
-    <button class="btn go" data-do="last_call" ${everyGiftIsUnwrapped && !s.steal ? '' : 'disabled'}>Last call for steals</button>`;
-  else if (s.phase === 'last_call') controls = sure('end', 'End the game');
-  const now = s.phase === 'lobby' ? 'Waiting in the lobby.'
-    : s.phase === 'ended' ? 'The game has ended.'
-    : s.steal ? 'Turns are paused: a steal is running.'
-    : up ? `Unwrapping now: <b>${esc(up.name)}</b>${s.line.length > 1 ? `, then ${s.line.slice(1, 4).map(nameOf).join(', ')}${s.line.length > 4 ? '…' : ''}` : ''}`
-    : s.phase === 'last_call' ? 'Last call: steals are still open.' : 'Every gift is unwrapped.';
-  return `<div class="card"><h2>Run the game</h2><p>${now}</p>
-    <div class="row" style="margin-top:10px">${controls}<span style="flex:1"></span>${sure('reset', 'New game')}</div></div>`;
+    <button class="btn" data-do="skip_turn" ${up && !s.steal ? '' : 'disabled'}>Hoppa över ${up ? esc(up.name) : 'turen'}</button>
+    <button class="btn go" data-do="last_call" ${everyGiftIsUnwrapped && !s.steal ? '' : 'disabled'}>Sista chansen att stjäla</button>`;
+  else if (s.phase === 'last_call') controls = sure('end', 'Avsluta spelet nu');
+  const now = s.phase === 'lobby' ? 'Väntar i lobbyn. Vem som helst kan starta från sin mobil.'
+    : s.phase === 'ended' ? 'Spelet är slut.'
+    : s.steal ? 'Turerna är pausade: en stöld pågår.'
+    : up ? `Öppnar nu: <b>${esc(up.name)}</b>${s.line.length > 1 ? `, sedan ${s.line.slice(1, 4).map(nameOf).join(', ')}${s.line.length > 4 ? '…' : ''}` : ''}`
+    : s.phase === 'last_call' ? 'Sista chansen: spelet slutar av sig självt när alla är klara.' : 'Alla paket är öppnade.';
+  return `<div class="card"><h2>Spelet</h2><p>${now}</p>
+    <div class="row" style="margin-top:10px">${controls}<span style="flex:1"></span>${sure('reset', 'Nytt spel')}</div></div>`;
 }
 
-const CATEGORY_NAMES = {maths: 'maths', trivia: 'trivia', guesstimate: 'guesstimate', fifty_fifty: '50/50', stage: 'stage'};
-const fmt = n => Number(n).toLocaleString('en');
+const CATEGORY_NAMES = {trivia: 'trivia', maths: 'matte', guesstimate: 'gissa siffran', reaction: 'reaktion', rps: 'sten-sax-påse', fifty_fifty: '50/50', stage: 'scen'};
+const fmt = n => Number(n).toLocaleString('sv-SE');
 
-/* The duels are played in the room: you enter the defender's pick, start the duel and say who took each round. */
+/* The phones run the duels. This card is for rescuing one: a phone that died, a pick made by mistake. */
 function stealCard(){
   const s = state().steal;
   if (!s) return '';
@@ -161,67 +162,68 @@ function stealCard(){
   const choosing = d.status === 'choosing', waiting = d.status === 'waiting_to_start', running = d.status === 'running', finished = d.status === 'finished';
   const notStarted = choosing || waiting;
   const category = d.kind === 'quiz' ? d.subject : d.kind;
-  const isPlayedInRounds = !choosing && d.kind !== 'stage';
-  const untilStart = waiting ? '(secret until you start the duel)' : '';
+  const untilStart = waiting ? '(hemligt tills duellen startar)' : '';
 
   let secret = '', controls = '';
   if (choosing) {
-    secret = `<div class="secret">Ask <b>${nameOf(s.owner)}</b>, the defender, which duel they want. Then tap it.</div>`;
+    secret = `<div class="secret"><b>${nameOf(s.owner)}</b> väljer duell på sin mobil. Annars kan du välja här.</div>`;
   } else if (d.kind === 'stage') {
-    secret = `<div class="secret"><span class="muted">Stage duel · the task ${untilStart}</span>
+    secret = `<div class="secret"><span class="muted">Scenduell · uppgiften ${untilStart}</span>${d.voted ? `<div class="muted">Röster: ${d.voted.length}</div>` : ''}
       <div class="big">${esc(d.task.title)}</div><div>${esc(d.task.text)}</div></div>`;
-    if (waiting) controls += `<button class="btn" data-do="reroll_task">Another task</button>`;
+    if (waiting) controls += `<button class="btn" data-do="reroll_task">En annan uppgift</button>`;
     if (running) controls += `
-      <button class="btn go" data-do="declare_winner" data-player="${s.stealer}">Most hands for ${nameOf(s.stealer)}</button>
-      <button class="btn go" data-do="declare_winner" data-player="${s.owner}">Most hands for ${nameOf(s.owner)}</button>`;
+      <button class="btn go" data-do="declare_winner" data-player="${s.stealer}">${nameOf(s.stealer)} vinner</button>
+      <button class="btn go" data-do="declare_winner" data-player="${s.owner}">${nameOf(s.owner)} vinner</button>`;
   } else {
     const r = d.round;
     const hasAnAnswer = r && r.answer !== null;
-    const answer = !hasAnAnswer ? 'No answer to check: see who it is.'
-      : `Answer: <b class="big">${r.unit ? `${fmt(r.answer)} ${esc(r.unit)}` : esc(r.answer)}</b>`;
-    const asked = r ? `<div class="muted">Round ${r.number} of 3${r.is_open ? ' · read it out' : ' · judged'}</div><div class="big">${esc(r.question)}</div><div>${answer}</div>`
-      : '<div>The first question is drawn when you start the duel.</div>';
-    secret = `<div class="secret"><span class="muted">${CATEGORY_NAMES[category]} duel · best of 3 ${untilStart}</span>${asked}
-      <div class="muted">Score: ${nameOf(s.stealer)} ${d.score[s.stealer] || 0} – ${d.score[s.owner] || 0} ${nameOf(s.owner)}</div></div>`;
+    const answer = !hasAnAnswer ? 'Inget facit.'
+      : `Svar: <b class="big">${r.unit && r.unit !== 'ms' ? `${fmt(r.answer)} ${esc(r.unit)}` : esc(r.answer)}</b>`;
+    const answered = r && r.answers ? Object.entries(r.answers).map(([id, a]) => `${nameOf(id)}: ${esc(a.value)}`).join(' · ') : '';
+    const votes = r && r.votes ? Object.keys(r.votes).length : 0;
+    const asked = r ? `<div class="muted">Rond ${r.number}${r.is_open ? ' · pågår' : ' · avgjord'}</div><div class="big">${esc(r.question)}</div><div>${answer}</div>
+      ${answered ? `<div class="muted">Svar hittills: ${answered}</div>` : ''}${votes ? `<div class="muted">Röster: ${votes}</div>` : ''}`
+      : '<div>Första frågan dras när duellen startar.</div>';
+    secret = `<div class="secret"><span class="muted">${CATEGORY_NAMES[category]} · ${untilStart}</span>${asked}
+      <div class="muted">Ställning: ${nameOf(s.stealer)} ${d.score[s.stealer] || 0} – ${d.score[s.owner] || 0} ${nameOf(s.owner)}</div></div>`;
     const aQuestionIsOpen = running && r && r.is_open;
     const theNextQuestionIsDue = running && r && !r.is_open;
     const isJudgedOnTypedGuesses = d.kind === 'guesstimate';
-    const guessField = id => `<input id="guess_${id}" class="guess" type="text" inputmode="decimal" autocomplete="off" placeholder="${nameOf(id)}'s guess" value="${esc(drafts['guess_' + id] || '')}">`;
+    const guessField = id => `<input id="guess_${id}" class="guess" type="text" inputmode="decimal" autocomplete="off" placeholder="${nameOf(id)}s gissning" value="${esc(drafts['guess_' + id] || '')}">`;
     if (aQuestionIsOpen && isJudgedOnTypedGuesses) controls += `${guessField(s.stealer)}${guessField(s.owner)}
-      <button class="btn go" data-do="submit_guesses">Submit · count up on the big screen</button>`;
+      <button class="btn go" data-do="submit_guesses">Skicka · räkna upp på storskärmen</button>`;
     else if (aQuestionIsOpen) controls += `
-      <button class="btn go" data-do="award_round" data-player="${s.stealer}">${nameOf(s.stealer)} takes the round</button>
-      <button class="btn go" data-do="award_round" data-player="${s.owner}">${nameOf(s.owner)} takes the round</button>
-      <button class="btn" data-do="award_round">Nobody</button>`;
-    if (theNextQuestionIsDue) controls += `<button class="btn go" data-do="next_round">Next question</button>`;
+      <button class="btn go" data-do="award_round" data-player="${s.stealer}">${nameOf(s.stealer)} tar ronden</button>
+      <button class="btn go" data-do="award_round" data-player="${s.owner}">${nameOf(s.owner)} tar ronden</button>
+      <button class="btn" data-do="award_round">Ingen</button>`;
+    if (theNextQuestionIsDue) controls += `<button class="btn go" data-do="next_round">Nästa rond</button>`;
   }
-  if (waiting) controls = `<button class="btn go" data-do="start_duel">Start the duel</button>` + controls;
+  if (waiting) controls = `<button class="btn go" data-do="start_duel">Starta duellen</button>` + controls;
   if (notStarted) {
     controls += Object.keys(CATEGORY_NAMES).filter(choice => choice !== category)
-      .map(choice => `<button class="btn ${choosing ? 'go' : ''}" data-do="choose_category" data-to="${choice}">${choosing ? '' : 'Change to '}${CATEGORY_NAMES[choice]}</button>`).join('');
+      .map(choice => `<button class="btn ${choosing ? 'go' : ''}" data-do="choose_category" data-to="${choice}">${choosing ? '' : 'Byt till '}${CATEGORY_NAMES[choice]}</button>`).join('');
   }
-  const status = finished ? `<b>${nameOf(d.winner)}</b> won. The gifts move in a moment.`
-    : choosing ? `Waiting for you to enter ${nameOf(s.owner)}'s pick.`
-    : waiting ? 'Both on stage? Start the duel.'
+  const status = finished ? `<b>${nameOf(d.winner)}</b> vann. Paketen flyttas strax.`
+    : choosing ? `Väntar på att ${nameOf(s.owner)} väljer duell.`
+    : waiting ? 'Starta duellen när båda är redo.'
     : d.kind === 'guesstimate' ? guesstimateStatus(s, d)
-    : isPlayedInRounds ? 'The big screen shows the question. It shows the answer when you say who took the round.'
-    : `Both perform, then ask for hands. Equal hands go to ${nameOf(s.owner)}, the defender.`;
+    : 'Mobilerna sköter duellen. Knapparna här behövs bara om något krånglar.';
   const decide = finished ? '' : `
-    ${sure('declare_winner:' + s.stealer, nameOf(s.stealer) + ' wins', `data-player="${s.stealer}"`)}
-    ${sure('declare_winner:' + s.owner, nameOf(s.owner) + ' wins', `data-player="${s.owner}"`)}
-    ${sure('cancel_duel', 'Cancel the duel (attempt refunded)')}`;
-  return `<div class="card alarm"><h2>Steal running</h2>
-    <p><b>${nameOf(s.stealer)}</b> wants gift <b>${s.gift}</b> from <b>${nameOf(s.owner)}</b> · takeover: ${esc(s.animation)}</p>
+    ${sure('declare_winner:' + s.stealer, nameOf(s.stealer) + ' vinner duellen', `data-player="${s.stealer}"`)}
+    ${sure('declare_winner:' + s.owner, nameOf(s.owner) + ' vinner duellen', `data-player="${s.owner}"`)}
+    ${sure('cancel_duel', 'Avbryt duellen (försöket ges tillbaka)')}`;
+  return `<div class="card alarm"><h2>Stöld pågår</h2>
+    <p><b>${nameOf(s.stealer)}</b> vill ha paket <b>${s.gift}</b> från <b>${nameOf(s.owner)}</b> · animation: ${esc(s.animation)}</p>
     ${secret}<p>${status}</p><div class="row" style="margin-top:10px">${controls}<span style="flex:1"></span>${decide}</div></div>`;
 }
 
 function guesstimateStatus(s, d){
   const r = d.round;
-  if (!r || r.is_open) return 'Type in both guesses. Submit starts the count-up on the big screen; the closest guess takes the round, and a tie goes to the defender.';
-  if (!r.guesses) return 'Judged by hand.';
-  const guessOf = id => `${nameOf(id)} guessed <b>${fmt(r.guesses[id])}</b>`;
-  const outcome = r.guesses_were_equally_close ? `Equally close: the round goes to <b>${nameOf(r.winner)}</b>, the defender.` : `<b>${nameOf(r.winner)}</b> was closest.`;
-  return `${guessOf(s.stealer)}, ${guessOf(s.owner)}. ${outcome} The big screen counts up before it shows this.`;
+  if (!r || r.is_open) return 'Duellanterna gissar på mobilen. Om en mobil krånglar kan du skriva in båda gissningarna här.';
+  if (!r.guesses) return 'Avgjord för hand.';
+  const guessOf = id => `${nameOf(id)} gissade <b>${fmt(r.guesses[id])}</b>`;
+  const outcome = r.guesses_were_equally_close ? `Lika nära: ronden går till <b>${nameOf(r.winner)}</b>, försvararen.` : `<b>${nameOf(r.winner)}</b> var närmast.`;
+  return `${guessOf(s.stealer)}, ${guessOf(s.owner)}. ${outcome}`;
 }
 
 /* "1 590" and "1590" are the same guess; a comma is refused, since it can mean thousands or decimals */
@@ -235,17 +237,17 @@ function playersCard(){
   const s = state();
   const rows = playersInLine().map(p => {
     const placeInLine = s.line.indexOf(p.id) + 1;
-    const place = `<span class="tag">player ${p.number}</span>` + (p.gift !== null ? `<span class="tag">gift ${p.gift}</span>`
-      : placeInLine > 0 ? `<span class="tag on">no. ${placeInLine} in line</span>` : '');
-    const steal = `<span class="tag ${p.steal_attempt_left ? 'on' : ''}">${p.steal_attempt_left ? 'steal ready' : 'steal used'}</span>`;
+    const place = (p.gift !== null ? `<span class="tag">paket ${p.gift}</span>`
+      : placeInLine > 0 ? `<span class="tag on">nr ${placeInLine} i kön</span>` : '');
+    const steal = `<span class="tag ${p.steal_attempts_left ? 'on' : ''}">${p.steal_attempts_left} stölder kvar</span>`;
     const selfie = p.selfie ? `<img class="face" src="/photos/${esc(p.selfie)}" alt="">` : `<span class="face"></span>`;
     return `<li><div class="who" data-do="toggle" data-player="${p.id}">
-      <span class="dot ${isConnected(p.id) ? 'on' : ''}" title="${isConnected(p.id) ? 'connected' : 'away'}"></span>${selfie}
+      <span class="dot ${isConnected(p.id) ? 'on' : ''}" title="${isConnected(p.id) ? 'ansluten' : 'borta'}"></span>${selfie}
       <span class="grow"><b>${esc(p.name)}</b></span>${place}${steal}</div>${openPlayer === p.id ? playerDetail(p) : ''}</li>`;
   }).join('');
-  return `<div class="card"><h2>Players · tap one to fix</h2><ul>${rows || '<li class="muted">Nobody has joined yet.</li>'}</ul>
-    <div class="row" style="margin-top:12px"><input id="addname" type="text" maxlength="24" placeholder="Add a player without a phone" value="${esc(drafts.addname || '')}">
-    <button class="btn" data-do="add_player">Add</button></div></div>`;
+  return `<div class="card"><h2>Spelare · tryck på en för att rätta</h2><ul>${rows || '<li class="muted">Ingen har gått med än.</li>'}</ul>
+    <div class="row" style="margin-top:12px"><input id="addname" type="text" maxlength="24" placeholder="Lägg till en spelare utan mobil" value="${esc(drafts.addname || '')}">
+    <button class="btn" data-do="add_player">Lägg till</button></div></div>`;
 }
 
 function playerDetail(p){
@@ -254,23 +256,24 @@ function playerDetail(p){
   const link = rejoin && rejoin.player === p.id ? `${playUrl}?rejoin=${rejoin.code}` : null;
   const isTheirTurn = whoIsUp() === p && !s.steal;
   const stealable = gifts().filter(g => g.holder !== p.id);
-  const canStartASteal = ['picking', 'last_call'].includes(s.phase) && p.steal_attempt_left && !s.steal && stealable.length > 0;
+  const canStartASteal = ['picking', 'last_call'].includes(s.phase) && p.steal_attempts_left > 0 && !s.steal && stealable.length > 0;
   const picked = drafts.stealfor || '';
-  const forThem = !isTheirTurn && !canStartASteal ? '' : `<div class="row"><span class="muted">For a player without a phone:</span>
-      ${isTheirTurn ? `<label class="btn go">Upload their gift photo<input type="file" accept="image/*" data-photo="unwrap_for" data-player="${p.id}"></label>` : ''}
-      ${canStartASteal ? `<select id="stealfor"><option value="">Steal which gift…</option>${stealable.map(g => `<option value="${g.number}" ${picked == g.number ? 'selected' : ''}>Gift ${g.number} (${nameOf(g.holder)})</option>`).join('')}</select>
-        <button class="btn" data-do="steal_for" data-player="${p.id}">Start their steal</button>` : ''}</div>`;
+  const forThem = !isTheirTurn && !canStartASteal ? '' : `<div class="row"><span class="muted">För en spelare utan mobil:</span>
+      ${isTheirTurn ? `<label class="btn go">Ladda upp foto på paketet<input type="file" accept="image/*" data-photo="unwrap_for" data-player="${p.id}"></label>` : ''}
+      ${canStartASteal ? `<select id="stealfor"><option value="">Stjäl vilket paket…</option>${stealable.map(g => `<option value="${g.number}" ${picked == g.number ? 'selected' : ''}>Paket ${g.number} (${nameOf(g.holder)})</option>`).join('')}</select>
+        <button class="btn" data-do="steal_for" data-player="${p.id}">Starta stölden</button>` : ''}</div>`;
   return `<div class="detail">
-    <div class="row"><input id="rename" type="text" maxlength="24" value="${esc(drafts.rename ?? p.name)}"><button class="btn" data-do="rename" data-player="${p.id}">Rename</button></div>
+    <div class="row"><input id="rename" type="text" maxlength="24" value="${esc(drafts.rename ?? p.name)}"><button class="btn" data-do="rename" data-player="${p.id}">Byt namn</button></div>
     <div class="row">
-      <button class="btn" data-do="rejoin_code" data-player="${p.id}">Rejoin QR for a new phone</button>
-      <label class="btn">Replace selfie<input type="file" accept="image/*" data-photo="replace_selfie" data-player="${p.id}"></label>
-      <button class="btn" data-do="${p.steal_attempt_left ? 'take_away_steal_attempt' : 'give_back_steal_attempt'}" data-player="${p.id}">${p.steal_attempt_left ? 'Take away the steal' : 'Give back the steal'}</button>
-      ${canTakeTheTurn ? `<button class="btn" data-do="set_turn" data-player="${p.id}">Make it their turn</button>` : ''}
-      ${sure('remove_player:' + p.id, 'Remove', `data-player="${p.id}"`)}
+      <button class="btn" data-do="rejoin_code" data-player="${p.id}">QR-kod för ny mobil</button>
+      <label class="btn">Byt selfie<input type="file" accept="image/*" data-photo="replace_selfie" data-player="${p.id}"></label>
+      <button class="btn" data-do="give_back_steal_attempt" data-player="${p.id}">+1 stöld</button>
+      ${p.steal_attempts_left > 0 ? `<button class="btn" data-do="take_away_steal_attempt" data-player="${p.id}">−1 stöld</button>` : ''}
+      ${canTakeTheTurn ? `<button class="btn" data-do="set_turn" data-player="${p.id}">Ge dem turen</button>` : ''}
+      ${sure('remove_player:' + p.id, 'Ta bort', `data-player="${p.id}"`)}
     </div>
     ${forThem}
-    ${link ? `<div class="qr"><img src="/qr?text=${encodeURIComponent(link)}" alt="Rejoin QR code"><div><p>Scan with the new phone. Works once; the old phone is logged out.</p><code>${esc(link)}</code></div></div>` : ''}
+    ${link ? `<div class="qr"><img src="/qr?text=${encodeURIComponent(link)}" alt="QR-kod"><div><p>Skanna med den nya mobilen. Fungerar en gång, och den gamla mobilen loggas ut.</p><code>${esc(link)}</code></div></div>` : ''}
   </div>`;
 }
 
@@ -280,43 +283,43 @@ function giftsCard(){
     const picked = drafts['move' + g.number] || '';
     const options = everyone.filter(p => p.id !== g.holder).map(p => `<option value="${p.id}" ${picked === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
     return `<li><div class="row"><img class="thumb" src="/photos/${esc(g.photo)}" alt="">
-      <span style="flex:1;min-width:90px"><b>Gift ${g.number}</b><br><span class="muted">${nameOf(g.holder)}</span></span>
-      <select id="move${g.number}"><option value="">Move to…</option>${options}</select>
-      <button class="btn" data-do="move_gift" data-gift="${g.number}">Move</button>
-      <label class="btn">New photo<input type="file" accept="image/*" data-photo="replace_gift_photo" data-gift="${g.number}"></label>
-      ${sure('delete_gift:' + g.number, 'Delete', `data-gift="${g.number}"`)}</div></li>`;
+      <span style="flex:1;min-width:90px"><b>Paket ${g.number}</b><br><span class="muted">${nameOf(g.holder)} · stulet ${g.times_stolen || 0}×</span></span>
+      <select id="move${g.number}"><option value="">Flytta till…</option>${options}</select>
+      <button class="btn" data-do="move_gift" data-gift="${g.number}">Flytta</button>
+      <label class="btn">Nytt foto<input type="file" accept="image/*" data-photo="replace_gift_photo" data-gift="${g.number}"></label>
+      ${sure('delete_gift:' + g.number, 'Radera', `data-gift="${g.number}"`)}</div></li>`;
   }).join('');
-  return `<div class="card"><h2>Gifts</h2><ul>${rows || '<li class="muted">No gift unwrapped yet.</li>'}</ul>
-    <p class="muted" style="margin-top:8px">Moving works like a won steal: a receiver without a gift hands their place in line to the giver. Deleting puts the holder back up to unwrap.</p></div>`;
+  return `<div class="card"><h2>Paket</h2><ul>${rows || '<li class="muted">Inga paket öppnade än.</li>'}</ul>
+    <p class="muted" style="margin-top:8px">Att flytta fungerar som en vunnen stöld: en mottagare utan paket ger sin plats i kön till givaren. Att radera gör att ägaren får öppna igen.</p></div>`;
 }
 
 function undoCard(){
-  const ago = at => { const s = Math.max(0, Math.round(view.now - at)); return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; };
+  const ago = at => { const s = Math.max(0, Math.round(view.now - at)); return s < 60 ? `${s} s sedan` : s < 3600 ? `${Math.round(s / 60)} min sedan` : `${Math.round(s / 3600)} h sedan`; };
   const newestId = view.history[0].id;
   /* the full list is a snapshot from when it was asked for: put what happened since on top of it */
   const changes = everyChange ? [...view.history.filter(c => c.id > everyChange[0].id), ...everyChange] : view.history;
   const rows = changes.map(change => `<li style="${change.minor ? 'opacity:.6' : ''}"><div class="row">
     <span class="tag">${change.id}</span><span style="flex:1;min-width:0"><b>${esc(change.label)}</b> <span class="muted">${ago(change.at)}</span></span>
-    ${change.id === newestId ? '<span class="tag on">now</span>' : sure('undo:' + change.id, 'Back to here', `data-id="${change.id}"`)}</div></li>`).join('');
+    ${change.id === newestId ? '<span class="tag on">nu</span>' : sure('undo:' + change.id, 'Tillbaka hit', `data-id="${change.id}"`)}</div></li>`).join('');
   const hidden = view.history_total - changes.length;
-  return `<div class="card"><h2>Rewind · ${view.history_total} changes recorded</h2>
-    <p class="muted" style="margin-bottom:8px">Every change is a file in <b>data/states/</b>. Going back to one makes a new change; nothing is deleted. </p>
+  return `<div class="card"><h2>Spola tillbaka · ${view.history_total} ändringar sparade</h2>
+    <p class="muted" style="margin-bottom:8px">Varje ändring är en fil i <b>data/states/</b>. Att gå tillbaka blir en ny ändring, så inget raderas.</p>
     <ul style="max-height:520px;overflow:auto">${rows}</ul>
-    ${hidden > 0 ? `<div class="row" style="margin-top:10px"><button class="btn" data-do="show_every_change">Show the ${hidden} older changes</button></div>` : ''}</div>`;
+    ${hidden > 0 ? `<div class="row" style="margin-top:10px"><button class="btn" data-do="show_every_change">Visa de ${hidden} äldre ändringarna</button></div>` : ''}</div>`;
 }
 
 function banksCard(){
-  if (!banks) return `<div class="card"><h2>The secret banks</h2><p>Tasks, animals, traits and questions. Only this page can show them.</p>
-    <div class="row" style="margin-top:10px"><button class="btn" data-do="show_banks">Show them</button></div></div>`;
-  return `<div class="card"><h2>The secret banks</h2>
-    <p><b>Tasks:</b> ${banks.tasks.map(t => esc(t.title)).join(', ')}</p>
-    <p style="margin-top:6px"><b>Animals:</b> ${banks.animals.map(esc).join(', ')}</p>
-    <p style="margin-top:6px"><b>50/50:</b> ${banks.fifty_fifty.map(t => esc(t.wins)).join(' · ')} (each also as its opposite)</p>
-    <p style="margin-top:6px"><b>Guesstimate:</b> ${banks.guesstimates.length} questions</p>
+  if (!banks) return `<div class="card"><h2>Frågebankerna</h2><p>Uppgifter, djur, 50/50 och frågor. Bara den här sidan kan visa dem.</p>
+    <div class="row" style="margin-top:10px"><button class="btn" data-do="show_banks">Visa</button></div></div>`;
+  return `<div class="card"><h2>Frågebankerna</h2>
+    <p><b>Uppgifter:</b> ${banks.tasks.map(t => esc(t.title)).join(', ')}</p>
+    <p style="margin-top:6px"><b>Djur:</b> ${banks.animals.map(esc).join(', ')}</p>
+    <p style="margin-top:6px"><b>50/50:</b> ${banks.fifty_fifty.map(t => esc(t.wins)).join(' · ')} (alla även omvänt)</p>
+    <p style="margin-top:6px"><b>Gissa siffran:</b> ${banks.guesstimates.length} frågor</p>
     <ul style="margin-top:6px">${banks.guesstimates.map(q => `<li class="muted">${esc(q.question)} <b>${fmt(q.answer)} ${esc(q.unit)}</b></li>`).join('')}</ul>
-    <p style="margin-top:6px"><b>Trivia:</b> ${banks.trivia.length} questions</p>
+    <p style="margin-top:6px"><b>Trivia:</b> ${banks.trivia.length} frågor</p>
     <ul style="margin-top:6px">${banks.trivia.map(q => `<li class="muted">${esc(q.question)} <b>${esc(q.answer)}</b></li>`).join('')}</ul>
-    <div class="row" style="margin-top:10px"><button class="btn" data-do="hide_banks">Hide</button></div></div>`;
+    <div class="row" style="margin-top:10px"><button class="btn" data-do="hide_banks">Dölj</button></div></div>`;
 }
 
 /* ---------------- taps ---------------- */
@@ -337,7 +340,7 @@ app.addEventListener('click', async e => {
   if (what === 'rename') { if (await host('rename', {player: data.player, name: drafts.rename ?? player(data.player).name})) delete drafts.rename; return render(); }
   if (what === 'move_gift') {
     const to = drafts['move' + data.gift];
-    if (!to) { notice = 'Pick who the gift moves to.'; return render(); }
+    if (!to) { notice = 'Välj vem paketet ska flyttas till.'; return render(); }
     if (await host('move_gift', {gift: Number(data.gift), player: to})) delete drafts['move' + data.gift];
     return render();
   }
@@ -345,12 +348,12 @@ app.addEventListener('click', async e => {
     const duelists = [state().steal.stealer, state().steal.owner];
     const guesses = Object.fromEntries(duelists.map(id => [id, typedGuess(id)]));
     const aGuessIsMissing = duelists.some(id => guesses[id] === null);
-    if (aGuessIsMissing) { notice = 'Type both guesses as plain numbers, like 1590 or 2.5.'; return render(); }
+    if (aGuessIsMissing) { notice = 'Skriv båda gissningarna som siffror, till exempel 1590 eller 2.5.'; return render(); }
     if (await host('award_closest_guess', {guesses})) duelists.forEach(id => delete drafts['guess_' + id]);
     return render();
   }
   if (what === 'steal_for') {
-    if (!drafts.stealfor) { notice = 'Pick the gift to steal.'; return render(); }
+    if (!drafts.stealfor) { notice = 'Välj paketet som ska stjälas.'; return render(); }
     if (await host('steal_for', {player: data.player, gift: Number(drafts.stealfor)})) delete drafts.stealfor;
     return render();
   }

@@ -35,7 +35,7 @@ def rename(state: State, player_id: str, name: str) -> State:
     name = rules.clean_name(name)
     require(
         not rules.name_is_taken(state, name, by_other_than=player_id),
-        "Another player has that name.",
+        "Någon annan har redan det namnet.",
     )
     new = copy.deepcopy(state)
     new["players"][player_id]["name"] = name
@@ -57,8 +57,8 @@ def add_player_by_hand(state: State, name: str) -> tuple[State, str]:
 def remove_player(state: State, player_id: str) -> State:
     """They leave the line too."""
     rules.player_in(state, player_id)
-    require(player_holds_no_gift(state, player_id), "Move their gift to someone else first.")
-    require(player_is_not_in_duel(state, player_id), "They are in a duel. Cancel or decide it first.")
+    require(player_holds_no_gift(state, player_id), "Flytta deras paket till någon annan först.")
+    require(player_is_not_in_duel(state, player_id), "De är mitt i en duell. Avbryt eller avgör den först.")
     new = copy.deepcopy(state)
     del new["players"][player_id]
     if player_id in new["line"]:
@@ -67,17 +67,19 @@ def remove_player(state: State, player_id: str) -> State:
 
 
 def give_back_steal_attempt(state: State, player_id: str) -> State:
-    return _set_steal_attempt(state, player_id, left=True)
+    return _change_steal_attempts(state, player_id, by=+1)
 
 
 def take_away_steal_attempt(state: State, player_id: str) -> State:
-    return _set_steal_attempt(state, player_id, left=False)
+    rules.player_in(state, player_id)
+    require(rules.has_steal_attempt_left(state["players"][player_id]), "De har inga stöldförsök kvar.")
+    return _change_steal_attempts(state, player_id, by=-1)
 
 
-def _set_steal_attempt(state: State, player_id: str, *, left: bool) -> State:
+def _change_steal_attempts(state: State, player_id: str, *, by: int) -> State:
     rules.player_in(state, player_id)
     new = copy.deepcopy(state)
-    new["players"][player_id]["steal_attempt_left"] = left
+    new["players"][player_id]["steal_attempts_left"] += by
     return new
 
 
@@ -88,8 +90,8 @@ def move_gift(state: State, gift_number: int, to_player_id: str) -> State:
     """Moves a gift the way a won steal does: a receiver without a gift hands their place in line to the giver."""
     gift = rules.gift_in(state, gift_number)
     rules.player_in(state, to_player_id)
-    require(not rules.a_steal_is_running(state), "Cancel or decide the running steal first.")
-    require(gift["holder"] != to_player_id, "They already hold that gift.")
+    require(not rules.a_steal_is_running(state), "Avbryt eller avgör stölden som pågår först.")
+    require(gift["holder"] != to_player_id, "De har redan det paketet.")
     new = copy.deepcopy(state)
     rules.hand_gift_over(new, gift_number, to_player_id)
     return new
@@ -105,7 +107,7 @@ def replace_gift_photo(state: State, gift_number: int, photo: str) -> State:
 def delete_gift(state: State, gift_number: int) -> State:
     """For a gift uploaded by mistake. Its holder is up again, first in line."""
     rules.gift_in(state, gift_number)
-    require(not rules.a_steal_is_running(state), "Cancel or decide the running steal first.")
+    require(not rules.a_steal_is_running(state), "Avbryt eller avgör stölden som pågår först.")
     new = copy.deepcopy(state)
     holder_id = new["gifts"][str(gift_number)]["holder"]
     new["players"][holder_id]["gift"] = None
@@ -119,8 +121,8 @@ def delete_gift(state: State, gift_number: int) -> State:
 
 def skip_turn(state: State) -> State:
     """The skipped player goes last in line."""
-    require(rules.who_is_up(state) is not None, "Nobody is up.")
-    require(not rules.a_steal_is_running(state), "Turns are paused while a steal runs.")
+    require(rules.who_is_up(state) is not None, "Det är ingens tur.")
+    require(not rules.a_steal_is_running(state), "Turerna pausas medan en stöld pågår.")
     new = copy.deepcopy(state)
     skipped = new["line"].pop(0)
     new["line"].append(skipped)
@@ -129,8 +131,8 @@ def skip_turn(state: State) -> State:
 
 def set_turn(state: State, player_id: str) -> State:
     """Moves a waiting player to the front of the line."""
-    require(rules.game_is_in_play(state), "The game is not running.")
-    require(player_id in state["line"], "They are not waiting to unwrap.")
+    require(rules.game_is_in_play(state), "Spelet är inte igång.")
+    require(player_id in state["line"], "De väntar inte på att få öppna.")
     new = copy.deepcopy(state)
     new["line"].remove(player_id)
     new["line"].insert(0, player_id)
@@ -144,7 +146,7 @@ def cancel_duel(state: State) -> State:
     """Nothing moves and the stealer gets the attempt back."""
     steal = duel.running_steal(state)
     new = copy.deepcopy(state)
-    new["players"][steal["stealer"]]["steal_attempt_left"] = True
+    new["players"][steal["stealer"]]["steal_attempts_left"] += 1
     new["steal"] = None
     return new
 
@@ -152,7 +154,7 @@ def cancel_duel(state: State) -> State:
 def declare_duel_winner(state: State, winner_id: str) -> State:
     """Decides the duel by hand, whatever state it is in. rules.resolve_steal then applies it."""
     steal = duel.running_steal(state)
-    require(duel.is_duelist(steal, winner_id), "The winner must be one of the two duelists.")
+    require(duel.is_duelist(steal, winner_id), "Vinnaren måste vara en av duellanterna.")
     new = copy.deepcopy(state)
     duel.finish(new["steal"], winner_id)
     return new

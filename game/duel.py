@@ -19,11 +19,14 @@ Steal = dict[str, Any]
 
 # How a duel is played.
 QUIZ, STAGE, FIFTY_FIFTY, GUESSTIMATE = "quiz", "stage", "fifty_fifty", "guesstimate"
-ROUND_KINDS = (QUIZ, FIFTY_FIFTY, GUESSTIMATE)  # best of three; a stage duel is one show of hands
+REACTION, ROCK_PAPER_SCISSORS = "reaction", "rps"
+ROUND_KINDS = (QUIZ, FIFTY_FIFTY, GUESSTIMATE, REACTION, ROCK_PAPER_SCISSORS)  # best of three
+ANSWERED_ON_THE_PHONES = (QUIZ, GUESSTIMATE, REACTION, ROCK_PAPER_SCISSORS)
+VOTED_ON_BY_THE_ROOM = (FIFTY_FIFTY, STAGE)  # a stage duel is one vote
 
 # What the defender picks from. Maths and trivia are both quiz duels, with one subject for all three rounds.
 MATHS, TRIVIA = "maths", "trivia"
-CATEGORIES = (MATHS, TRIVIA, STAGE, FIFTY_FIFTY, GUESSTIMATE)
+CATEGORIES = (TRIVIA, MATHS, GUESSTIMATE, REACTION, ROCK_PAPER_SCISSORS, FIFTY_FIFTY, STAGE)
 
 CHOOSING, WAITING_TO_START, RUNNING, FINISHED = "choosing", "waiting_to_start", "running", "finished"
 
@@ -82,14 +85,15 @@ def _fresh_duel(state: State, category: str, banks: dict[str, Any], rng: random.
     if is_a_quiz:
         fresh["subject"] = category
     if fresh["kind"] in ROUND_KINDS:
-        fresh |= {"score": {}, "rounds_played": 0, "round": None, "closed_rounds": []}
+        fresh |= {"score": {}, "rounds_played": 0, "rounds_opened": 0, "round": None, "closed_rounds": []}
     else:
         fresh["task"] = tasks.draw_task(state, banks, rng)
+        fresh["votes"] = {}
     return fresh
 
 
 def running_steal(state: State) -> Steal:
-    require(state["steal"] is not None, "No steal is running.")
+    require(state["steal"] is not None, "Ingen stöld pågår.")
     return state["steal"]
 
 
@@ -99,8 +103,8 @@ def running_steal(state: State) -> Steal:
 def choose_category(state: State, category: str, banks: dict[str, Any], rng: random.Random) -> State:
     """The host enters what the defender picked. It can be changed until the duel starts."""
     steal = running_steal(state)
-    require(not duel_has_started(steal), "The duel has already started.")
-    require(category in CATEGORIES, "A duel is maths, trivia, stage, 50/50 or guesstimate.")
+    require(not duel_has_started(steal), "Duellen har redan börjat.")
+    require(category in CATEGORIES, "Välj en av duellerna på listan.")
     new = copy.deepcopy(state)
     new["steal"]["duel"] = _fresh_duel(new, category, banks, rng)
     return new
@@ -109,9 +113,9 @@ def choose_category(state: State, category: str, banks: dict[str, Any], rng: ran
 def begin_duel(state: State, banks: dict[str, Any], now: float) -> State:
     """The host starts it. From here on the kind and the task are public."""
     steal = running_steal(state)
-    require(category_is_chosen(steal), "Enter the category the defender picked first.")
-    require(duel_is_waiting_to_start(steal), "The duel has already started.")
-    require(takeover_has_ended(steal, now), "The takeover is still playing.")
+    require(category_is_chosen(steal), "Välj först den duell försvararen valde.")
+    require(duel_is_waiting_to_start(steal), "Duellen har redan börjat.")
+    require(takeover_has_ended(steal, now), "Animationen spelas fortfarande.")
     new = copy.deepcopy(state)
     started = new["steal"]["duel"]
     started["status"] = RUNNING
@@ -122,8 +126,8 @@ def begin_duel(state: State, banks: dict[str, Any], now: float) -> State:
 
 def reroll_task(state: State, banks: dict[str, Any], rng: random.Random) -> State:
     steal = running_steal(state)
-    require(duel_is_waiting_to_start(steal), "The duel has already started.")
-    require(steal["duel"]["kind"] == STAGE, "Only a stage duel has a task.")
+    require(duel_is_waiting_to_start(steal), "Duellen har redan börjat.")
+    require(steal["duel"]["kind"] == STAGE, "Bara en scenduell har en uppgift.")
     new = copy.deepcopy(state)
     current = new["steal"]["duel"]["task"]
     new["steal"]["duel"]["task"] = tasks.draw_task(new, banks, rng, other_than=current["id"])

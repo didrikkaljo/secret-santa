@@ -14,6 +14,8 @@ from game import duel, tasks
 State = dict[str, Any]
 Question = dict[str, Any]
 
+REACTION_WAIT_MS = (1500, 5000)
+
 
 def draw_question(state: State, category: str, banks: tasks.Banks, rng: random.Random) -> Question:
     """Changes the state in place: the drawn question is not asked again until its bank has run out."""
@@ -22,18 +24,41 @@ def draw_question(state: State, category: str, banks: tasks.Banks, rng: random.R
         duel.TRIVIA: _trivia_question,
         duel.FIFTY_FIFTY: _fifty_fifty_statement,
         duel.GUESSTIMATE: _guesstimate_question,
+        duel.REACTION: _reaction_round,
+        duel.ROCK_PAPER_SCISSORS: _rock_paper_scissors_round,
     }[category]
     return draw_for(state, banks, rng)
 
 
 def _maths_question(state: State, banks: tasks.Banks, rng: random.Random) -> Question:
-    a, b, c = rng.randint(3, 12), rng.randint(3, 12), rng.randint(1, 20)
-    return {"question": f"{a} × {b} + {c}", "unit": None, "answer": str(a * b + c)}
+    """Head sums, not homework: one easy step, so speed decides and not who is good at maths."""
+    kind = rng.choice(["plus", "minus", "times"])
+    if kind == "plus":
+        a, b = rng.randint(5, 40), rng.randint(5, 40)
+        return {"question": f"{a} + {b}", "unit": None, "answer": str(a + b)}
+    if kind == "minus":
+        a, b = rng.randint(20, 60), rng.randint(3, 19)
+        return {"question": f"{a} − {b}", "unit": None, "answer": str(a - b)}
+    a, b = rng.randint(2, 9), rng.randint(2, 10)
+    return {"question": f"{a} × {b}", "unit": None, "answer": str(a * b)}
 
 
 def _trivia_question(state: State, banks: tasks.Banks, rng: random.Random) -> Question:
+    """Multiple choice on the phones: the answer among three wrong ones, in the same order for both players."""
     drawn = _draw_unused(state, "used_trivia_ids", banks["trivia"], rng)
-    return {"question": drawn["question"], "unit": None, "answer": drawn["answer"]}
+    options = [drawn["answer"], *drawn["wrong"]]
+    rng.shuffle(options)
+    return {"question": drawn["question"], "unit": None, "answer": drawn["answer"], "options": options}
+
+
+def _reaction_round(state: State, banks: tasks.Banks, rng: random.Random) -> Question:
+    """Both phones wait the same random time before they turn green."""
+    wait_ms = rng.randint(REACTION_WAIT_MS[0], REACTION_WAIT_MS[1])
+    return {"question": "Tryck så fort skärmen blir grön", "unit": "ms", "answer": None, "wait_ms": wait_ms}
+
+
+def _rock_paper_scissors_round(state: State, banks: tasks.Banks, rng: random.Random) -> Question:
+    return {"question": "Sten, sax eller påse?", "unit": None, "answer": None}
 
 
 def _fifty_fifty_statement(state: State, banks: tasks.Banks, rng: random.Random) -> Question:

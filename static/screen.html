@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="sv">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Secret Santa — big screen</title>
+<title>Secret Santa — storskärm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=Rubik:wght@500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -146,7 +146,7 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 </head>
 <body>
 <div id="root"></div>
-<div id="unlock"><div class="display">Start the show</div><p>Click anywhere to turn the sound on. Press F for fullscreen.</p></div>
+<div id="unlock"><div class="display">Kör igång showen</div><p>Klicka var som helst för att slå på ljudet. Tryck F för helskärm.</p></div>
 <div id="stage"></div>
 <script src="/static/challenger.js"></script>
 <script>
@@ -159,9 +159,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const serverNow = () => Date.now() / 1000 + clockOffset;
 const photo = name => name ? '/photos/' + name : '';
 const player = id => view.players.find(p => p.id === id);
-const nameOf = id => player(id)?.name ?? 'someone';
+const nameOf = id => player(id)?.name ?? 'någon';
 const giftN = n => view.gifts.find(g => g.number === n);
-const fmt = n => Number(n).toLocaleString('en');
+const fmt = n => Number(n).toLocaleString('sv-SE');
 const face = (p, style = '') => p && p.selfie
   ? `<img class="face" style="${style}" src="${photo(esc(p.selfie))}" alt="">`
   : `<span class="face" style="${style}">${esc((p?.name ?? '?').slice(0, 1).toUpperCase())}</span>`;
@@ -170,7 +170,7 @@ const columnsFor = count => Math.max(1, Math.ceil(Math.sqrt(count * 1.9)));
 
 /* ---------------- screens ---------------- */
 function render(){
-  if (!view) { root.innerHTML = '<div class="empty">Connecting…</div>'; return; }
+  if (!view) { root.innerHTML = '<div class="empty">Ansluter…</div>'; return; }
   const screen = view.phase === 'lobby' ? lobby()
     : view.phase === 'ended' ? finale()
     : view.steal ? duel()
@@ -181,54 +181,63 @@ function render(){
 
 function header(){
   let status = '';
-  if (view.phase === 'lobby') status = `<b>${view.players.length}</b> in the game`;
-  else if (view.phase === 'ended') status = 'Thank you for playing';
-  else if (view.steal) status = `<b>STEAL</b> · gift ${view.steal.gift}`;
-  else if (view.phase === 'last_call') status = '<span class="lastcall">LAST CALL FOR STEALS</span>';
-  else if (view.turn === null) status = 'Every gift is unwrapped';
-  else status = `Gift <b>${view.gifts.length + 1}</b> coming up`;
+  if (view.phase === 'lobby') status = `<b>${view.players.length}</b> med i spelet`;
+  else if (view.phase === 'ended') status = 'Tack för att ni spelade!';
+  else if (view.steal) status = `<b>STÖLD</b> · paket ${view.steal.gift}`;
+  else if (view.phase === 'last_call') status = `<span class="lastcall">SISTA CHANSEN ATT STJÄLA</span><br><span style="font-size:2vh">${stillStealing()}</span>`;
+  else if (view.turn === null) status = 'Alla paket är öppnade';
+  else status = `Paket <b>${view.gifts.length + 1}</b> på väg`;
   const lobbyShowsItLarge = view.phase === 'lobby';
-  const backIn = lobbyShowsItLarge ? '' : `<div class="back-in"><div class="mono">Lost the page?<br>Scan to get back in</div>
-    <img src="/qr?text=${encodeURIComponent(playUrl)}" alt="QR code to join or get back in"></div>`;
+  const backIn = lobbyShowsItLarge ? '' : `<div class="back-in"><div class="mono">Tappat sidan?<br>Skanna för att komma in igen</div>
+    <img src="/qr?text=${encodeURIComponent(playUrl)}" alt="QR-kod för att gå med"></div>`;
   return `<header><h1 class="display">Secret <span>Santa</span></h1><div class="status">${status}</div>${backIn}</header>`;
+}
+
+const stealsLeft = p => p.steal_attempts_left || 0;
+const isLocked = g => (g.times_stolen || 0) >= 2;
+function stillStealing(){
+  const left = view.players.filter(p => stealsLeft(p) > 0);
+  return left.length ? 'Kan stjäla: ' + left.map(p => `${esc(p.name)} (${stealsLeft(p)})`).join(', ') : '';
 }
 
 function lobby(){
   return `<div class="lobby">
     <div class="join">
-      <div class="display big">Scan to join</div>
-      <img src="/qr?text=${encodeURIComponent(playUrl)}" alt="QR code to join">
+      <div class="display big">Skanna för att vara med</div>
+      <img src="/qr?text=${encodeURIComponent(playUrl)}" alt="QR-kod för att gå med">
       <div class="url">${esc(playUrl.replace(/^https?:\/\//, ''))}</div>
     </div>
     <div class="crowd">${view.players.map(p =>
-      `<div class="p">${face(p, 'width:13vh')}<div>${esc(p.name)}</div><span class="mono">player ${p.number}</span></div>`).join('')
-      || '<div class="mono" style="font-size:2.4vh">Waiting for the first player…</div>'}</div>
+      `<div class="p">${face(p, 'width:13vh')}<div>${esc(p.name)}</div></div>`).join('')
+      || '<div class="mono" style="font-size:2.4vh">Väntar på första spelaren…</div>'}
+      ${view.players.length >= 2 ? '<div class="mono" style="font-size:2.4vh;grid-column:1/-1">Alla med? Tryck Starta spelet på någon mobil.</div>' : ''}</div>
   </div>`;
 }
 
 function table(){
   /* the first three in line each have something to do; the phones of those three say the same */
-  const STEPS = ['Unwrap on stage', 'Pick a gift under the tree', 'Get ready'];
+  const STEPS = ['Öppnar inför alla', 'Väljer paket under granen', 'Gör sig redo'];
   const steps = STEPS.map((whatToDo, i) => {
     const p = player(view.line[i]);
     const who = p ? `${face(p, i === 0 ? 'width:10vh' : 'width:7vh')}<div class="who"><div class="what mono">${whatToDo}</div><div class="n">${esc(p.name)}</div></div>`
-      : `<div class="who"><div class="what mono">${whatToDo}</div><div class="n nobody">nobody</div></div>`;
+      : `<div class="who"><div class="what mono">${whatToDo}</div><div class="n nobody">ingen</div></div>`;
     return `<div class="step ${i === 0 ? 'on-stage' : ''}"><div class="step-n display">${i + 1}</div>${who}</div>`;
   }).join('');
   const afterThose = view.line.slice(3).map(player);
   const line = `<div class="line">
-    <h2 class="mono">The queue</h2>
-    ${view.line.length ? steps : `<div class="empty" style="flex:none;padding:3vh;font-size:2.4vh">Nobody left to unwrap</div>`}
-    ${afterThose.length ? `<h2 class="mono" style="margin-top:1vh">Then</h2>` : ''}
+    <h2 class="mono">Kön</h2>
+    ${view.line.length ? steps : `<div class="empty" style="flex:none;padding:3vh;font-size:2.4vh">Alla har öppnat</div>`}
+    ${afterThose.length ? `<h2 class="mono" style="margin-top:1vh">Sedan</h2>` : ''}
     <div class="queue">${afterThose.slice(0, 9).map((p, i) => `<div class="q">${face(p, 'width:4.6vh')}<span>${esc(p.name)}</span><span class="num">${i + 4}</span></div>`).join('')}</div>
   </div>`;
   const cards = view.gifts.map(g => {
     const holder = player(g.holder);
-    return `<div class="gift"><img src="${photo(esc(g.photo))}" alt=""><div class="tagn display">${g.number}</div>
+    const stolen = isLocked(g) ? ' 🔒' : g.times_stolen ? ` <span style="font-size:1.8vh">stulet ${g.times_stolen}×</span>` : '';
+    return `<div class="gift"><img src="${photo(esc(g.photo))}" alt=""><div class="tagn display">${g.number}${stolen}</div>
       <div class="holder">${face(holder, 'width:5.4vh')}<span>${esc(holder?.name ?? '')}</span></div></div>`;
   }).join('');
-  const wall = `<div class="wall"><h2 class="mono">Gifts on the table</h2>
-    ${view.gifts.length ? `<div class="gifts" style="--cols:${columnsFor(view.gifts.length)}">${cards}</div>` : '<div class="empty">No gift unwrapped yet</div>'}
+  const wall = `<div class="wall"><h2 class="mono">Paketen på bordet · 2 stölder och paketet är låst</h2>
+    ${view.gifts.length ? `<div class="gifts" style="--cols:${columnsFor(view.gifts.length)}">${cards}</div>` : '<div class="empty">Inga paket öppnade än</div>'}
     ${lastSteal()}</div>`;
   return `<div class="play">${line}${wall}</div>`;
 }
@@ -236,8 +245,8 @@ function table(){
 function lastSteal(){
   const last = view.last_steal;
   if (!last) return '';
-  return `<div class="ticker">Last steal: <b>${esc(nameOf(last.stealer))}</b> ${last.stealer_won
-    ? `took gift ${last.gift} from <b>${esc(nameOf(last.owner))}</b>` : `failed to take gift ${last.gift} from <b>${esc(nameOf(last.owner))}</b>`}</div>`;
+  return `<div class="ticker">Senaste stölden: <b>${esc(nameOf(last.stealer))}</b> ${last.stealer_won
+    ? `tog paket ${last.gift} från <b>${esc(nameOf(last.owner))}</b>` : `misslyckades med att ta paket ${last.gift} från <b>${esc(nameOf(last.owner))}</b>`}</div>`;
 }
 
 function finale(){
@@ -246,7 +255,7 @@ function finale(){
     return `<div class="gift"><img src="${photo(esc(g.photo))}" alt=""><div class="tagn display">${g.number}</div>
       <div class="holder">${face(p, 'width:5.4vh')}<span>${esc(p.name)}</span></div></div>`;
   }).join('');
-  return `<div class="wall" style="flex:1"><h2 class="mono">Who goes home with what</h2>
+  return `<div class="wall" style="flex:1"><h2 class="mono">Vem går hem med vad</h2>
     <div class="final" style="--cols:${columnsFor(view.gifts.length)}">${cards}</div></div>`;
 }
 
@@ -258,36 +267,43 @@ function duel(){
     const classes = ['side', role];
     if (finished) classes.push(d.winner === id ? 'won' : 'out');
     return `<div class="${classes.join(' ')}">${face(player(id), 'width:16vh')}<div class="who">
-      <div class="role mono">${role === 'stealer' ? 'Challenger' : 'Defender'}</div>
+      <div class="role mono">${role === 'stealer' ? 'Utmanare' : 'Försvarare'}</div>
       <div class="nm">${esc(nameOf(id))}</div><div class="mark">${mark(s, d, id)}</div></div></div>`;
   };
   return `<div class="duel">
     <div class="versus">${side(s.stealer, 'stealer')}
-      <div class="prize"><img src="${photo(esc(g?.photo))}" alt=""><div class="display">Gift ${s.gift}</div></div>
+      <div class="prize"><img src="${photo(esc(g?.photo))}" alt=""><div class="display">Paket ${s.gift}</div></div>
       ${side(s.owner, 'owner')}</div>
     <div class="board">${board(s, d)}</div></div>`;
 }
 
-const ROUND_DUELS = {
-  maths: ['Maths duel', 'Say it out loud · first right answer takes the round'],
-  trivia: ['Trivia duel', 'Say it out loud · first right answer takes the round'],
-  guesstimate: ['Guesstimate', 'Say your guess out loud · closest takes the round · a tie goes to the defender'],
-  fifty_fifty: ['50/50', 'The host says who takes the round']
+const DUELS = {
+  maths: ['Matteduell', 'Svara på mobilen · snabbast rätt svar tar ronden'],
+  trivia: ['Triviaduell', 'Svara på mobilen · snabbast rätt svar tar ronden'],
+  guesstimate: ['Gissa siffran', 'Gissa på mobilen · närmast tar ronden · lika nära går till försvararen'],
+  reaction: ['Reaktionstest', 'Tryck när mobilen blir grön · snabbast tar ronden · tjuvstart förlorar'],
+  rps: ['Sten, sax, påse', 'Välj i hemlighet på mobilen · oavgjort spelas om'],
+  fifty_fifty: ['50/50', 'Ni andra röstar på mobilen om vem som stämmer'],
+  stage: ['Scenduell', 'Båda kör, sedan röstar ni andra på mobilen']
 };
+const RPS = {sten: '✊', sax: '✌️', 'påse': '✋'};
 
 /* the line under each duelist's name: the rounds won */
 function mark(s, d, id){
-  if (!d) return id === s.owner && !s.category_chosen ? 'picks the duel' : '';
+  if (!d) return id === s.owner ? 'väljer duell' : '';
   if (d.kind === 'stage') return '';
+  const r = d.round;
+  const hasAnsweredThisRound = r && r.is_open && r.answered && r.answered.includes(id);
+  const answered = hasAnsweredThisRound ? ' <span style="font-size:2vh">✔ har svarat</span>' : '';
   const pointStillBeingCountedUp = countUpIsRunning(d) && d.round.winner === id ? 1 : 0;
   const won = (d.score[id] || 0) - pointStillBeingCountedUp;
-  return `<span class="pips">${[0, 1].map(i => `<span class="pip ${i < won ? 'on' : ''}"></span>`).join('')}</span>`;
+  return `<span class="pips">${[0, 1].map(i => `<span class="pip ${i < won ? 'on' : ''}"></span>`).join('')}</span>${answered}`;
 }
 
 function answerOf(r){
   const hasAnAnswer = r.answer !== null && r.answer !== undefined;
   if (!hasAnAnswer) return '';
-  return r.unit ? `${fmt(r.answer)} ${esc(r.unit)}` : esc(r.answer);
+  return r.unit && r.unit !== 'ms' ? `${fmt(r.answer)} ${esc(r.unit)}` : esc(r.answer);
 }
 
 /* the answers of the rounds already played stay at the bottom of the board until the duel is over */
@@ -296,41 +312,67 @@ function earlierRounds(d){
   const theDecidingRound = duelIsShownAsFinished(d) && d.round ? [d.round] : [];   // the result has taken its place on the board
   const played = [...d.closed_rounds, ...theDecidingRound];
   if (!played.length) return '';
-  const whoTookIt = r => r.winner ? esc(nameOf(r.winner)) : 'nobody';
+  const whoTookIt = r => r.winner ? esc(nameOf(r.winner)) : r.counted === false ? 'ingen (spelas om)' : 'ingen';
   return `<div class="past">${played.map(r =>
-    `<div>Round ${r.number}: ${esc(r.question)} <b class="is">${answerOf(r)}</b> · taken by <b>${whoTookIt(r)}</b></div>`).join('')}</div>`;
+    `<div>Rond ${r.number}: ${esc(r.question)} <b class="is">${answerOf(r)}</b> · vinnare <b>${whoTookIt(r)}</b></div>`).join('')}</div>`;
 }
 
 function board(s, d){
   return question(s, d) + earlierRounds(d);
 }
 
+function givenAnswer(kind, value){
+  if (kind === 'reaction') return value === null || value < 100 ? 'tjuvstart' : `${fmt(Math.round(value))} ms`;
+  if (kind === 'rps') return `${RPS[value] || ''} ${esc(value)}`;
+  if (kind === 'guesstimate') return fmt(value);
+  return esc(value);
+}
+function whatTheyAnswered(s, d, r){
+  if (!r.answers) return '';
+  return `<div class="text">${[s.stealer, s.owner].map(id => `${esc(nameOf(id))}: <b>${givenAnswer(d.kind, r.answers[id])}</b>`).join(' &nbsp;·&nbsp; ')}</div>`;
+}
+function voteCount(s, votes){
+  const count = id => Object.values(votes).filter(v => v === id).length;
+  return `<div class="votes is">${count(s.stealer)} – ${count(s.owner)}</div>`;
+}
+function votesSoFar(voted){
+  return `<div class="text">${voted.length ? `<b>${voted.length}</b> har röstat` : 'Rösta på mobilen!'}</div>`;
+}
+
 function question(s, d){
-  if (!d && !s.category_chosen) return `<div class="kind mono">Defender's choice</div>
-    <div class="headline display">${esc(nameOf(s.owner))} picks the duel</div>
-    <div class="text"><b>Maths · Trivia · Guesstimate · 50/50 · Stage</b></div>
-    <div class="text">Both players to the stage. Tell the host your pick.</div>`;
-  if (!d) return `<div class="kind mono">Duel coming</div><div class="headline display">Get ready</div>
-    <div class="text">Both players on stage. The host starts the duel.</div>`;
+  if (!d) return `<div class="kind mono">Försvararen väljer</div>
+    <div class="headline display">${esc(nameOf(s.owner))} väljer duell</div>
+    <div class="text"><b>Trivia · Matte · Gissa siffran · Reaktion · Sten-sax-påse · 50/50 · Scen</b></div>
+    <div class="text">Välj på mobilen.</div>`;
   if (duelIsShownAsFinished(d)) {
     const stealerWon = d.winner === s.stealer;
-    return `<div class="kind mono">${stealerWon ? 'Steal successful' : 'Steal defended'}</div>
-      <div class="headline display gold">${esc(nameOf(d.winner))} wins</div>
-      <div class="text">${stealerWon ? `Gift ${s.gift} changes hands.` : `<b>${esc(nameOf(s.owner))}</b> keeps gift ${s.gift}.`}</div>`;
+    const votes = d.kind === 'stage' && d.votes ? voteCount(s, d.votes) : '';
+    return `<div class="kind mono">${stealerWon ? 'Stölden lyckades' : 'Stölden avvärjd'}</div>
+      <div class="headline display gold">${esc(nameOf(d.winner))} vinner</div>${votes}
+      <div class="text">${stealerWon ? `Paket ${s.gift} byter ägare.` : `<b>${esc(nameOf(s.owner))}</b> behåller paket ${s.gift}.`}</div>`;
   }
-  if (d.kind !== 'stage') {
-    const [title, how] = ROUND_DUELS[d.kind === 'quiz' ? d.subject : d.kind];
-    const r = d.round;
-    if (!r) return `<div class="kind mono">${title} · best of 3</div><div class="headline display">First question coming…</div>`;
-    const head = `<div class="kind mono">${title} · round ${r.number} of 3</div><div class="question">${esc(r.question)}</div>`;
-    if (r.is_open) return head + `<div class="text">${r.unit ? `Answer in <b>${esc(r.unit)}</b> · ` : ''}${how}</div>`;
-    if (r.guesses) return head + countUp(s, r);
-    const answer = answerOf(r) ? `<div class="kind mono">The answer</div><div class="votes is">${answerOf(r)}</div>` : '';
-    const whoTookIt = r.winner ? `<b>${esc(nameOf(r.winner))}</b> takes round ${r.number}.` : `Nobody takes round ${r.number}.`;
-    return head + answer + `<div class="text">${whoTookIt}</div>`;
+  const [title, how] = DUELS[d.kind === 'quiz' ? d.subject : d.kind];
+  if (d.kind === 'stage') return `<div class="kind mono">${title}</div><div class="headline display gold">${esc(d.task.title)}</div>
+    <div class="text"><b>${esc(d.task.text)}</b></div><div class="text">${how}</div>${votesSoFar(d.voted)}`;
+  const r = d.round;
+  const bestOf = d.kind === 'rps' ? 'först till 2' : 'bäst av 3';
+  if (!r) return `<div class="kind mono">${title} · ${bestOf}</div><div class="headline display">Första ronden kommer…</div>`;
+  const isAGame = d.kind === 'reaction' || d.kind === 'rps';
+  const head = `<div class="kind mono">${title} · rond ${r.number} · ${bestOf}</div>`
+    + (isAGame ? '' : `<div class="question">${esc(r.question)}</div>`);
+  if (r.is_open) {
+    const options = r.options ? `<div class="choices">${r.options.map(o => `<div class="choice">${esc(o)}</div>`).join('')}</div>` : '';
+    const big = isAGame ? `<div class="headline display">${d.kind === 'rps' ? '✊ ✌️ ✋' : 'Redo…'}</div>` : '';
+    const waiting = d.kind === 'fifty_fifty' ? votesSoFar(r.voted) : '';
+    return head + big + options + `<div class="text">${r.unit && r.unit !== 'ms' ? `Svara i <b>${esc(r.unit)}</b> · ` : ''}${how}</div>` + waiting;
   }
-  return `<div class="kind mono">Stage duel</div><div class="headline display gold">${esc(d.task.title)}</div><div class="text"><b>${esc(d.task.text)}</b></div>
-    <div class="text">Both perform. Then raise your hand for the one who was best.</div>`;
+  if (r.guesses) return head + countUp(s, r);
+  const options = r.options ? `<div class="choices">${r.options.map(o => `<div class="choice ${o === r.answer ? 'right' : ''}">${esc(o)}</div>`).join('')}</div>` : '';
+  const answer = !r.options && answerOf(r) ? `<div class="kind mono">Rätt svar</div><div class="votes is">${answerOf(r)}</div>` : '';
+  const votes = d.kind === 'fifty_fifty' && r.votes ? voteCount(s, r.votes) : '';
+  const whoTookIt = r.winner ? `<b>${esc(nameOf(r.winner))}</b> tar rond ${r.number}.`
+    : r.counted === false ? 'Oavgjort! Ronden spelas om.' : `Ingen tar rond ${r.number}.`;
+  return head + options + answer + votes + whatTheyAnswered(s, d, r) + `<div class="text">${whoTookIt}</div>`;
 }
 
 /* ---------------- guesstimate count-up ----------------
@@ -365,7 +407,7 @@ const asCounted = (r, value) => Number.isInteger(r.answer) ? fmt(Math.round(valu
 
 function countUp(s, r){
   const flag = (id, role) => `<div class="flag ${role}" data-flag="${id}" style="left:${placeOnTrack(r, r.guesses[id])}%">
-    ${face(player(id))}<div><div class="mono">${esc(nameOf(id))} guessed</div><div class="guess">${fmt(r.guesses[id])}</div></div></div>`;
+    ${face(player(id))}<div><div class="mono">${esc(nameOf(id))} gissade</div><div class="guess">${fmt(r.guesses[id])}</div></div></div>`;
   return `<div class="countup" id="countup">
     <div class="number"><span id="counted">0</span><small>${esc(r.unit || '')}</small></div>
     <div class="track"><div class="fill" id="counted-fill"></div><span class="zero mono">0</span>
@@ -392,8 +434,8 @@ function paintCountUp(){
     flag.classList.toggle('beaten', counterHasStopped && r.winner !== id && !r.guesses_were_equally_close);
   });
   const outcome = !counterHasStopped ? ''
-    : r.guesses_were_equally_close ? `Equally close, off by <b>${fmt(offBy(r, r.winner))}</b>. A tie goes to the defender: <b>${esc(nameOf(r.winner))}</b> takes round ${r.number}.`
-    : `<b>${esc(nameOf(r.winner))}</b> was closest, off by <b>${fmt(offBy(r, r.winner))}</b>, and takes round ${r.number}.`;
+    : r.guesses_were_equally_close ? `Lika nära, <b>${fmt(offBy(r, r.winner))}</b> fel. Lika går till försvararen: <b>${esc(nameOf(r.winner))}</b> tar rond ${r.number}.`
+    : `<b>${esc(nameOf(r.winner))}</b> var närmast, <b>${fmt(offBy(r, r.winner))}</b> fel, och tar rond ${r.number}.`;
   const shown = document.getElementById('counted-outcome');
   if (shown.dataset.is !== outcome) { shown.dataset.is = outcome; shown.innerHTML = outcome; }
 }
@@ -434,7 +476,7 @@ function reactTo(now, before){
   if (takeoverIsStillDue) {
     const g = giftN(s.gift);
     Challenger.play(s.animation, {
-      stealer: nameOf(s.stealer), victim: nameOf(s.owner), gift: 'Gift ' + s.gift,
+      stealer: nameOf(s.stealer), victim: nameOf(s.owner), gift: 'Paket ' + s.gift,
       stealerPhoto: photo(player(s.stealer)?.selfie), victimPhoto: photo(player(s.owner)?.selfie), giftPhoto: photo(g?.photo)
     });
   }

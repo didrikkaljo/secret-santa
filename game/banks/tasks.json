@@ -1,12 +1,19 @@
 {
   "tasks": [
-    {"id": "dance_off", "title": "Dance-off", "text": "Any dance you like."},
-    {"id": "song", "title": "Song", "text": "Sing anything you want, for as long as you want."},
-    {"id": "catwalk", "title": "Catwalk", "text": "Walk the room as a fashion model showing off the gift."},
-    {"id": "animal", "title": "Animal", "text": "Act out this animal: {animal}.", "needs_animal": true}
+    {"id": "dance_off", "title": "Dansbattle", "text": "Dansa vilken dans du vill."},
+    {"id": "song", "title": "Sång", "text": "Sjung vad du vill, så länge du vill."},
+    {"id": "catwalk", "title": "Catwalk", "text": "Gå catwalk genom rummet som en fotomodell och visa upp paketet."},
+    {"id": "animal", "title": "Djur", "text": "Spela det här djuret: {animal}.", "needs_animal": true},
+    {"id": "christmas_speech", "title": "Jultal", "text": "Håll ett högtidligt jultal till nationen på max en minut."},
+    {"id": "family_dinner", "title": "Julbordet", "text": "Härma en släkting vid julbordet – med kärlek. Vi andra gissar vem det kan vara."},
+    {"id": "hum_song", "title": "Nynna julen", "text": "Nynna en julsång utan ord. De andra ska gissa vilken det är."},
+    {"id": "tv_shop", "title": "TV-shop", "text": "Sälj paketet som en programledare i TV-shop. Ring nu!"},
+    {"id": "slow_motion", "title": "Slow motion", "text": "Spela upp en actionscen i extrem slow motion, med ljudeffekter."},
+    {"id": "toast", "title": "Skål för värden", "text": "Höj glaset och håll ett kort tal till kvällens värd."},
+    {"id": "nature_doc", "title": "Naturfilm", "text": "Berätta om någon i rummet som om det vore en naturfilm – på Attenborough-vis och snällt."}
   ],
   "animals": [
-    "penguin", "giraffe", "crab", "gorilla", "flamingo", "kangaroo", "sloth", "chicken",
-    "elephant", "snake", "seal", "peacock", "moose", "octopus", "cat in a bad mood", "reindeer"
+    "pingvin", "giraff", "krabba", "gorilla", "flamingo", "känguru", "sengångare", "höna",
+    "elefant", "orm", "säl", "påfågel", "älg", "bläckfisk", "sur katt", "ren"
   ]
 }

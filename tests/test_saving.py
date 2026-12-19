@@ -105,7 +105,7 @@ def test_after_a_restart_the_game_can_be_rewound_to_any_change_however_old(tmp_p
     after.host("undo", {"id": 1})  # all the way back to the empty game
     assert after.state["players"] == {}
     assert len(list((tmp_path / "states").iterdir())) == files_before + 2  # rewinding adds, never deletes
-    with pytest.raises(RuleError, match="No such change"):
+    with pytest.raises(RuleError, match="ändringen finns inte"):
         after.host("undo", {"id": 9999})
 
 
@@ -170,7 +170,9 @@ def test_the_host_can_make_every_move_for_a_player_without_a_phone(tmp_path):
     live.host("steal_for", {"player": grandma, "gift": 1})
     live.host("choose_category", {"to": "stage"})
     assert live.state["steal"]["stealer"] == grandma and live.state["steal"]["duel"]["kind"] == "stage"
-    with pytest.raises(RuleError, match="used your steal"):
+    with pytest.raises(RuleError, match="inga stöldförsök kvar"):
         live.host("cancel_duel", {}) or live.host("take_away_steal_attempt", {"player": grandma}) or live.host(
+            "take_away_steal_attempt", {"player": grandma}
+        ) or live.host(
             "steal_for", {"player": grandma, "gift": 2}
         )

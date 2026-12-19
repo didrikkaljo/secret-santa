@@ -20,6 +20,7 @@ from game import (
     duel,
     host_actions,
     identity,
+    phone_duel,
     public_view,
     rounds,
     rules,
@@ -68,7 +69,7 @@ HOST_MOVES: dict[str, Callable[["LiveGame", dict[str, Any]], dict[str, Any]]] = 
     "start_duel": lambda live, a: live.duel_started_with_its_first_question(),
     "award_round": lambda live, a: rounds.award_round(live.state, a.get("player")),
     "award_closest_guess": lambda live, a: rounds.award_closest_guess(live.state, a.get("guesses"), live.clock()),
-    "next_round": lambda live, a: rounds.open_round(live.state, live.banks, live.rng),
+    "next_round": lambda live, a: rounds.open_round(live.state, live.banks, live.rng, live.clock()),
     "reroll_task": lambda live, a: duel.reroll_task(live.state, live.banks, live.rng),
     # For a player without a phone, the host makes their moves. The same rules apply as for a phone.
     "unwrap_for": lambda live, a: rules.unwrap_gift(
@@ -119,7 +120,7 @@ class LiveGame:
 
     def join(self, name: str, selfie_data_url: object) -> str:
         with self.lock:
-            require(bool(selfie_data_url), "Take a selfie to join.")
+            require(bool(selfie_data_url), "Ta en selfie för att vara med.")
             rules.join(self.state, name, "checked-before-saving")  # refuse before a photo is stored
             selfie = store.save_photo(self.photos_folder, selfie_data_url)
             new, player_id = rules.join(self.state, name, selfie)
@@ -150,12 +151,44 @@ class LiveGame:
             owner = self._name(new["steal"]["owner"])
             self._commit(new, f"{self._name(player_id)} started a steal of gift {gift_number} from {owner}")
 
+    def start(self, player_id: str) -> None:
+        """Any player can start the game: there is no host to wait for."""
+        with self.lock:
+            rules.player_in(self.state, player_id)
+            self._commit(rules.start(self.state, self.rng), f"{self._name(player_id)} started the game")
+
+    def stop_stealing(self, player_id: str) -> None:
+        with self.lock:
+            self._commit(rules.stop_stealing(self.state, player_id), f"{self._name(player_id)} is done stealing")
+
+    def pick_duel(self, player_id: str, category: str) -> None:
+        with self.lock:
+            new = phone_duel.pick_duel(self.state, player_id, category, self.banks, self.rng, self.clock())
+            self._commit(new, f"{self._name(player_id)} picked {category}")
+
+    def answer(self, player_id: str, value: Any) -> None:
+        with self.lock:
+            self._commit(phone_duel.answer(self.state, player_id, value, self.clock()), f"{self._name(player_id)} answered")
+
+    def vote(self, player_id: str, chosen_id: str) -> None:
+        with self.lock:
+            self._commit(phone_duel.vote(self.state, player_id, chosen_id), f"{self._name(player_id)} voted")
+
+    def count_votes(self, player_id: str) -> None:
+        with self.lock:
+            self._commit(phone_duel.count_votes(self.state, player_id), f"{self._name(player_id)} counted the votes")
+
+    def next_round(self, player_id: str) -> None:
+        with self.lock:
+            new = phone_duel.next_round(self.state, player_id, self.banks, self.rng, self.clock())
+            self._commit(new, f"{self._name(player_id)} opened the next round")
+
     # --- host ---------------------------------------------------------------
 
     def duel_started_with_its_first_question(self) -> dict[str, Any]:
         started = duel.begin_duel(self.state, self.banks, self.clock())
         is_played_in_rounds = started["steal"]["duel"]["kind"] in duel.ROUND_KINDS
-        return rounds.open_round(started, self.banks, self.rng) if is_played_in_rounds else started
+        return rounds.open_round(started, self.banks, self.rng, self.clock()) if is_played_in_rounds else started
 
     def host(self, action: str, args: dict[str, Any]) -> dict[str, Any]:
         with self.lock:
@@ -181,7 +214,7 @@ class LiveGame:
                 self._commit(new, f"host removed {removed_name}")
                 self._tell_gone(args["player"])
                 return {}
-            require(action in HOST_MOVES, "Unknown host action.")
+            require(action in HOST_MOVES, "Okänd värdåtgärd.")
             self._commit(HOST_MOVES[action](self, args), f"host: {action.replace('_', ' ')}")
             return {}
 
@@ -191,9 +224,9 @@ class LiveGame:
         The rewind is itself recorded as a new change, so nothing is lost and it can be rewound too.
         """
         matching = [change for change in self.history if change["id"] == change_id]
-        require(bool(matching), "No such change was recorded.")
+        require(bool(matching), "Den ändringen finns inte sparad.")
         state_then = self._recorded_state(change_id)
-        require(state_then is not None, "The file for that change is missing.")
+        require(state_then is not None, "Filen för den ändringen saknas.")
         self._first_seen.clear()
         self._commit(copy.deepcopy(state_then), f"rolled back to: {matching[0]['label']}")
 

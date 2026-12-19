@@ -34,7 +34,7 @@ def test_two_rounds_win_the_duel_and_no_third_question_is_asked():
     state, (_, bo, _, _) = asked()
     state = rounds.award_round(next_question(rounds.award_round(state, bo)), bo)
     assert state["steal"]["duel"]["winner"] == bo and duel.duel_is_finished(state["steal"])
-    with pytest.raises(RuleError, match="not running"):
+    with pytest.raises(RuleError, match="pågår inte"):
         next_question(state)
 
 
@@ -50,12 +50,12 @@ def test_one_round_each_goes_to_a_third_and_a_round_nobody_took_counts_as_played
 
 def test_only_the_host_s_call_closes_a_round_and_only_for_a_duelist():
     state, (_, bo, cy, _) = asked()
-    with pytest.raises(RuleError, match="who took this round"):
+    with pytest.raises(RuleError, match="inte slut än"):
         next_question(state)
-    with pytest.raises(RuleError, match="duelists"):
+    with pytest.raises(RuleError, match="duellanter"):
         rounds.award_round(state, cy)
     state = rounds.award_round(state, bo)
-    with pytest.raises(RuleError, match="No round is open"):
+    with pytest.raises(RuleError, match="Ingen rond är öppen"):
         rounds.award_round(state, bo)
 
 
@@ -70,7 +70,7 @@ def test_earlier_rounds_are_kept_with_their_answers():
 def test_a_stage_duel_has_no_rounds():
     state, ids = all_unwrapped(4)
     running = begin(start_steal(state, ids[1], 1, kind=duel.STAGE))
-    with pytest.raises(RuleError, match="not played in rounds"):
+    with pytest.raises(RuleError, match="spelas inte i ronder"):
         next_question(running)
 
 
@@ -123,13 +123,13 @@ def test_the_count_up_runs_from_the_host_s_submit_and_holds_the_result_back():
 def test_guesses_are_two_numbers_for_the_two_duelists_in_a_guesstimate_round_only():
     state, (ada, bo, cy, _) = asked(duel.GUESSTIMATE)
     for bad in ({bo: 1}, {bo: 1, cy: 2}, {bo: 1, ada: 2, cy: 3}, None):
-        with pytest.raises(RuleError, match="one guess for each"):
+        with pytest.raises(RuleError, match="en gissning för var"):
             rounds.award_closest_guess(state, bad, 100.0)
     for not_a_guess in ("12", None, True, -1, float("nan")):
-        with pytest.raises(RuleError, match="A guess is a number"):
+        with pytest.raises(RuleError, match="En gissning är ett tal"):
             guessed(state, not_a_guess, 5)
-    with pytest.raises(RuleError, match="No round is open"):
+    with pytest.raises(RuleError, match="Ingen rond är öppen"):
         guessed(guessed(state, 1, 2), 1, 2)
     trivia, _ = asked(duel.TRIVIA)
-    with pytest.raises(RuleError, match="Only a guesstimate"):
+    with pytest.raises(RuleError, match="Bara en gissa siffran"):
         guessed(trivia, 1, 2)

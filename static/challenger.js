@@ -156,10 +156,10 @@ const chip = (url, extra='') => url ? `<img class="chip ${extra}" src="${esc(url
 const nameHeight = d => d.stealerPhoto ? 20 : 30;
 function subline(d){
   const v = d.victim && `${chip(d.victimPhoto)}<b>${esc(d.victim)}</b>`, g = d.gift && `${chip(d.giftPhoto,'gift')}<b>${esc(d.gift)}</b>`;
-  if(v && g) return `is coming for ${v}'s ${g}`;
-  if(v) return `is coming for ${v}'s gift`;
-  if(g) return `wants the ${g}`;
-  return 'wants YOUR gift';
+  if(v && g) return `vill ta ${g} från ${v}`;
+  if(v) return `vill ta ${v}s paket`;
+  if(g) return `vill ha ${g}`;
+  return 'vill ha DITT paket';
 }
 function confetti(parent, n=70){
   const colors = ['#ffd23f','#ff2d55','#fff','#2fd27a','#2f7bff','#ff7a18'];
@@ -227,7 +227,7 @@ const ANIMS = {
       });
     });
     const c = el('div','center',w,
-      `<div class="kicker">A challenger approaches</div>
+      `<div class="kicker">En utmanare närmar sig</div>
        ${portrait(d.stealerPhoto)}
        <div class="name hot" style="font-size:${size(d.stealer,16,120,nameHeight(d))}">${esc(d.stealer)}</div>
        <div class="sub">${subline(d)}</div>`);
@@ -246,13 +246,13 @@ const ANIMS = {
   versus(d, at){
     const w = el('div','world');
     el('div','vs-side vs-l',w,
-      `<div class="vs-inner"><div class="vs-role">CHALLENGER</div>${portrait(d.stealerPhoto,'big')}<div class="name" style="font-size:${size(d.stealer,11,70,d.stealerPhoto?18:26)}">${esc(d.stealer)}</div></div>`);
+      `<div class="vs-inner"><div class="vs-role">UTMANARE</div>${portrait(d.stealerPhoto,'big')}<div class="name" style="font-size:${size(d.stealer,11,70,d.stealerPhoto?18:26)}">${esc(d.stealer)}</div></div>`);
     const v = d.victim || '???';
     el('div','vs-side vs-r',w,
-      `<div class="vs-inner"><div class="vs-role">DEFENDER</div>${portrait(d.victimPhoto,'big')}<div class="name" style="font-size:${size(v,11,70,d.victimPhoto?18:26)}">${esc(v)}</div></div>`);
+      `<div class="vs-inner"><div class="vs-role">FÖRSVARARE</div>${portrait(d.victimPhoto,'big')}<div class="name" style="font-size:${size(v,11,70,d.victimPhoto?18:26)}">${esc(v)}</div></div>`);
     const seam = el('div','vs-seam',w);
     const vs = el('div','vs-mark',w,'VS');
-    const banner = el('div','vs-banner',w, d.gift ? `On the line: ${chip(d.giftPhoto,'gift')}<b>${esc(d.gift)}</b>` : 'A gift is on the line');
+    const banner = el('div','vs-banner',w, d.gift ? `Det gäller: ${chip(d.giftPhoto,'gift')}<b>${esc(d.gift)}</b>` : 'Ett paket står på spel');
     A.whoosh(0,.4); A.whoosh(.18,.4);
     at(650, () => { seam.animate([{opacity:1},{opacity:0}], {duration:600, fill:'forwards'}); });
     at(720, () => { go(vs,'vsSlam .45s cubic-bezier(.2,.8,.2,1) forwards'); flash(w); shake(w); A.impact(0,1.2); A.sting(0,98); });
@@ -266,13 +266,13 @@ const ANIMS = {
     const w = el('div','world al');
     el('div','al-beacon',w); el('div','al-vig',w);
     const rep = (t) => Array(14).fill(t).join(' &nbsp;•&nbsp; ');
-    el('div','tape t1',w,`<div class="tape-track">${rep('STEAL ALERT')}</div>`);
-    el('div','tape t2',w,`<div class="tape-track">${rep('GIFT IN DANGER')}</div>`);
+    el('div','tape t1',w,`<div class="tape-track">${rep('STÖLDLARM')}</div>`);
+    el('div','tape t2',w,`<div class="tape-track">${rep('PAKET I FARA')}</div>`);
     /* the stealer's face takes the place of the warning triangle when there is one */
     const warning = `<svg class="al-icon" viewBox="0 0 100 90"><path d="M50 4 L96 86 H4 Z" fill="#ffd400" stroke="#111" stroke-width="5" stroke-linejoin="round"/><rect x="45" y="30" width="10" height="32" rx="3" fill="#111"/><circle cx="50" cy="73" r="6" fill="#111"/></svg>`;
     const c = el('div','center',w,
       `${d.stealerPhoto ? portrait(d.stealerPhoto) : warning}
-       <div class="al-title">Steal in progress</div>
+       <div class="al-title">Stöld pågår</div>
        <div class="name" style="font-size:${size(d.stealer,14,110,d.stealerPhoto?18:26)}">${esc(d.stealer)}</div>
        <div class="sub">${subline(d)}</div>`);
     const icon = c.querySelector('.portrait, .al-icon'), title = c.querySelector('.al-title'), n = c.querySelector('.name'), sub = c.querySelector('.sub');
@@ -297,7 +297,7 @@ const ANIMS = {
        <div class="name" style="font-size:${size(d.stealer,15,110,d.stealerPhoto?18:26)}">${esc(d.stealer)}</div>
        <div class="sub">${subline(d)}</div>`);
     const dark = el('div','sp-dark',w);
-    const top = el('div','sp-top',w,'<div class="kicker">Who dares…?</div>');
+    const top = el('div','sp-top',w,'<div class="kicker">Vem vågar…?</div>');
     const pts = [[18,28],[80,30],[26,72],[76,68],[38,40],[50,50]];
     const start = performance.now(), WANDER = 2300;
     const ease = u => u*u*(3-2*u);
@@ -318,7 +318,7 @@ const ANIMS = {
     A.roll(0,2.3);
     at(WANDER, () => {
       const k = top.firstElementChild;
-      k.textContent = 'A challenger approaches';
+      k.textContent = 'En utmanare närmar sig';
       k.classList.add('hot');
       go(k,'slam .45s cubic-bezier(.2,.8,.2,1) forwards');
       shake(w); A.impact(0,1.2); A.sting(0,104);
@@ -332,7 +332,7 @@ const ANIMS = {
     const cv = el('canvas','gl-static',w); cv.width = 192; cv.height = 108;
     const cx = cv.getContext('2d'), img = cx.createImageData(192,108);
     const bars = el('div','gl-bars',w);
-    const nosig = el('div','gl-nosig',w,'NO SIGNAL');
+    const nosig = el('div','gl-nosig',w,'INGEN SIGNAL');
     el('div','gl-roll',w); el('div','gl-scan',w);
     const start = performance.now();
     (function f(now){
@@ -363,7 +363,7 @@ const ANIMS = {
         w.style.transform = i%2 ? `translateX(${(Math.random()*6-3).toFixed(1)}vw) skewX(${(Math.random()*10-5).toFixed(1)}deg)` : '';
       }, 60);
     });
-    const msg = 'A CHALLENGER APPROACHES';
+    const msg = 'EN UTMANARE NÄRMAR SIG';
     at(1800, () => {
       m2.style.opacity = 1; let i = 0;
       const typer = setInterval(() => {
@@ -404,7 +404,7 @@ const ANIMS = {
     })(start);
     const ring = el('div','ring',w), ring2 = el('div','ring',w);
     const c = el('div','center',w,
-      `<div class="kicker">A challenger approaches</div>
+      `<div class="kicker">En utmanare närmar sig</div>
        ${portrait(d.stealerPhoto)}
        <div class="name hot" style="font-size:${size(d.stealer,16,120,nameHeight(d))}">${esc(d.stealer)}</div>
        <div class="sub">${subline(d)}</div>`);
@@ -436,7 +436,7 @@ function play(name='random', data={}){
   stop(); A.init();
   if(!ANIMS[name]) name = LIST[Math.random()*LIST.length|0];
   const d = {
-    stealer: (data.stealer || '').trim() || 'Player ?',
+    stealer: (data.stealer || '').trim() || 'Spelare ?',
     victim:  (data.victim  || '').trim(),
     gift:    (data.gift    || '').trim(),
     stealerPhoto: data.stealerPhoto || '',

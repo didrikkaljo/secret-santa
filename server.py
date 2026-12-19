@@ -135,8 +135,22 @@ class Handler(BaseHTTPRequestHandler):
             self.live.unwrap(player_id, body.get("photo"))
         elif path == "/api/steal":
             self.live.steal(player_id, int(body["gift"]))
+        elif path == "/api/start":
+            self.live.start(player_id)
+        elif path == "/api/done_stealing":
+            self.live.stop_stealing(player_id)
+        elif path == "/api/pick_duel":
+            self.live.pick_duel(player_id, str(body["category"]))
+        elif path == "/api/answer":
+            self.live.answer(player_id, body.get("value"))
+        elif path == "/api/vote":
+            self.live.vote(player_id, str(body["for"]))
+        elif path == "/api/count_votes":
+            self.live.count_votes(player_id)
+        elif path == "/api/next_round":
+            self.live.next_round(player_id)
         else:
-            raise RuleError("Unknown move.")
+            raise RuleError("Okänt drag.")
         return {}
 
     # --- who is asking ------------------------------------------------------

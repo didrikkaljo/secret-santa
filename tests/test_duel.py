@@ -16,13 +16,13 @@ def test_a_duel_does_not_start_before_the_category_is_entered():
     state, (_, bo, _, _) = all_unwrapped(4)
     state = rules.start_steal(state, bo, 1, random.Random(1), 0.0)
     assert not duel.category_is_chosen(state["steal"])
-    with pytest.raises(RuleError, match="category"):
+    with pytest.raises(RuleError, match="duell försvararen"):
         duel.begin_duel(state, BANKS, now=state["steal"]["takeover_ends_at"])
 
 
 def test_a_duel_does_not_start_while_the_takeover_plays():
     state, _ = waiting_duel()
-    with pytest.raises(RuleError, match="takeover"):
+    with pytest.raises(RuleError, match="[Aa]nimationen"):
         duel.begin_duel(state, BANKS, now=state["steal"]["takeover_ends_at"] - 0.1)
     assert duel.duel_is_running(begin(state)["steal"])
 
@@ -33,16 +33,16 @@ def test_the_category_is_one_of_the_five_and_can_be_changed_until_the_duel_start
         state = duel.choose_category(state, category, BANKS, random.Random(3))
         assert duel.category_of(state["steal"]["duel"]) == category
         assert duel.duel_is_waiting_to_start(state["steal"])
-    with pytest.raises(RuleError, match="maths, trivia, stage, 50/50 or guesstimate"):
+    with pytest.raises(RuleError, match="Välj en av duellerna"):
         duel.choose_category(state, "karaoke", BANKS, random.Random(1))
 
 
 def test_nothing_can_be_re_rolled_once_the_duel_has_started():
     state, _ = waiting_duel(duel.STAGE)
     state = begin(state)
-    with pytest.raises(RuleError, match="already started"):
+    with pytest.raises(RuleError, match="redan börjat"):
         duel.choose_category(state, duel.MATHS, BANKS, random.Random(3))
-    with pytest.raises(RuleError, match="already started"):
+    with pytest.raises(RuleError, match="redan börjat"):
         duel.reroll_task(state, BANKS, random.Random(3))
 
 

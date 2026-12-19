@@ -9,7 +9,8 @@ A phone-and-big-screen party game. `README.md` has the game rules as players and
 | `server.py` | HTTP server (standard library `ThreadingHTTPServer`): pages, photos, the event stream, the moves |
 | `game/rules.py` | The core rules: join, start, unwrap, start a steal, resolve it, last call, end |
 | `game/duel.py` | What every duel shares: the category, the start, the winner on a draw |
-| `game/rounds.py` | The best-of-three duels, including the guesstimate count-up |
+| `game/rounds.py` | The best-of-three duels: answers from the phones, votes from the room, the guesstimate count-up |
+| `game/phone_duel.py` | The duel moves a phone may make: the defender's pick, answers, votes, next round |
 | `game/questions.py` | Draws a question from a bank, without repeats until the bank is used up |
 | `game/tasks.py` | Loads the banks and draws stage tasks |
 | `game/host_actions.py` | The host's fixes: rename, move a gift, give back a steal, declare a winner |
@@ -32,13 +33,19 @@ A phone-and-big-screen party game. `README.md` has the game rules as players and
 - **Server-sent events.** `/events` sends the full view on every change and a ping every 5 seconds with the version
   number. Pages reconnect after 12 seconds of silence and fetch again when they are behind. A page never needs
   history: the latest view is everything.
-- **Phones decide nothing.** A phone can only join, unwrap and start a steal. Duels are run and judged by the host.
-  Keep it that way: lag, a reload or a locked phone must never decide a duel.
-- **Secrecy.** The banks never leave the server except to the host. A duel's category and task stay hidden until
-  the host starts it. A round's answer stays hidden until the host has judged it. Any new field that reaches
-  players goes through `game/public_view.py`.
+- **The phones run the game.** There is no host at the party: any player starts the game, the defender picks the
+  duel, the duelists answer on their phones and the others vote. The rules judge every answer on the server, so a
+  phone sends what was answered, never who won. Lag must not decide a round: quiz answers are ordered by when the
+  server received them, and the reaction test is timed on the phone itself. Anyone can move a duel on or count the
+  votes so far, so a locked phone cannot hold up the game. The host page stays as the way to fix a stuck game.
+- **Secrecy.** The banks never leave the server except to the host. A round's answer, what each duelist answered,
+  and who voted for whom stay hidden until the round is closed. Any new field that reaches players goes through
+  `game/public_view.py`.
 - **The clock.** The only thing that moves on its own is resolving a finished steal, after its result has been on
-  the screens for a few seconds (and after a guesstimate count-up has finished).
+  the screens for a few seconds (and after a guesstimate count-up has finished). Last call and the end follow from
+  moves: the last unwrap opens last call, and the game ends when nobody has a steal attempt left.
+- **Language.** Everything people read is in Swedish: the pages, the banks and the rule messages. The code and its
+  comments stay in English.
 
 ## Commands
 
@@ -60,7 +67,7 @@ To try a change without touching a running game, start a second server with its 
   as the rule: `takeover_has_ended(steal, now)`, `stealer_is_strictly_closer`, `isAPlainNumber`.
 - A public function tells the story in named steps; intermediate values get names that say what they are.
 - Few comments. A comment says why, or flags a trap; never what the next line does.
-- Messages to people are plain sentences: "Another steal is running. One at a time."
+- Messages to people are plain Swedish sentences: "En annan stöld pågår. En i taget."
 - Tests are named as rules (`test_equally_close_guesses_give_the_round_to_the_defender`) and test behaviour
   through the public moves. `tests/test_server.py` plays whole games over real HTTP with a clock the test controls.
 - Never commit `data/` or `backup-*-data/`: they hold the players' selfies and gift photos.

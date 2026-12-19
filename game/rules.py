@@ -26,6 +26,8 @@ LOBBY, PICKING, LAST_CALL, ENDED = "lobby", "picking", "last_call", "ended"
 
 MAX_NAME_LENGTH = 24
 MIN_PLAYERS_TO_START = 2
+STEAL_ATTEMPTS_PER_PLAYER = 2  # few players means few steals, so everyone gets two
+STEALS_BEFORE_A_GIFT_LOCKS = 2
 
 # Length of each takeover in static/challenger.js, which fades out afterwards.
 TAKEOVER_SECONDS = {
@@ -64,7 +66,15 @@ def holds_a_gift(player: Player) -> bool:
 
 
 def has_steal_attempt_left(player: Player) -> bool:
-    return player["steal_attempt_left"]
+    return player["steal_attempts_left"] > 0
+
+
+def gift_is_locked(gift: dict[str, Any]) -> bool:
+    return gift.get("times_stolen", 0) >= STEALS_BEFORE_A_GIFT_LOCKS
+
+
+def nobody_can_steal_any_more(state: State) -> bool:
+    return not any(has_steal_attempt_left(player) for player in state["players"].values())
 
 
 def a_steal_is_running(state: State) -> bool:
@@ -100,12 +110,12 @@ def name_is_taken(state: State, name: str, *, by_other_than: str | None = None) 
 
 
 def player_in(state: State, player_id: str) -> Player:
-    require(player_id in state["players"], "That player is not in the game.")
+    require(player_id in state["players"], "Den spelaren är inte med i spelet.")
     return state["players"][player_id]
 
 
 def gift_in(state: State, gift_number: int) -> dict[str, Any]:
-    require(str(gift_number) in state["gifts"], "That gift is not on the table yet.")
+    require(str(gift_number) in state["gifts"], "Det paketet ligger inte på bordet än.")
     return state["gifts"][str(gift_number)]
 
 
@@ -118,8 +128,8 @@ def next_free_gift_number(state: State) -> int:
 
 def clean_name(name: str) -> str:
     cleaned = " ".join(str(name).split())
-    require(bool(cleaned), "Enter a name.")
-    require(len(cleaned) <= MAX_NAME_LENGTH, f"Names can be at most {MAX_NAME_LENGTH} characters.")
+    require(bool(cleaned), "Skriv ett namn.")
+    require(len(cleaned) <= MAX_NAME_LENGTH, f"Namnet får vara högst {MAX_NAME_LENGTH} tecken.")
     return cleaned
 
 
@@ -151,10 +161,10 @@ def hand_gift_over(state: State, gift_number: int, taker_id: str) -> None:
 
 def add_player(state: State, name: str, selfie: str | None) -> tuple[State, str]:
     name = clean_name(name)
-    require(state["phase"] != ENDED, "The game has ended.")
+    require(state["phase"] != ENDED, "Spelet är slut.")
     require(
         not name_is_taken(state, name),
-        "That name is in the game: ask the host for your rejoin code.",
+        "Det namnet är redan med i spelet. Be värden om en kod för att komma in igen.",
     )
     new = copy.deepcopy(state)
     player_id = f"p{new['next_player_seq']}"
@@ -165,7 +175,7 @@ def add_player(state: State, name: str, selfie: str | None) -> tuple[State, str]
         "selfie": selfie,
         "number": new["next_number"],
         "gift": None,
-        "steal_attempt_left": True,
+        "steal_attempts_left": STEAL_ATTEMPTS_PER_PLAYER,
     }
     new["next_number"] += 1
     joined_after_the_start = game_is_in_play(new)
@@ -176,16 +186,16 @@ def add_player(state: State, name: str, selfie: str | None) -> tuple[State, str]
 
 def join(state: State, name: str, selfie: str | None) -> tuple[State, str]:
     """Rule 1. Joining after the start puts the player last in line."""
-    require(bool(selfie), "Take a selfie to join.")
+    require(bool(selfie), "Ta en selfie för att vara med.")
     return add_player(state, name, selfie)
 
 
 def start(state: State, rng: random.Random) -> State:
     """The numbers follow arrival. The turn order does not: it is shuffled here."""
-    require(state["phase"] == LOBBY, "The game has already started.")
+    require(state["phase"] == LOBBY, "Spelet har redan börjat.")
     require(
         len(state["players"]) >= MIN_PLAYERS_TO_START,
-        f"At least {MIN_PLAYERS_TO_START} players are needed to start.",
+        f"Det behövs minst {MIN_PLAYERS_TO_START} spelare för att starta.",
     )
     new = copy.deepcopy(state)
     in_arrival_order = sorted(new["players"].values(), key=lambda p: p["number"])
@@ -201,15 +211,16 @@ def start(state: State, rng: random.Random) -> State:
 def unwrap_gift(state: State, player_id: str, photo: str) -> State:
     """Rule 2. The gift exists from the moment its photo is uploaded."""
     player_in(state, player_id)
-    require(game_is_in_play(state), "The game is not running.")
-    require(not a_steal_is_running(state), "Turns are paused while a steal runs.")
-    require(is_players_turn(state, player_id), "It is not your turn.")
-    require(bool(photo), "Take a photo of the gift.")
+    require(game_is_in_play(state), "Spelet är inte igång.")
+    require(not a_steal_is_running(state), "Turerna pausas medan en stöld pågår.")
+    require(is_players_turn(state, player_id), "Det är inte din tur.")
+    require(bool(photo), "Ta ett foto av paketet.")
     new = copy.deepcopy(state)
     number = next_free_gift_number(new)
-    new["gifts"][str(number)] = {"number": number, "photo": photo, "holder": player_id}
+    new["gifts"][str(number)] = {"number": number, "photo": photo, "holder": player_id, "times_stolen": 0}
     new["players"][player_id]["gift"] = number
     new["line"].remove(player_id)
+    _call_last_call_when_every_gift_is_out(new)
     return new
 
 
@@ -222,14 +233,15 @@ def start_steal(
 ) -> State:
     """Rule 3. The attempt is spent here, whatever the duel brings. The defender picks the duel next."""
     stealer = player_in(state, stealer_id)
-    require(game_is_in_play(state), "Steals are not open right now.")
-    require(not a_steal_is_running(state), "Another steal is running. One at a time.")
-    require(has_steal_attempt_left(stealer), "You have used your steal attempt.")
+    require(game_is_in_play(state), "Det går inte att stjäla just nu.")
+    require(not a_steal_is_running(state), "En annan stöld pågår. En i taget.")
+    require(has_steal_attempt_left(stealer), "Du har inga stöldförsök kvar.")
     gift = gift_in(state, gift_number)
-    require(gift["holder"] != stealer_id, "You already hold that gift.")
+    require(gift["holder"] != stealer_id, "Du har redan det paketet.")
+    require(not gift_is_locked(gift), f"Det paketet har stulits {STEALS_BEFORE_A_GIFT_LOCKS} gånger och är låst.")
 
     new = copy.deepcopy(state)
-    new["players"][stealer_id]["steal_attempt_left"] = False
+    new["players"][stealer_id]["steal_attempts_left"] -= 1
     animation = rng.choice(sorted(TAKEOVER_SECONDS))
     new["steal"] = {
         "id": new["next_steal_id"],
@@ -246,13 +258,15 @@ def start_steal(
 
 def resolve_steal(state: State) -> State:
     """Rules 5 and 6. Applies the finished duel and lets the turns run again."""
-    require(a_steal_is_running(state), "No steal is running.")
-    require(duel.duel_is_finished(state["steal"]), "The duel is not over yet.")
+    require(a_steal_is_running(state), "Ingen stöld pågår.")
+    require(duel.duel_is_finished(state["steal"]), "Duellen är inte slut än.")
     new = copy.deepcopy(state)
     steal = new["steal"]
     stealer_won = steal["duel"]["winner"] == steal["stealer"]
     if stealer_won:
         hand_gift_over(new, steal["gift"], steal["stealer"])
+        stolen_gift = new["gifts"][str(steal["gift"])]
+        stolen_gift["times_stolen"] = stolen_gift.get("times_stolen", 0) + 1
     new["last_steal"] = {
         "id": steal["id"],
         "stealer": steal["stealer"],
@@ -261,21 +275,51 @@ def resolve_steal(state: State) -> State:
         "stealer_won": stealer_won,
     }
     new["steal"] = None
+    _end_when_nobody_can_steal(new)
     return new
 
 
+def stop_stealing(state: State, player_id: str) -> State:
+    """During last call a player says they are done. The game ends once everyone is."""
+    player = player_in(state, player_id)
+    require(state["phase"] == LAST_CALL, "Du kan säga att du är klar när alla paket är öppnade.")
+    stealing_now = a_steal_is_running(state) and state["steal"]["stealer"] == player_id
+    require(not stealing_now, "Gör klart din stöld först.")
+    require(has_steal_attempt_left(player), "Du är redan klar.")
+    new = copy.deepcopy(state)
+    new["players"][player_id]["steal_attempts_left"] = 0
+    _end_when_nobody_can_steal(new)
+    return new
+
+
+def _call_last_call_when_every_gift_is_out(state: State) -> None:
+    """Changes the state in place. With no host, last call comes by itself."""
+    last_gift_was_unwrapped = state["phase"] == PICKING and every_gift_is_unwrapped(state)
+    if last_gift_was_unwrapped:
+        state["phase"] = LAST_CALL
+        _end_when_nobody_can_steal(state)
+
+
+def _end_when_nobody_can_steal(state: State) -> None:
+    game_is_over = (
+        state["phase"] == LAST_CALL and not a_steal_is_running(state) and nobody_can_steal_any_more(state)
+    )
+    if game_is_over:
+        state["phase"] = ENDED
+
+
 def last_call(state: State) -> State:
-    require(state["phase"] == PICKING, "Last call comes after the picking.")
-    require(every_gift_is_unwrapped(state), "Someone still has a gift to unwrap.")
-    require(not a_steal_is_running(state), "A steal is running.")
+    require(state["phase"] == PICKING, "Sista chansen kommer efter att alla har öppnat sina paket.")
+    require(every_gift_is_unwrapped(state), "Någon har fortfarande ett paket att öppna.")
+    require(not a_steal_is_running(state), "En stöld pågår.")
     new = copy.deepcopy(state)
     new["phase"] = LAST_CALL
     return new
 
 
 def end(state: State) -> State:
-    require(state["phase"] == LAST_CALL, "Give a last call for steals first.")
-    require(not a_steal_is_running(state), "A steal is running.")
+    require(state["phase"] == LAST_CALL, "Ge en sista chans att stjäla först.")
+    require(not a_steal_is_running(state), "En stöld pågår.")
     new = copy.deepcopy(state)
     new["phase"] = ENDED
     return new
