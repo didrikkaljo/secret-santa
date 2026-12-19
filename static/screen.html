@@ -711,12 +711,15 @@ function factsFor(p, stealId){
   const key = `${stealId}-${p.id}`;
   if (factsOnScreen[key]) return factsOnScreen[key];
   const persona = p.persona;
-  const own = persona.facts || [];
+  /* a line written to be said, when the persona has any: one fills a speech bubble. Else two facts about them */
+  const theyHaveLinesToSay = (persona.lines || []).length > 0;
+  const howMany = theyHaveLinesToSay ? 1 : FACTS_SHOWN;
+  const own = theyHaveLinesToSay ? persona.lines : persona.facts || [];
   const standIns = [...(persona.good_at || []).map(x => `Grym på ${lowerFirst(x)}`), ...(persona.bad_at || []).map(x => `Sämst på ${lowerFirst(x)}`)];
-  const pool = own.length >= FACTS_SHOWN ? own : [...own, ...standIns];
+  const pool = own.length >= howMany ? own : [...own, ...standIns];
   const notShownLastTime = pool.filter(fact => !(factsLastShown[p.id] || []).includes(fact));
-  const drawFrom = notShownLastTime.length >= FACTS_SHOWN ? notShownLastTime : pool;
-  const drawn = shuffled(drawFrom).slice(0, FACTS_SHOWN);
+  const drawFrom = notShownLastTime.length >= howMany ? notShownLastTime : pool;
+  const drawn = shuffled(drawFrom).slice(0, howMany);
   factsOnScreen[key] = drawn;
   factsLastShown[p.id] = drawn;
   return drawn;

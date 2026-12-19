@@ -40,7 +40,7 @@ input[type=file]{display:none}
 .fold>*{flex:none}
 .fold>p:last-child{padding-bottom:1.6rem}
 .below{border-top:var(--stroke) solid var(--print);padding-bottom:2.4rem}
-.below>.label{display:block;padding:1.6rem 2.2rem 0}
+.below>.label,.fold>.label:first-child{display:block;padding:1.6rem 2.2rem 0}
 .below>.label+.label{padding-top:2.4rem}
 .error{flex:none;order:1;background:var(--spot-red);color:var(--light);border-top:var(--stroke) solid var(--print);
   padding:.9rem 2.2rem .8rem;font-weight:600;font-size:1.8rem;line-height:1.2}
@@ -235,7 +235,7 @@ let joinOptions = [];     // the personas set up before the evening; none means 
 let joinPersona = null;   // the persona this phone is joining as
 let armedPower = null;    // a superpower target waiting for the second, confirming tap
 let swapPicks = [];       // the two players picked for Byteshandel
-let opened = null;        // 'power' or 'gift' while the panel behind that field is open
+let opened = null;        // 'power', 'gift' or 'steal' while the panel behind that field is open
 let openedDuring = null;  // what was going on when it was opened
 let typed = {key: null, text: ''};   // what is typed in a maths or guesstimate round, kept across redraws
 const myPicks = {};       // round key -> what this phone answered, to show it until the round closes
@@ -460,7 +460,7 @@ function renderJoin(){
   app.innerHTML = top + screenOf(`
       ${headline(chosen ? `Hej ${esc(chosen.name)}!` : 'Gå med i spelet')}
       ${chosen ? `<p>Fel person? <a href="#" data-do="persona" data-persona="">Byt</a></p>` : ''}
-      <input class="sheet" id="name" type="text" maxlength="24" placeholder="${chosen ? 'Ditt smeknamn i kväll' : 'Ditt namn'}" autocomplete="off" value="${esc(typedName)}">
+      ${chosen ? '' : `<input class="sheet" id="name" type="text" maxlength="24" placeholder="Ditt namn" autocomplete="off" value="${esc(typedName)}">`}
       <span class="label kind">Välj din julfigur</span>
       <div class="figures">${Object.entries(FIGURES).map(([key, label]) => `<button class="figure iris ${joinFigure === key && !joinSelfie ? 'picked' : ''}"
         data-do="figure" data-figure="${key}" aria-label="${label}"><img src="/static/figures/${key}.svg" alt=""></button>`).join('')}</div>
@@ -508,6 +508,7 @@ const duelistPanel = (s, id, attrs, {mine = false, other = false, note = ''} = {
 function stateNow(me){
   if (opened === 'power') return 'Superkraft';
   if (opened === 'gift') return 'Ditt paket';
+  if (opened === 'steal') return 'Stjäl ett paket';
   if (view.phase === 'lobby') return 'Väntar på start';
   if (view.phase === 'ended') return 'Spelet är slut';
   const s = view.steal, d = s && s.duel;
@@ -551,7 +552,8 @@ function powerField(me){
 function fields(me){
   const s = view.steal, d = s && s.duel, r = d && d.round;
   const left = stealsLeft(me);
-  const steals = field(left, left === 1 ? 'stöld kvar' : 'stölder kvar');
+  const whatLeft = left === 1 ? 'stöld kvar' : 'stölder kvar';
+  const steals = theStealListIsBehindItsField(me) ? field(left, whatLeft, 'data-do="open" data-what="steal"', opened === 'steal' ? 'opened' : '') : field(left, whatLeft);
   const myGift = me.gift === null ? field('–', 'ditt paket') : field(`Nr ${me.gift}`, 'ditt paket', 'data-do="open" data-what="gift"', opened === 'gift' ? 'opened' : '');
   const iAmInARunningDuel = Boolean(d) && d.status === 'running' && d.kind !== 'stage' && (s.stealer === me.id || s.owner === me.id);
   if (!iAmInARunningDuel) return `<div class="fields">${steals}${powerField(me)}${myGift}</div>`;
@@ -563,8 +565,13 @@ function fields(me){
   return `<div class="fields">${score}${pass}${powerField(me)}</div>`;
 }
 
+/* On stage the screen says one thing, open your gift, so the gifts to steal wait behind the field "stölder kvar". */
+const iAmOnStage = me => !view.steal && view.phase !== 'lobby' && view.phase !== 'ended' && view.turn !== null && view.line[0] === me.id;
+const theStealListIsBehindItsField = me => iAmOnStage(me) && view.gifts.some(g => g.holder !== me.id);
+
 function body(me){
   if (opened === 'power') return screenOf(powerCard(me));
+  if (opened === 'steal' && theStealListIsBehindItsField(me)) return screenOf(stealList(me) + minor('Tillbaka', 'data-do="close"'));
   if (opened === 'gift') return screenOf(giftCard(me));
   if (view.phase === 'lobby') return lobby();
   if (view.phase === 'ended') return ended(me);
@@ -572,7 +579,7 @@ function body(me){
   const notes = said ? `<div class="notes">${said}</div>` : '';
   if (view.steal) return stealScreen(me, notes);
   if (quickIsShown(view.quick)) return screenOf(quickScreen(me));
-  return screenOf(notes + turnCard(me), lastStealCard() + stealList(me));
+  return screenOf(notes + turnCard(me), iAmOnStage(me) ? '' : lastStealCard() + stealList(me));
 }
 
 /* ---- snabbfråga: between duels everyone answers one question, for stilpoäng. It takes the whole screen ---- */
@@ -700,7 +707,6 @@ function powerControls(me, power){
   return '';
 }
 
-const goesByAnotherName = p => Boolean(p.persona) && p.persona.name.toLowerCase() !== p.name.trim().toLowerCase();
 function lobby(){
   const enough = view.players.length >= 2;
   const start = confirming === 'start'
@@ -709,7 +715,7 @@ function lobby(){
   return screenOf(`${headline('Starta när alla är med')}<p class="deck">${pickOne(QUIPS.lobby, view.players.length)}</p>
       <p>Alla kan trycka på start. Turordningen lottas.</p>
       <span class="label kind">${view.players.length} med i spelet</span><div class="people">${view.players.map(p =>
-      `<div>${face(p)}<b class="headline">${esc(p.name)}</b>${goesByAnotherName(p) ? `<i>${esc(p.persona.name)}</i>` : ''}</div>`).join('')}</div>${start}`);
+      `<div>${face(p)}<b class="headline">${esc(p.name)}</b></div>`).join('')}</div>${start}`);
 }
 
 const myPoints = me => (view.style && view.style.points[me.id]) || 0;
@@ -1266,7 +1272,9 @@ app.addEventListener('change', async e => {
 });
 
 async function join(){
-  const typedName = document.getElementById('name').value;
+  /* with personas set up a player goes by their own name: the narrator's lines are written for it */
+  const chosen = joinOptions.find(p => p.id === joinPersona);
+  const typedName = chosen ? chosen.name : document.getElementById('name').value;
   busy = true; notice = ''; render();
   try {
     keyring.set((await post('/api/join', {name: typedName, selfie: joinSelfie, figure: joinSelfie ? null : joinFigure, persona: joinPersona})).token);
