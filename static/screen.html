@@ -350,18 +350,18 @@ const genitive = name => /[sxz]$/i.test(name) ? name : name + 's';
 /* The jokes, picked by a stable seed so a line stays put until the situation changes. */
 const pickOne = (lines, seed) => lines[Math.abs([...String(seed)].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 7)) % lines.length];
 const QUIPS = {
-  quickFirst: ['Försök se ödmjuk ut.', 'Ni andra får öva till nästa gång.', 'Tummen satt där den skulle.'],
-  quickNobody: ['Rätt svar stod på skärmen hela tiden.', 'Vi går vidare och låtsas att det aldrig hände.', 'Tur att det inte var en duell.'],
-  waitingForStart: ['Vem som helst. Ingen? Okej, vi väntar.', 'Ingen stress. Jo, lite.', 'Tomten har inte hela natten.', 'Den som trycker först får äran.'],
-  allOpened: ['Nu börjar det roliga.', 'Nu ser vi vem som är snäll på riktigt.', 'Inga fler hemligheter. Bara girighet.'],
-  noGifts: ['Spänningen är olidlig.', 'Allt är fortfarande möjligt.', 'Det doftar förväntan. Och glögg.'],
-  pickHint: ['Ingen stress. Jo, lite.', 'Välj klokt. Hela familjen tittar.', 'Tänk efter. Fast inte för länge.'],
+  quickFirst: ['Ja, vi såg.', 'Ni andra satt och tittade på varandra.', 'Nu blir det skryt resten av kvällen.'],
+  quickNobody: ['Vi är släkt allihop. Det förklarar en del.', 'Det här säger vi inte till någon.', 'Bra jobbat, laget.'],
+  waitingForStart: ['Någon måste vara den vuxna och trycka.', 'Den som trycker får skylla sig själv.', 'Vi börjar när alla har pratat klart. Alltså aldrig.', 'Det är bara att trycka. Ingen kommer att tacka dig.'],
+  allOpened: ['Nu vet alla vad de vill ha. Det är det som är problemet.', 'Titta er omkring. Någon har ditt paket.', 'Nu börjar det på riktigt.'],
+  noGifts: ['Än så länge är alla sams.', 'Njut av lugnet. Det varar inte.', 'Alla är fortfarande vänner.'],
+  pickHint: ['Välj något du kan vinna.', 'Ta den du brukar vinna i. Om det finns någon.', 'Ta den tid du behöver. Vi dömer dig bara lite.'],
   unwrapping: ['Säg åh, vad fint. Även om du inte menar det.', 'Kolla noga. Det kan vara ditt om en stund.', 'Fäst dig inte. Någon tänker redan sno det.', 'Riv bara. Papperet ska ändå inte sparas.', 'Le mot kameran. Besvikelsen tar vi efteråt.', 'Ingen brådska. Vi andra väntar bara på vår tur.'],
-  finale: ['Inga vänskaper förstördes. Tror vi.', 'Vi ses nästa år. Kanske.', 'Byten görs inte. Det finns inga kvitton.', 'Familjen är fortfarande intakt. Typ.'],
-  stealWon: ['Julandan har lämnat rummet.', 'Så går det när man litar på familjen.', 'Tomten antecknar.'],
-  stealDefended: ['Den här gången.', 'Paketet stannar hemma.', 'Försvaret håller. För nu.'],
-  triedSteal: ['Försökte.', 'Snyggt försök.', 'Nästan.'],
-  saidDone: ['Nöjd med sitt paket. Eller rädd.', 'Ett ovanligt fall av julanda.', 'Någon har gett upp. Eller vuxit upp.'],
+  finale: ['Alla har ett paket, och alla pratar med varandra. Bra jobbat.', 'Inga byten, inga kvitton, inget tjat.', 'Samma tid nästa år. Ta med bättre paket.', 'Nu kramas ni. Stölderna pratar vi inte mer om.'],
+  stealWon: ['Kramas ni nu? Nej. Okej.', 'Det där kommer upp varje jul framöver.', 'Tio sekunders tystnad för den som blev av med det.'],
+  stealDefended: ['Bra försök. Men nej.', 'Ingen rör det paketet.', 'Tjuven får gå tillbaka till soffan.'],
+  triedSteal: ['Det gick sådär.', 'Det var modigt, i alla fall.', 'Vi pratar inte om det.'],
+  saidDone: ['Någon måste vara den vuxna.', 'Nöjd, eller bara feg? Vi frågar inte.', 'Då vet vi var vi har dig.'],
 };
 /* A year is written 1492, not "1 492 år": a guesstimate asked in years with an answer that is a year. */
 const isAYear = r => Boolean(r) && ['år', 'årtal'].includes(r.unit);  // the banks ask years only as "Vilket år…?"
