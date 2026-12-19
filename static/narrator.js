@@ -2,8 +2,9 @@
    - Swedish or English, picked in the big screen's settings and remembered. Each language has its own lines and is
      read only by a natural voice of that language; Swedish read by an English voice is worse than silence.
    - The browser's own speech: no network and no files.
-   - The remarks tease the situation, never a person: names are filled in, but no line is about someone's looks,
-     brains or habits.
+   - The lines here tease the situation, never a person: names are filled in, but no line is about someone's looks,
+     brains or habits. Remarks about the people playing are private: they live in family-lines.js, which is never
+     committed, and are said in Swedish only. family-lines.example.js shows the shape.
    - R on the big screen turns it on and off; the choice is remembered.
    Narrator.say(event, words) picks one line at random. Narrator.sayDuel(category, words) names the duel first. */
 (() => {
@@ -15,85 +16,96 @@ const MOST_LINES_WAITING = 2;   // a busy moment drops lines rather than talking
 
 const SWEDISH = {
   soundOn: [
-    'Ljudet är på. Jag ser allt, och jag tänker kommentera allt.',
-    'Hej, jag är kvällens berättare. Ni kommer att ångra att ni slog på ljudet.',
-    'Ljudet funkar. Lätt som en plätt. Det svåra blir att vara snälla mot varandra.',
+    'Hej! Det är jag som pratar i kväll. Ni får stå ut.',
+    'Ljudet är på. Jag tänker kommentera allt, och jag har hela kvällen på mig.',
+    'Hör ni mig? Bra. Då kan ingen säga att de inte blev varnade.',
   ],
   gameStarts: [
-    'Välkomna till årets förjul! Gott om paket, ont om julanda.',
-    'Nu är spelet igång. Kom ihåg att det bara är prylar. Fina, dyra prylar.',
-    'Nu kör vi! Var snälla mot varandra. I alla fall i början.',
+    'Då kör vi! Regel ett: det är bara paket. Regel två: ingen kommer att minnas regel ett.',
+    'Välkomna till förjulen! Krama varandra nu, medan ni fortfarande vill.',
+    'Nu börjar det. Kom ihåg att ni ska fira jul ihop om några dagar.',
+    'Då kör vi. I år går ingen hem med alla paket. Vi minns förra året.',
   ],
   unwrapped: [
-    '{name} öppnar {gift}. Alla säger: åh, vad fint! Oavsett vad det är.',
-    '{name} har öppnat {gift}. Fäst dig inte för mycket vid det.',
-    '{gift} är öppnat. Det får säkert stanna där det är. Helt säkert.',
-    '{name} har fått ett paket. Hur länge är en annan femma.',
+    '{name} öppnar {gift}. Kolla noga, det kan vara ditt om en stund.',
+    '{name} har öppnat {gift}. Se glad ut, {name}, alla tittar.',
+    '{gift} går till {name}. Än så länge.',
+    '{name} fick {gift}. Säg åh, vad fint. Bra. En gång till, med känsla.',
   ],
   stealStarts: [
-    '{stealer} vill ha {owner}s paket. Där rök julfriden.',
-    '{stealer} försöker sno paketet från {owner}. Det är ju det julen handlar om.',
-    'Stöld! {stealer} mot {owner}. Tomten skriver upp det här.',
-    '{stealer} har siktat in sig på {owner}s paket. Ja, ja, familjen alltså.',
+    '{stealer} vill ha {owner}s paket. Och ni som var så sams nyss.',
+    'Stöld! {stealer} ger sig på {owner}. Det här avgörs i en duell.',
+    '{stealer} har tittat på {owner}s paket hela kvällen. Nu händer det.',
+    '{stealer} mot {owner}. Syskonkärlek, som vi säger.',
   ],
   stealerWins: [
-    '{stealer} tar paketet. {owner}, det var ändå inte din stil.',
-    '{stealer} vinner. God jul, {owner}.',
-    'Paketet byter ägare. {owner} får hålla till godo med julandan.',
-    '{stealer} vinner duellen. {owner}, försök se glad ut för {stealer}s skull.',
+    '{stealer} tar paketet. {owner}, du får vara ledsen i tio sekunder. Sen kör vi vidare.',
+    '{stealer} vinner, och paketet byter ägare. Kramas ni nu? Nej. Okej.',
+    'Paketet går till {stealer}. {owner}, det där kommer du att ta upp varje jul framöver.',
+    '{stealer} vann duellen. {owner}, du har fortfarande oss.',
   ],
   ownerDefends: [
-    '{owner} behåller paketet. {stealer} får gå tomhänt därifrån.',
-    'Försvaret höll. Bra försök, {stealer}.',
-    '{owner} vinner. {stealer}, det viktigaste är att vara med. Påstås det.',
-    'Paketet stannar hos {owner}. Rättvisan segrade. Den här gången.',
+    '{owner} behåller paketet. Bra försök, {stealer}, men nej.',
+    'Försvaret höll! {stealer} går tillbaka till soffan utan paket.',
+    '{owner} vinner. {stealer}, det var modigt. Det gick inte, men det var modigt.',
+    'Paketet stannar hos {owner}. Ingen rör {owner}s grejer.',
   ],
   power: [
-    '{name} använder {power}. Fusk? Nej då, en superkraft.',
-    '{name} spelar ut {power}. Mycket sportsligt.',
-    'Superkraft! {name} använder {power}. Det hade ingen räknat med.',
+    '{name} använder {power}. Det är tillåtet. Det är inte snyggt, men det är tillåtet.',
+    'Superkraft! {name} spelar ut {power}.',
+    'Där kom {power}, från {name}. Den har legat och väntat hela kvällen.',
   ],
   locked: [
-    '{gift} är låst. Inga fler försök. Grattis, {holder}.',
-    '{gift} har stulits två gånger och är nu låst. {holder} får behålla det. På riktigt den här gången.',
+    '{gift} är låst. Det stannar hos {holder}, hur mycket ni än tjatar.',
+    '{gift} har stulits två gånger och är nu låst. Grattis, {holder}. Du kan andas ut.',
   ],
   lastCall: [
-    'Alla paket är öppnade. Nu får vi se vilka ni verkligen är.',
-    'Sista chansen att stjäla. Ingen dömer er. Eller jo, alla gör det.',
-    'Alla paket är öppnade. Nu släpper vi girigheten fri.',
+    'Alla paket är öppnade. Sista chansen att stjäla, sen är det för sent att ångra sig.',
+    'Nu är allt öppnat. Titta er omkring. Är du nöjd, eller ska du ställa till det?',
+    'Sista chansen! Den som är nöjd säger till på mobilen. Ni andra vet vad ni ska göra.',
+    'Sista chansen att stjäla. Det brukar sluta i kaos, så varför inte i år också.',
   ],
   quickOpens: [
     'Snabbfråga! Alla svarar på mobilen. Ni har tjugo sekunder.',
-    'Dags för en snabbfråga. Alla är med, och rätt svar ger stilpoäng.',
-    'Snabbfråga till alla. Tjugo sekunder, sedan är det för sent.',
+    'Snabbfråga till alla. Svara på mobilen. Rätt svar ger stilpoäng.',
+    'Alla tar fram mobilen. Snabbfråga, tjugo sekunder.',
   ],
   quickFirst: [
-    '{name} var först med rätt svar. Försök se ödmjuk ut.',
-    'Rätt och snabbast: {name}. Ni andra får öva till nästa gång.',
-    '{name} tar det. Tummen satt där den skulle.',
+    '{name} var först med rätt svar. Ja, {name}, vi såg.',
+    'Rätt och snabbast: {name}. Ni andra satt och tittade på varandra.',
+    '{name} tar poängen. Säg inget, {name}. Njut i tysthet.',
   ],
   quickNobody: [
-    'Ingen hade rätt. Svaret stod på skärmen hela tiden.',
-    'Noll rätt. Vi går vidare och låtsas att det aldrig hände.',
+    'Ingen hade rätt. Ingen. Vi är släkt allihop, det förklarar en del.',
+    'Noll rätt. Det här säger vi inte till någon.',
+    'Ingen hade rätt. Bra jobbat, laget.',
   ],
   saidDone: [
-    '{name} stjäl inte mer. Ett ovanligt fall av julanda.',
-    '{name} är klar. Nöjd, eller bara rädd?',
-    '{name} har slutat stjäla. Eller blivit vuxen. Svårt att säga.',
+    '{name} är klar och stjäl inte mer. Någon i familjen måste vara den vuxna.',
+    '{name} stjäl inte mer. Nöjd, eller bara feg? Vi frågar inte.',
+    '{name} har lagt ner. Tack, {name}, då vet vi var vi har dig.',
   ],
   revenge: [
-    'Hämnd! {name} tar tillbaka sitt paket. Det här kommer det att pratas om i flera år.',
-    'Hämnd! {name} fick tillbaka sitt eget paket. Det var bara utlånat.',
+    'Hämnd! {name} tar tillbaka sitt paket. Det här har {name} väntat på.',
+    'Hämnd! {name} har sitt paket igen. Ingen glömmer något i den här familjen.',
   ],
   hattrick: [
-    'Hattrick! {name} har vunnit tre dueller i rad. Någon måste stoppa hen.',
-    'Tre raka vinster för {name}. Det här börjar bli lite pinsamt för er andra.',
+    'Hattrick! {name} har vunnit tre dueller i rad. Kan någon ta ner {name} på jorden?',
+    'Tre raka för {name}. Nu blir det outhärdligt på vägen hem.',
   ],
   ended: [
-    'Det var allt för i år. Inga relationer kom till skada. Tror vi.',
-    'Spelet är slut. Öppet köp gäller inte. Det finns inga kvitton.',
-    'Tack för i år. Vi ses nästa jul. Kanske.',
+    'Det var allt! Alla har ett paket, och alla pratar fortfarande med varandra. Tror jag.',
+    'Spelet är slut. Inga byten, inga kvitton, inget tjat.',
+    'Tack för i kväll. Nu kramas ni, och så säger ingen något mer om vem som stal vad.',
   ],
+};
+
+/* What happened, said plainly, before a remark about one of the people in it (see family-lines.example.js). */
+const SWEDISH_PLAINLY = {
+  stealStarts: '{stealer} vill ha {owner}s paket.',
+  stealerWins: '{stealer} tar paketet från {owner}.',
+  ownerDefends: '{owner} behåller paketet.',
+  quickFirst: '{name} var först med rätt svar.',
 };
 
 const ENGLISH = {
@@ -209,7 +221,7 @@ const ENGLISH_DUELS = {
 const named = (v, pattern) => pattern.test(v.name) || pattern.test(v.voiceURI || '');
 const LANGUAGES = {
   sv: {
-    name: 'Svenska', code: 'sv-SE', lines: SWEDISH, duels: SWEDISH_DUELS,
+    name: 'Svenska', code: 'sv-SE', lines: SWEDISH, duels: SWEDISH_DUELS, plainly: SWEDISH_PLAINLY,
     announce: (picker, duel) => `${picker} väljer ${duel}.`,
     /* Apple's natural Swedish voices. Never the novelty voices (Eddy, Grandma, Rocko…), which sound like a robot
        from 1990: if none of these is here, the narrator stays quiet. */
@@ -295,6 +307,39 @@ function sayNow(text, finished = () => {}, isARetry = false){
   setTimeout(giveUpOnThisVoice, SECONDS_TO_START * 1000);
 }
 
+/* ---- remarks about the people playing ----
+   family-lines.js sets window.FamilyLines = {name: {steals, robbed, wins, loses, quick}}, each a list of remarks,
+   and {name: {against: {otherName: [...]}}} for when those two meet, whoever started it.
+   A remark follows the plain statement of what happened. About half the moments get one, when there is one to say,
+   and none is said twice until all of that kind have been said. */
+const SHARE_OF_MOMENTS_MADE_PERSONAL = .5;
+const ROLES_IN = {
+  stealStarts: words => [[words.stealer, 'steals', words.owner], [words.owner, 'robbed', words.stealer]],
+  stealerWins: words => [[words.stealer, 'wins', words.owner], [words.owner, 'loses', words.stealer]],
+  ownerDefends: words => [[words.owner, 'wins', words.stealer], [words.stealer, 'loses', words.owner]],
+  quickFirst: words => [[words.name, 'quick', '']],
+};
+const familyLines = document.createElement('script');
+familyLines.src = '/static/family-lines.js';   // missing on a fresh checkout: then nobody is teased by name
+document.head.appendChild(familyLines);
+const saidAbout = new Set();
+const linesOf = name => (window.FamilyLines || {})[String(name).toLowerCase()] || {};
+const remarksAbout = (name, role) => linesOf(name)[role] || [];
+const remarksWhenTheyMeet = (name, other) => (linesOf(name).against || {})[String(other).toLowerCase()] || [];
+function personalLine(event, words){
+  const plainly = spoken().plainly && spoken().plainly[event];
+  if (!plainly || !ROLES_IN[event]) return null;
+  const aSteal = event === 'stealStarts';
+  const possible = ROLES_IN[event](words).flatMap(([me, role, other]) =>
+    [...remarksAbout(me, role), ...(aSteal ? remarksWhenTheyMeet(me, other) : [])].map(remark => ({remark, me, other})));
+  if (!possible.length) return null;
+  let unsaid = possible.filter(({remark}) => !saidAbout.has(remark));
+  if (!unsaid.length) { possible.forEach(({remark}) => saidAbout.delete(remark)); unsaid = possible; }
+  const {remark, me, other} = pick(unsaid);
+  saidAbout.add(remark);
+  return `${fill(plainly, words)} ${fill(remark, {...words, me, other})}`;
+}
+
 function speak(text, delayMs = 0){
   const isSilent = !canSpeak || switchedOff || !voice;
   if (isSilent || waiting >= MOST_LINES_WAITING) return;
@@ -314,7 +359,9 @@ window.Narrator = {
   },
   say(event, words = {}, delayMs = 0){
     const lines = spoken().lines[event];
-    if (lines) speak(fill(pick(lines), words), delayMs);
+    const aboutSomeone = Math.random() < SHARE_OF_MOMENTS_MADE_PERSONAL ? personalLine(event, words) : null;
+    if (aboutSomeone) speak(aboutSomeone, delayMs);
+    else if (lines) speak(fill(pick(lines), words), delayMs);
   },
   sayDuel(category, words = {}){
     const known = spoken().duels[category];

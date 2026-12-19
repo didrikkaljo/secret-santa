@@ -8,3 +8,4 @@ backup-*-data/
 .DS_Store
 personas.json
 asked-questions.json
+static/family-lines.js

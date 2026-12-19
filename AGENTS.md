@@ -35,6 +35,7 @@ A phone-and-big-screen Christmas game. `README.md` has the game rules as players
 | `static/challenger.js`, `.css` | The nine takeover animations and all sound, synthesized in the browser |
 | `static/stickers.js` | The photo editor on the phone: colour filters and Christmas stickers, all done on the phone |
 | `static/narrator.js` | The big screen's Swedish voice: says what happened, then a dry remark. R turns it off |
+| `static/family-lines.js` | The narrator's remarks about the people playing. Private like `personas.json`, never committed; `family-lines.example.js` shows the shape |
 | `static/memento.js` | Kvällens bild: the end of the evening drawn on a canvas, saved from the big screen or a phone |
 | `static/figures/*.svg`, `game/figures.py` | The animated Christmas figures a player can join as instead of a selfie |
 | `game/gift_names.py` | The gifts' nicknames, shuffled at the start of a game |
