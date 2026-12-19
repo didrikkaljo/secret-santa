@@ -26,7 +26,8 @@ Host key:    <key>
    helskärm. På `localhost` håller sidan skärmen vaken under hela spelet. Webbläsare tillåter det bara där eller på
    https, så på en annan adress kan skärmen somna. Startrutan säger om berättarrösten är på. Tryck **R** för att
    stänga av eller slå på den. Den använder Macens svenska röst Alva. Den låter bättre om du laddar ner
-   "Alva (Förbättrad)" under Systeminställningar → Hjälpmedel → Uppläst innehåll → Systemröst → Hantera röster.
+   "Alva (Premium)" (eller "Alva (Förbättrad)") under Systeminställningar → Hjälpmedel → Uppläst innehåll →
+   Systemröst → Hantera röster, och starta sedan om webbläsaren. Siris röster går inte att använda i en webbläsare.
 2. Alla skannar QR-koden, väljer vem de är (om `personas.json` finns), skriver ett smeknamn och tar en selfie. På
    selfien går det att lägga klistermärken och ett färgfilter. Paketfotona skickas som de är.
 3. När alla är med trycker någon på **Starta spelet** på sin mobil.

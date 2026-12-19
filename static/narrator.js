@@ -95,7 +95,8 @@ const listeners = [];
 
 function pickSwedishVoice(){
   const swedish = speechSynthesis.getVoices().filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith('sv'));
-  const best = swedish.find(v => /förbättrad|enhanced|premium/i.test(v.name)) || swedish.find(v => /alva/i.test(v.name)) || swedish[0];
+  const best = swedish.find(v => /premium/i.test(v.name)) || swedish.find(v => /förbättrad|enhanced/i.test(v.name))
+    || swedish.find(v => /alva/i.test(v.name)) || swedish[0];   // Apple's Swedish voices, best first
   voice = best || null;
   listeners.forEach(tell => tell());
 }
