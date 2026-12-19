@@ -9,6 +9,7 @@
 (() => {
 const STORE_KEY = 'secret-santa-narrator-off';
 const LANGUAGE_KEY = 'secret-santa-narrator-language';
+const VOICE_KEY = 'secret-santa-narrator-voice-';   // + the language: the voice picked in the settings
 const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 const MOST_LINES_WAITING = 2;   // a busy moment drops lines rather than talking a minute behind the game
 
@@ -198,7 +199,8 @@ const LANGUAGES = {
     voices: [
       v => named(v, /premium/i),
       v => named(v, /förbättrad|enhanced/i),
-      v => named(v, /^(Serena|Daniel|Kate|Oliver|Jamie|Moira|Tessa|Karen|Samantha|Ava|Allison|Susan|Tom|Evan|Nathan|Zoe|Alex)\b/),
+      /* by name, since the joke voices' names are translated (Bjällror, Narr…) and cannot be ruled out one by one */
+      v => named(v, /^(Serena|Daniel|Kate|Oliver|Jamie|Arthur|Martha|Stephanie|Moira|Fiona|Tessa|Karen|Lee|Matilda|Catherine|Gordon|Rishi|Isha|Sangeeta|Veena|Samantha|Ava|Allison|Susan|Tom|Evan|Nathan|Joelle|Noelle|Zoe|Alex|Aaron|Nicky)\b/),
       v => named(v, /Google (UK|US) English/),
     ],
   },
@@ -215,9 +217,18 @@ let voice = null, waiting = 0;
 const silentVoices = new Set();   // voices that never started a line here: Safari lists voices it cannot speak with
 const listeners = [];
 
-function pickVoice(){
+/* The good voices of the language that work here, best first, each name once. Only these can be picked. */
+function goodVoices(){
   const candidates = speechSynthesis.getVoices().filter(v => speaks(v, language) && !silentVoices.has(v.name));
-  voice = spoken().voices.map(fits => candidates.find(fits)).find(Boolean) || null;
+  const ranked = spoken().voices.flatMap(fits => candidates.filter(fits));
+  return ranked.filter((v, i) => ranked.findIndex(other => other.name === v.name) === i);
+}
+function pickedVoiceName(){
+  try { return localStorage.getItem(VOICE_KEY + language); } catch (e) { return null; }
+}
+function pickVoice(){
+  const good = goodVoices();
+  voice = good.find(v => v.name === pickedVoiceName()) || good[0] || null;
   listeners.forEach(tell => tell());
 }
 if (canSpeak) {
@@ -296,6 +307,20 @@ window.Narrator = {
     if (!LANGUAGES[code]) return;
     language = code;
     try { localStorage.setItem(LANGUAGE_KEY, code); } catch (e) {}
+    if (canSpeak) { speechSynthesis.cancel(); waiting = 0; pickVoice(); }
+  },
+  /* the voices the settings offer for the language, with where they are from, in Swedish */
+  voices(){
+    if (!canSpeak) return [];
+    const regions = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['sv'], {type: 'region'}) : null;
+    const regionOf = v => {
+      const code = (v.lang || '').replace('_', '-').split('-')[1];
+      try { return code && regions ? regions.of(code.toUpperCase()) : ''; } catch (e) { return ''; }
+    };
+    return goodVoices().map(v => ({name: v.name, region: regionOf(v), chosen: Boolean(voice) && voice.name === v.name}));
+  },
+  setVoice(name){
+    try { localStorage.setItem(VOICE_KEY + language, name); } catch (e) {}
     if (canSpeak) { speechSynthesis.cancel(); waiting = 0; pickVoice(); }
   },
   /* says hello in the chosen voice now: from a click, so Safari lets it talk */
