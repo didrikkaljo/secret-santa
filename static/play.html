@@ -152,7 +152,7 @@ input[type=text]:focus{outline:.4rem solid var(--spot-yellow);outline-offset:0}
 .figures{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4rem;padding:1.4rem 2.4rem 0}
 .figure{display:block;width:100%;aspect-ratio:1;padding:0;cursor:pointer}
 .figure.picked{box-shadow:0 0 0 .5rem var(--spot-yellow),0 0 0 .9rem var(--print)}
-.preview{display:block;width:13rem;height:13rem;margin:1.6rem auto 0}
+.preview{display:block;width:9rem;height:9rem;margin:1rem auto 0}
 .people{display:grid;grid-template-columns:repeat(4,1fr);gap:1.2rem .6rem;padding:1rem 2.2rem 0;text-align:center}
 .people .iris{display:block;width:6rem;height:6rem;margin:0 auto .5rem;border-width:.3rem}
 .people b{display:block;font-size:2rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -412,8 +412,25 @@ function tellTheHost(what){
 window.addEventListener('error', e => tellTheHost(`${e.message} at ${e.filename}:${e.lineno}`));
 window.addEventListener('unhandledrejection', e => tellTheHost('unhandled: ' + (e.reason && e.reason.message)));
 
+/* What is asked of the player is never scrolled to. A fold taller than the window, as under Safari's address bar
+   or with a long answer in it, is set smaller as a whole until it fits. */
+const SMALLEST_FOLD = .66;
+function fitTheFold(){
+  const screen = app.querySelector('.screen'), fold = screen && screen.querySelector('.fold');
+  if (!fold) return;
+  fold.style.zoom = '';
+  const somethingLiesBelow = fold.classList.contains('peek');
+  const isHeldToTheWindow = !somethingLiesBelow || fold.matches(':has(.act,.answers,.bets,.pad,.keep)');
+  if (!isHeldToTheWindow) return;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const room = screen.clientHeight - (somethingLiesBelow ? 4.2 * rem : 0);
+  const fits = () => fold.getBoundingClientRect().height <= room + 1;
+  for (let zoom = 1; !fits() && zoom > SMALLEST_FOLD; zoom -= .03) fold.style.zoom = (zoom - .03).toFixed(2);
+}
+addEventListener('resize', fitTheFold);
+
 function render(){
-  try { draw(); }
+  try { draw(); fitTheFold(); }
   catch (e) {
     tellTheHost(`render failed: ${e.message} | ${(e.stack || '').split('\n').slice(0, 3).join(' ')}`);
     app.innerHTML = '<div class="screen"><section class="fold"><h1 class="headline">Något gick fel på sidan</h1><div class="act"><button class="press raster-red" onclick="location.reload()"><b class="headline" style="font-size:6.6rem">Ladda om</b></button></div></section></div>';
@@ -922,7 +939,8 @@ function givenAnswer(kind, value){
   return esc(value);
 }
 function whatTheyAnswered(s, d, r){
-  if (!r.answers) return '';
+  const theRoomJudged = d.kind === 'fifty_fifty' || d.kind === 'stage';
+  if (!r.answers || theRoomJudged) return '';
   const shown = id => !(id in r.answers) ? 'hann inte svara' : (r.passed || []).includes(id) ? 'passade' : givenAnswer(d.kind, r.answers[id]);
   const bothRight = r.quicker_by !== undefined && r.winner;
   const quicker = bothRight ? ` Båda svarade rätt, men <b>${name(r.winner)}</b> var ${r.quicker_by < 0.1 ? 'en hårsmån' : `${String(r.quicker_by).replace('.', ',')} s`} snabbare.` : '';
