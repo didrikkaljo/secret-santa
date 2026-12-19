@@ -73,6 +73,15 @@ def gift_is_locked(gift: dict[str, Any]) -> bool:
     return gift.get("times_stolen", 0) >= STEALS_BEFORE_A_GIFT_LOCKS
 
 
+def gift_is_frozen(gift: dict[str, Any]) -> bool:
+    """The Frys power: no steal on it until that many steals have been settled."""
+    return gift.get("frozen_for_steals", 0) > 0
+
+
+def persona_is_taken(state: State, persona_id: str) -> bool:
+    return any((player.get("persona") or {}).get("id") == persona_id for player in state["players"].values())
+
+
 def nobody_can_steal_any_more(state: State) -> bool:
     return not any(has_steal_attempt_left(player) for player in state["players"].values())
 
@@ -159,9 +168,10 @@ def hand_gift_over(state: State, gift_number: int, taker_id: str) -> None:
 # --- moves ------------------------------------------------------------------
 
 
-def add_player(state: State, name: str, selfie: str | None) -> tuple[State, str]:
+def add_player(state: State, name: str, selfie: str | None, persona: dict[str, Any] | None = None) -> tuple[State, str]:
     name = clean_name(name)
     require(state["phase"] != ENDED, "Spelet är slut.")
+    require(persona is None or not persona_is_taken(state, persona["id"]), f"{persona and persona['name']} är redan med.")
     require(
         not name_is_taken(state, name),
         "Det namnet är redan med i spelet. Be värden om en kod för att komma in igen.",
@@ -176,6 +186,8 @@ def add_player(state: State, name: str, selfie: str | None) -> tuple[State, str]
         "number": new["next_number"],
         "gift": None,
         "steal_attempts_left": STEAL_ATTEMPTS_PER_PLAYER,
+        "persona": persona,
+        "power": None,
     }
     new["next_number"] += 1
     joined_after_the_start = game_is_in_play(new)
@@ -184,10 +196,10 @@ def add_player(state: State, name: str, selfie: str | None) -> tuple[State, str]
     return new, player_id
 
 
-def join(state: State, name: str, selfie: str | None) -> tuple[State, str]:
-    """Rule 1. Joining after the start puts the player last in line."""
+def join(state: State, name: str, selfie: str | None, persona: dict[str, Any] | None = None) -> tuple[State, str]:
+    """Rule 1. Joining after the start puts the player last in line. With personas set up, the name is a nickname."""
     require(bool(selfie), "Ta en selfie för att vara med.")
-    return add_player(state, name, selfie)
+    return add_player(state, name, selfie, persona)
 
 
 def start(state: State, rng: random.Random) -> State:
@@ -239,6 +251,7 @@ def start_steal(
     gift = gift_in(state, gift_number)
     require(gift["holder"] != stealer_id, "Du har redan det paketet.")
     require(not gift_is_locked(gift), f"Det paketet har stulits {STEALS_BEFORE_A_GIFT_LOCKS} gånger och är låst.")
+    require(not gift_is_frozen(gift), "Det paketet är fryst. Vänta tills fler stölder är avgjorda.")
 
     new = copy.deepcopy(state)
     new["players"][stealer_id]["steal_attempts_left"] -= 1
@@ -275,8 +288,34 @@ def resolve_steal(state: State) -> State:
         "stealer_won": stealer_won,
     }
     new["steal"] = None
+    _thaw_one_steal(new)
     _end_when_nobody_can_steal(new)
     return new
+
+
+def bounce_steal(state: State) -> State:
+    """The Sköld power: the steal ends before its duel. Nothing moves, and the stealer's attempt stays spent."""
+    require(a_steal_is_running(state), "Ingen stöld pågår.")
+    new = copy.deepcopy(state)
+    steal = new["steal"]
+    new["last_steal"] = {
+        "id": steal["id"],
+        "stealer": steal["stealer"],
+        "owner": steal["owner"],
+        "gift": steal["gift"],
+        "stealer_won": False,
+        "shielded": True,
+    }
+    new["steal"] = None
+    _thaw_one_steal(new)
+    _end_when_nobody_can_steal(new)
+    return new
+
+
+def _thaw_one_steal(state: State) -> None:
+    for gift in state["gifts"].values():
+        if gift_is_frozen(gift):
+            gift["frozen_for_steals"] -= 1
 
 
 def stop_stealing(state: State, player_id: str) -> State:

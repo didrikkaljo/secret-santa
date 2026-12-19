@@ -6,3 +6,4 @@ backup-*-data/
 .ruff_cache/
 .claude/
 .DS_Store
+personas.json

@@ -20,7 +20,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from game import live as live_game
-from game import qr, store, tasks
+from game import personas, qr, store, tasks
 from game.errors import RuleError
 
 ROOT = Path(__file__).parent
@@ -66,7 +66,7 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/qr":
                 self._send_qr(query.get("text", ""))
             elif url.path == "/api/info":
-                self._send_json({"play_url": self.live.play_url})
+                self._send_json({"play_url": self.live.play_url, "personas": self.live.join_options()})
             elif url.path == "/api/me":
                 self._send_json({"player": self._player(query.get("token"))})
             elif url.path == "/api/host/history":
@@ -92,7 +92,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._print_page_error(body)
                 answer = {}
             elif path == "/api/join":
-                answer = {"token": self.live.join(body.get("name", ""), body.get("selfie"))}
+                answer = {"token": self.live.join(body.get("name", ""), body.get("selfie"), body.get("persona"))}
             elif path == "/api/rejoin":
                 answer = {"token": self.live.rejoin(str(body.get("code", "")))}
             elif path.startswith("/api/host/"):
@@ -147,6 +147,8 @@ class Handler(BaseHTTPRequestHandler):
             self.live.vote(player_id, str(body["for"]))
         elif path == "/api/count_votes":
             self.live.count_votes(player_id)
+        elif path == "/api/power":
+            self.live.use_power(player_id, str(body["kind"]), body)
         elif path == "/api/next_round":
             self.live.next_round(player_id)
         else:
@@ -293,15 +295,20 @@ def main() -> None:
     host_key = os.environ.get("SANTA_HOST_KEY") or secrets.token_urlsafe(6)
     base = os.environ.get("SANTA_PUBLIC_URL") or f"http://{_address_on_the_wifi()}:{port}"
     data_folder = Path(os.environ.get("SANTA_DATA") or ROOT / "data")
-    live = live_game.LiveGame(
-        tasks.load_banks(), data_folder / "photos", data_folder=data_folder, play_url=f"{base}/play"
-    )
+    personas_file = Path(os.environ.get("SANTA_PERSONAS") or ROOT / "personas.json")
+    set_up = personas.load(personas_file)
+    banks = personas.add_to_banks(tasks.load_banks(), set_up)
+    live = live_game.LiveGame(banks, data_folder / "photos", data_folder=data_folder, play_url=f"{base}/play")
     live.run_clock()
     server = make_server(live, host_key, port=port)
     print(f"Phones:      {base}/play")
     print(f"Big screen:  {base}/screen")
     print(f"Host:        {base}/host#{host_key}")
     print(f"Host key:    {host_key}")
+    if set_up["personas"]:
+        print(f"Personas:    {', '.join(p['name'] for p in set_up['personas'])} ({len(set_up['about_us'])} family questions)")
+    else:
+        print(f"Personas:    none ({personas_file.name} not found): players pick their own names")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

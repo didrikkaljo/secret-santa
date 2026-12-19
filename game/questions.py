@@ -10,6 +10,7 @@ import random
 from typing import Any
 
 from game import duel, tasks
+from game.errors import require
 
 State = dict[str, Any]
 Question = dict[str, Any]
@@ -22,6 +23,7 @@ def draw_question(state: State, category: str, banks: tasks.Banks, rng: random.R
     draw_for = {
         duel.MATHS: _maths_question,
         duel.TRIVIA: _trivia_question,
+        duel.ABOUT_US: _about_us_question,
         duel.FIFTY_FIFTY: _fifty_fifty_statement,
         duel.GUESSTIMATE: _guesstimate_question,
         duel.REACTION: _reaction_round,
@@ -49,6 +51,23 @@ def _trivia_question(state: State, banks: tasks.Banks, rng: random.Random) -> Qu
     options = [drawn["answer"], *drawn["wrong"]]
     rng.shuffle(options)
     return {"question": drawn["question"], "unit": None, "answer": drawn["answer"], "options": options}
+
+
+def _about_us_question(state: State, banks: tasks.Banks, rng: random.Random) -> Question:
+    """Who of us...? The answer is a player in the game, among up to three others. Preferably not a duelist,
+    who would know the answer about themselves."""
+    playing_as = {player["persona"]["id"]: player for player in state["players"].values() if player.get("persona")}
+    about_someone_here = [question for question in banks.get("about_us", []) if question["answer"] in playing_as]
+    require(bool(about_someone_here), "Det finns inga familjefrågor om dem som är med. Välj en annan duell.")
+    duelists = {state["steal"]["stealer"], state["steal"]["owner"]} if state.get("steal") else set()
+    about_an_onlooker = [q for q in about_someone_here if playing_as[q["answer"]]["id"] not in duelists]
+    drawn = _draw_unused(state, "used_about_us_ids", about_an_onlooker or about_someone_here, rng)
+
+    right = playing_as[drawn["answer"]]["name"]
+    everyone_else = [player["name"] for player in state["players"].values() if player["name"] != right]
+    options = [right, *rng.sample(everyone_else, min(3, len(everyone_else)))]
+    rng.shuffle(options)
+    return {"question": drawn["question"], "unit": None, "answer": right, "options": options}
 
 
 def _reaction_round(state: State, banks: tasks.Banks, rng: random.Random) -> Question:

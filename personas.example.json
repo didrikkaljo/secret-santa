@@ -1,0 +1,43 @@
+{
+  "personas": [
+    {
+      "id": "storasyster",
+      "name": "Stina",
+      "job": "Revisor",
+      "good_at": ["Huvudräkning", "Att vinna i Monopol"],
+      "bad_at": ["Att sjunga rent"],
+      "tagline": "Har ett kalkylark för julklapparna",
+      "cant_pick": ["maths"]
+    },
+    {
+      "id": "lillebror",
+      "name": "Lukas",
+      "job": "Plugger till sjuksköterska",
+      "good_at": ["Reaktionsspel", "Att somna i soffan"],
+      "bad_at": ["Att vakna i tid"],
+      "tagline": "Åt upp alla lussekatter innan lucia 2019",
+      "cant_pick": ["reaction"]
+    },
+    {
+      "id": "mellanbarnet",
+      "name": "Maja",
+      "job": "Lärare",
+      "good_at": ["Allmänbildning"],
+      "bad_at": ["Att hålla en hemlighet"],
+      "tagline": "Vet alltid vad alla ska få i julklapp",
+      "cant_pick": []
+    }
+  ],
+  "about_us": [
+    {"id": "kalkylark", "question": "Vem av oss har ett kalkylark för julklapparna?", "answer": "storasyster"},
+    {"id": "lussekatter", "question": "Vem åt upp alla lussekatter innan lucia 2019?", "answer": "lillebror"},
+    {"id": "hemlighet", "question": "Vem av oss avslöjade vad mamma skulle få i julklapp förra året?", "answer": "mellanbarnet"},
+    {"id": "somnar", "question": "Vem somnar först i soffan på julafton?", "answer": "lillebror"}
+  ],
+  "fifty_fifty": [
+    {"id": "eget_julbord", "wins": "Den som har ätit flest köttbullar i kväll vinner", "opposite": "Den som har ätit minst köttbullar i kväll vinner"}
+  ],
+  "tasks": [
+    {"id": "harma_pappa", "title": "Härma pappa", "text": "Gör pappas klassiska julafton-replik. De andra röstar på den mest träffande."}
+  ]
+}

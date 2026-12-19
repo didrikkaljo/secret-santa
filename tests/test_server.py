@@ -207,8 +207,9 @@ def test_players_cannot_see_the_challenge_before_the_duel_or_reach_the_banks(tab
     task = table.state["steal"]["duel"]["task"]
 
     for query in ("", f"?token={tokens[cy]}", f"?token={tokens[bo]}"):
-        seen = json.dumps(table.first_event(query))
-        assert task["title"] not in seen and task["text"] not in seen and '"kind"' not in seen
+        view = table.first_event(query)
+        seen = json.dumps(view)
+        assert task["title"] not in seen and task["text"] not in seen and view["steal"]["duel"] is None
 
     host_sees = table.first_event(f"?host_key={HOST_KEY}")
     assert host_sees["state"]["steal"]["duel"]["task"] == task

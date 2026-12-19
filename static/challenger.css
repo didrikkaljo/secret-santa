@@ -15,10 +15,10 @@
 #stage .shake{animation:shake .55s cubic-bezier(.36,.07,.19,.97)}
 
 /* photos */
-#stage .portrait{width:min(24vh,17vw);height:min(24vh,17vw);border-radius:50%;object-fit:cover;flex:none;opacity:0;background:#1d1a40;
+#stage .portrait{width:min(24vh,17vw);height:min(24vh,17vw);border-radius:50%;object-fit:cover;flex:none;opacity:0;background:#173d28;
   border:.45vw solid #fff;box-shadow:0 0 0 .35vw rgba(0,0,0,.55),0 1vw 3vw rgba(0,0,0,.6)}
 #stage .portrait.big{width:min(30vh,20vw);height:min(30vh,20vw)}
-#stage .chip{display:inline-block;height:1.5em;width:1.5em;border-radius:50%;object-fit:cover;vertical-align:-.38em;margin:0 .18em;border:.12em solid #fff;background:#1d1a40}
+#stage .chip{display:inline-block;height:1.5em;width:1.5em;border-radius:50%;object-fit:cover;vertical-align:-.38em;margin:0 .18em;border:.12em solid #fff;background:#173d28}
 #stage .chip.gift{border-radius:.22em}
 
 @keyframes flash{from{opacity:1}to{opacity:0}}

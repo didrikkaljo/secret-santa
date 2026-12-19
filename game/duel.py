@@ -25,8 +25,9 @@ ANSWERED_ON_THE_PHONES = (QUIZ, GUESSTIMATE, REACTION, ROCK_PAPER_SCISSORS)
 VOTED_ON_BY_THE_ROOM = (FIFTY_FIFTY, STAGE)  # a stage duel is one vote
 
 # What the defender picks from. Maths and trivia are both quiz duels, with one subject for all three rounds.
-MATHS, TRIVIA = "maths", "trivia"
-CATEGORIES = (TRIVIA, MATHS, GUESSTIMATE, REACTION, ROCK_PAPER_SCISSORS, FIFTY_FIFTY, STAGE)
+MATHS, TRIVIA, ABOUT_US = "maths", "trivia", "about_us"  # about_us: questions about the family, from personas.json
+QUIZ_SUBJECTS = (MATHS, TRIVIA, ABOUT_US)
+CATEGORIES = (TRIVIA, ABOUT_US, MATHS, GUESSTIMATE, REACTION, ROCK_PAPER_SCISSORS, FIFTY_FIFTY, STAGE)
 
 CHOOSING, WAITING_TO_START, RUNNING, FINISHED = "choosing", "waiting_to_start", "running", "finished"
 
@@ -76,7 +77,7 @@ def category_of(a_duel: dict[str, Any]) -> str | None:
 
 
 def _fresh_duel(state: State, category: str, banks: dict[str, Any], rng: random.Random) -> dict[str, Any]:
-    is_a_quiz = category in (MATHS, TRIVIA)
+    is_a_quiz = category in QUIZ_SUBJECTS
     fresh: dict[str, Any] = {
         "kind": QUIZ if is_a_quiz else category,
         "status": WAITING_TO_START,

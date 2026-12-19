@@ -151,8 +151,9 @@ function gameCard(){
     <div class="row" style="margin-top:10px">${controls}<span style="flex:1"></span>${sure('reset', 'Nytt spel')}</div></div>`;
 }
 
-const CATEGORY_NAMES = {trivia: 'trivia', maths: 'matte', guesstimate: 'gissa siffran', reaction: 'reaktion', rps: 'sten-sax-påse', fifty_fifty: '50/50', stage: 'scen'};
+const CATEGORY_NAMES = {trivia: 'trivia', about_us: 'känner du familjen', maths: 'matte', guesstimate: 'gissa siffran', reaction: 'reaktion', rps: 'sten-sax-påse', fifty_fifty: '50/50', stage: 'scen'};
 const fmt = n => Number(n).toLocaleString('sv-SE');
+const POWER_TITLES = {shield: 'Sköld', freeze: 'Frys', cheat_sheet: 'Fusklapp', rematch: 'Revansch', challengers_pick: 'Utmanarens val', shuffle: 'Julkaos', swap: 'Byteshandel'};
 
 /* The phones run the duels. This card is for rescuing one: a phone that died, a pick made by mistake. */
 function stealCard(){
@@ -239,7 +240,9 @@ function playersCard(){
     const placeInLine = s.line.indexOf(p.id) + 1;
     const place = (p.gift !== null ? `<span class="tag">paket ${p.gift}</span>`
       : placeInLine > 0 ? `<span class="tag on">nr ${placeInLine} i kön</span>` : '');
-    const steal = `<span class="tag ${p.steal_attempts_left ? 'on' : ''}">${p.steal_attempts_left} stölder kvar</span>`;
+    const steal = `<span class="tag ${p.steal_attempts_left ? 'on' : ''}">${p.steal_attempts_left} stölder kvar</span>`
+      + (p.persona ? `<span class="tag">${esc(p.persona.name)}</span>` : '')
+      + (p.power ? `<span class="tag ${p.power.used ? '' : 'on'}">${POWER_TITLES[p.power.kind] || p.power.kind}${p.power.used ? ' (använd)' : ''}</span>` : '');
     const selfie = p.selfie ? `<img class="face" src="/photos/${esc(p.selfie)}" alt="">` : `<span class="face"></span>`;
     return `<li><div class="who" data-do="toggle" data-player="${p.id}">
       <span class="dot ${isConnected(p.id) ? 'on' : ''}" title="${isConnected(p.id) ? 'ansluten' : 'borta'}"></span>${selfie}

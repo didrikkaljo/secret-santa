@@ -14,7 +14,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from game import duel, rules
+from game import duel, powers, rules
 
 State = dict[str, Any]
 
@@ -29,18 +29,40 @@ def public_view(state: State) -> dict[str, Any]:
         "phase": state["phase"],
         "turn": rules.who_is_up(state),
         "line": list(state["line"]),
-        "players": copy.deepcopy(in_arrival_order),
+        "players": [_public_player(player) for player in in_arrival_order],
         "gifts": copy.deepcopy(sorted(state["gifts"].values(), key=lambda gift: gift["number"])),
         "steal": _public_steal(state["steal"]),
         "last_steal": copy.deepcopy(state["last_steal"]),
+        "last_power": copy.deepcopy(state.get("last_power")),
     }
+
+
+def _public_player(player: dict[str, Any]) -> dict[str, Any]:
+    """Which power a player holds is their secret. That they have used it is not: it was announced."""
+    shown = {key: copy.deepcopy(value) for key, value in player.items() if key != "power"}
+    shown["power_used"] = bool(player.get("power") and player["power"]["used"])
+    return shown
 
 
 def player_view(state: State, player_id: str) -> dict[str, Any]:
     """The public view plus which player this phone is."""
     view = public_view(state)
-    view["you"] = {"id": player_id}
+    view["you"] = {"id": player_id, "power": _own_power(state["players"].get(player_id, {})), "struck_out": _struck_out_for(state, player_id)}
     return view
+
+
+def _own_power(player: dict[str, Any]) -> dict[str, Any] | None:
+    power = player.get("power")
+    if power is None:
+        return None
+    return {"kind": power["kind"], "used": power["used"], **powers.POWERS[power["kind"]]}
+
+
+def _struck_out_for(state: State, player_id: str) -> list[str]:
+    """The two wrong options a Fusklapp took away, for its user only."""
+    steal = state.get("steal")
+    current = steal and steal["duel"].get("round")
+    return list(((current or {}).get("struck_out") or {}).get(player_id, []))
 
 
 def _public_steal(steal: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -54,6 +76,8 @@ def _public_steal(steal: dict[str, Any] | None) -> dict[str, Any] | None:
         "animation": steal["animation"],
         "takeover_ends_at": steal["takeover_ends_at"],
         "category_chosen": duel.category_is_chosen(steal),
+        "picker": steal.get("picker", steal["owner"]),
+        "rematched": bool(steal.get("rematched")),
         "duel": _public_duel(steal["duel"]) if duel.duel_has_started(steal) else None,
     }
 
@@ -96,4 +120,5 @@ def _public_round(full: dict[str, Any]) -> dict[str, Any]:
         "guesses": full.get("guesses"),
         "guesses_were_equally_close": full.get("guesses_were_equally_close", False),
         "count_up": full.get("count_up"),
+        "cheated": sorted(full.get("struck_out", {})),
     }

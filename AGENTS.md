@@ -1,6 +1,6 @@
 # Working on this repository
 
-A phone-and-big-screen party game. `README.md` has the game rules as players and the host see them; read it first.
+A phone-and-big-screen Christmas game. `README.md` has the game rules as players and the host see them; read it first.
 
 ## Layout
 
@@ -10,7 +10,9 @@ A phone-and-big-screen party game. `README.md` has the game rules as players and
 | `game/rules.py` | The core rules: join, start, unwrap, start a steal, resolve it, last call, end |
 | `game/duel.py` | What every duel shares: the category, the start, the winner on a draw |
 | `game/rounds.py` | The best-of-three duels: answers from the phones, votes from the room, the guesstimate count-up |
-| `game/phone_duel.py` | The duel moves a phone may make: the defender's pick, answers, votes, next round |
+| `game/phone_duel.py` | The duel moves a phone may make: the pick (with the handicap), answers, votes, next round |
+| `game/powers.py` | The superpowers: dealt one each at the start, used once, announced when used |
+| `game/personas.py` | Loads `personas.json`: who plays, their handicaps, and the family questions |
 | `game/questions.py` | Draws a question from a bank, without repeats until the bank is used up |
 | `game/tasks.py` | Loads the banks and draws stage tasks |
 | `game/host_actions.py` | The host's fixes: rename, move a gift, give back a steal, declare a winner |
@@ -22,6 +24,7 @@ A phone-and-big-screen party game. `README.md` has the game rules as players and
 | `static/host.html` | Admin page |
 | `static/play.html` | Phone page |
 | `static/challenger.js`, `.css` | The six takeover animations and all sound, synthesized in the browser |
+| `static/stickers.js` | The photo editor on the phone: colour filters and Christmas stickers, all done on the phone |
 
 ## How it fits together
 
@@ -33,14 +36,17 @@ A phone-and-big-screen party game. `README.md` has the game rules as players and
 - **Server-sent events.** `/events` sends the full view on every change and a ping every 5 seconds with the version
   number. Pages reconnect after 12 seconds of silence and fetch again when they are behind. A page never needs
   history: the latest view is everything.
-- **The phones run the game.** There is no host at the party: any player starts the game, the defender picks the
+- **The phones run the game.** Nobody has to sit out as host: any player starts the game, the defender picks the
   duel, the duelists answer on their phones and the others vote. The rules judge every answer on the server, so a
   phone sends what was answered, never who won. Lag must not decide a round: quiz answers are ordered by when the
   server received them, and the reaction test is timed on the phone itself. Anyone can move a duel on or count the
   votes so far, so a locked phone cannot hold up the game. The host page stays as the way to fix a stuck game.
 - **Secrecy.** The banks never leave the server except to the host. A round's answer, what each duelist answered,
-  and who voted for whom stay hidden until the round is closed. Any new field that reaches players goes through
-  `game/public_view.py`.
+  and who voted for whom stay hidden until the round is closed. Which superpower a player holds is theirs alone until
+  they use it, and a Fusklapp's struck-out options reach only its user. Any new field that reaches players goes
+  through `game/public_view.py`.
+- **Personas are private.** `personas.json` is about real people and is never committed; the fork is public.
+  `personas.example.json` shows the shape. The family questions' answers are in the banks, so they never reach a phone.
 - **The clock.** The only thing that moves on its own is resolving a finished steal, after its result has been on
   the screens for a few seconds (and after a guesstimate count-up has finished). Last call and the end follow from
   moves: the last unwrap opens last call, and the game ends when nobody has a steal attempt left.

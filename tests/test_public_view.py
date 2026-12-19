@@ -50,7 +50,7 @@ def test_the_task_is_shown_once_the_duel_starts():
 def test_a_phone_is_told_which_player_it_is_and_nothing_more():
     state, (_, bo, cy, _) = all_unwrapped(4)
     running = begin(start_steal(state, bo, 1, kind=duel.STAGE))
-    assert public_view.player_view(running, cy)["you"] == {"id": cy}
+    assert public_view.player_view(running, cy)["you"] == {"id": cy, "power": None, "struck_out": []}
 
 
 def test_the_answer_is_hidden_until_the_host_has_said_who_took_the_round():

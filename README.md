@@ -1,8 +1,9 @@
-# Secret Santa steal game (hemmafest-versionen)
+# Secret Santa steal game (pre-jul-versionen)
 
-Ett partyspel för julklappsbyte där paket kan stjälas. Alla spelar på mobilen och storskärmen visar paketen. När
-någon försöker stjäla spelas en animation. Den här versionen är en fork av Joel Källins spel, ombyggd för 5–6 personer
-hemma i soffan: ingen behöver sitta som värd, för mobilerna sköter duellerna själva. Allt är på svenska.
+Ett julklappsspel där paket kan stjälas. Alla spelar på mobilen och storskärmen visar paketen. När någon försöker
+stjäla spelas en animation. Den här versionen är en fork av Joel Källins spel, ombyggd för syskonens pre-jul med
+5–6 personer i soffan: ingen behöver sitta som värd, för mobilerna sköter duellerna själva. Alla har en hemlig
+superkraft, duellerna kan handla om familjen, och man kan klistra tomteluva på sin selfie. Allt är på svenska.
 
 Spelet körs på en laptop på samma wifi som mobilerna. Det behöver Python 3.11 eller senare och inga paket.
 
@@ -22,11 +23,26 @@ Host key:    <key>
 ```
 
 1. Öppna **Big screen** på TV:n. Klicka en gång för att slå på ljudet och tryck F för helskärm.
-2. Alla skannar QR-koden, skriver sitt namn och tar en selfie.
+2. Alla skannar QR-koden, väljer vem de är (om `personas.json` finns), skriver ett smeknamn och tar en selfie. Efter
+   fotot går det att lägga på klistermärken och ett färgfilter.
 3. När alla är med trycker någon på **Starta spelet** på sin mobil.
 
 **Host**-sidan behövs inte för att spela. Den är en nödutgång om något krånglar, till exempel en mobil som dör mitt i
 en duell, och nyckeln är bara din.
+
+## Personas: vilka som är med
+
+Skapa `personas.json` bredvid `server.py`, med `personas.example.json` som mall. Filen committas aldrig (den står i
+`.gitignore`), eftersom den handlar om riktiga personer och forken är publik. Utan filen väljer alla sitt eget namn.
+
+- **`personas`**: en per person, med `job`, `good_at`, `bad_at` och en rolig `tagline`. Storskärmen visar dem när
+  personen duellerar. `cant_pick` är ett handikapp: dueller personen inte får välja, eftersom de skulle vinna dem för
+  lätt. Möjliga dueller: `trivia`, `about_us`, `maths`, `guesstimate`, `reaction`, `rps`, `fifty_fifty`, `stage`.
+- **`about_us`**: frågor till duellen **Känner du familjen?**, där svaret är en av er (`answer` är personens `id`).
+  Frågor om en av duellanterna själva dras bara om inga andra finns kvar.
+- **`fifty_fifty`** och **`tasks`** (valfria): egna 50/50-påståenden och scenuppgifter, utöver de vanliga.
+
+Terminalen skriver ut vilka personas den hittade när servern startar.
 
 For a clean game, `./fresh-start.sh` moves the previous game to a `backup-<date>-data/` folder and starts an empty
 one. Nothing is deleted.
@@ -60,8 +76,17 @@ Settings, all optional, as environment variables:
 
    Alla dueller utom scen är bäst av 3 (sten, sax, påse: först till 2). Oavgjort går alltid till försvararen. Vem
    som helst kan trycka på **Nästa rond** och på **Räkna rösterna nu**, om någon har lagt undan mobilen.
-5. **En vunnen stöld** byter paketen. Om den som stal inte hade något paket än tar försvararen dennes plats i kön.
-6. **Slutet.** När sista paketet är öppnat blir det automatiskt sista chansen. Den som inte vill stjäla mer trycker
+5. **Superkrafter.** Alla får en hemlig superkraft när spelet startar och kan använda den en gång. Storskärmen
+   basunerar ut det när någon gör det.
+   - **Sköld:** stoppa en stöld av ditt paket innan duellen. Stöldförsöket är ändå förbrukat.
+   - **Frys:** valfritt paket kan inte stjälas förrän två stölder till är avgjorda.
+   - **Fusklapp:** i en flervalsfråga i din duell försvinner två fel svar, bara för dig.
+   - **Revansch:** förlorade du en duell? Kräv omspel innan paketen flyttas. Varje duell kan spelas om en gång.
+   - **Utmanarens val:** när du stjäl väljer du duell i stället för försvararen.
+   - **Julkaos:** alla paket blandas mellan alla som har ett. Låsta och frysta paket ligger kvar.
+   - **Byteshandel:** byt paket mellan två andra spelare.
+6. **En vunnen stöld** byter paketen. Om den som stal inte hade något paket än tar försvararen dennes plats i kön.
+7. **Slutet.** När sista paketet är öppnat blir det automatiskt sista chansen. Den som inte vill stjäla mer trycker
    **Jag är klar**. När ingen har några stölder kvar slutar spelet, och storskärmen visar vem som går hem med vad.
 
 ## When something goes wrong
@@ -88,7 +113,7 @@ The questions are plain JSON files in `game/banks/`. Only the admin page can see
 
 Every id must be unique within its file. A question is not asked again until its whole file has been used.
 
-The banks are in Swedish. The answers were checked for the 22 December party, but read through the ones you use.
+The banks are in Swedish. The answers were checked before the 22 December pre-jul, but read through the ones you use.
 
 ## Tests
 

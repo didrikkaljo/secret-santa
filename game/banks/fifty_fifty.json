@@ -19,5 +19,5 @@
   {"id": "countries", "wins": "Den som har besökt flest länder vinner", "opposite": "Den som har besökt minst antal länder vinner"},
   {"id": "name_length", "wins": "Den med längst fullständigt namn vinner", "opposite": "Den med kortast fullständigt namn vinner"},
   {"id": "birthplace", "wins": "Den som är född längst härifrån vinner", "opposite": "Den som är född närmast härifrån vinner"},
-  {"id": "arrived", "wins": "Den som kom först till festen vinner", "opposite": "Den som kom sist till festen vinner"}
+  {"id": "arrived", "wins": "Den som kom först i kväll vinner", "opposite": "Den som kom sist i kväll vinner"}
 ]

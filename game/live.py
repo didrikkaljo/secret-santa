@@ -20,7 +20,9 @@ from game import (
     duel,
     host_actions,
     identity,
+    personas,
     phone_duel,
+    powers,
     public_view,
     rounds,
     rules,
@@ -46,7 +48,7 @@ class Subscriber:
 
 # Host actions that are one pure move on the state. Each takes the live game and the request's arguments.
 HOST_MOVES: dict[str, Callable[["LiveGame", dict[str, Any]], dict[str, Any]]] = {
-    "start": lambda live, a: rules.start(live.state, live.rng),
+    "start": lambda live, a: powers.start_with_powers(live.state, live.rng),
     "last_call": lambda live, a: rules.last_call(live.state),
     "end": lambda live, a: rules.end(live.state),
     "skip_turn": lambda live, a: host_actions.skip_turn(live.state),
@@ -87,7 +89,7 @@ class LiveGame:
         *,
         clock: Callable[[], float] = time.time,
         rng: random.Random | None = None,
-        result_pause: float = 6.0,
+        result_pause: float = 8.0,
         data_folder: Path | None = None,
         play_url: str | None = None,
     ) -> None:
@@ -118,15 +120,32 @@ class LiveGame:
             player_id = identity.player_for_token(self.identity, token)
             return player_id if player_id in self.state["players"] else None
 
-    def join(self, name: str, selfie_data_url: object) -> str:
+    def join(self, name: str, selfie_data_url: object, persona_id: object = None) -> str:
         with self.lock:
             require(bool(selfie_data_url), "Ta en selfie för att vara med.")
-            rules.join(self.state, name, "checked-before-saving")  # refuse before a photo is stored
+            persona = self._persona_to_join_as(persona_id)
+            rules.join(self.state, name, "checked-before-saving", persona)  # refuse before a photo is stored
             selfie = store.save_photo(self.photos_folder, selfie_data_url)
-            new, player_id = rules.join(self.state, name, selfie)
+            new, player_id = rules.join(self.state, name, selfie, persona)
             self.identity, token = identity.issue_token(self.identity, player_id)
             self._commit(new, f"{new['players'][player_id]['name']} joined")
             return token
+
+    def _persona_to_join_as(self, persona_id: object) -> dict[str, Any] | None:
+        """With personas set up, everyone joins as one of them."""
+        if not self.banks.get("personas"):
+            return None
+        persona = personas.persona_in(self.banks, str(persona_id or ""))
+        require(persona is not None, "Välj vem du är först.")
+        return personas.public(persona)
+
+    def join_options(self) -> list[dict[str, Any]]:
+        """The personas to pick from on the join page: names only, and whether someone took it already."""
+        with self.lock:
+            return [
+                {"id": persona["id"], "name": persona["name"], "taken": rules.persona_is_taken(self.state, persona["id"])}
+                for persona in self.banks.get("personas", [])
+            ]
 
     def rejoin(self, code: str) -> str:
         """The new device gets the player; streams of the old device are told to let go."""
@@ -155,7 +174,7 @@ class LiveGame:
         """Any player can start the game: there is no host to wait for."""
         with self.lock:
             rules.player_in(self.state, player_id)
-            self._commit(rules.start(self.state, self.rng), f"{self._name(player_id)} started the game")
+            self._commit(powers.start_with_powers(self.state, self.rng), f"{self._name(player_id)} started the game")
 
     def stop_stealing(self, player_id: str) -> None:
         with self.lock:
@@ -177,6 +196,11 @@ class LiveGame:
     def count_votes(self, player_id: str) -> None:
         with self.lock:
             self._commit(phone_duel.count_votes(self.state, player_id), f"{self._name(player_id)} counted the votes")
+
+    def use_power(self, player_id: str, kind: str, args: dict[str, Any]) -> None:
+        with self.lock:
+            new = powers.use(self.state, player_id, kind, args, self.banks, self.rng, self.clock())
+            self._commit(new, f"{self._name(player_id)} used {kind}")
 
     def next_round(self, player_id: str) -> None:
         with self.lock:
@@ -251,7 +275,7 @@ class LiveGame:
             now = self.clock()
             result_is_on_the_screens = duel.duel_is_finished(steal) and not rounds.count_up_is_running(steal, now)
             result_has_been_shown = result_is_on_the_screens and self._has_lasted(
-                ("result", steal["id"]), self.result_pause, now
+                ("result", steal["id"], bool(steal.get("rematched"))), self.result_pause, now
             )
 
             if result_has_been_shown:
@@ -387,6 +411,7 @@ class LiveGame:
             view = public_view.player_view(self.state, subscriber.player_id)
         else:
             view = public_view.public_view(self.state)
+        view["about_us_questions"] = len(self.banks.get("about_us", []))
         view["now"] = self.clock()  # lets a page count down against the server's clock, not its own
         view["version"] = self.version()
         return json.dumps(view)

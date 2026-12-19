@@ -3,44 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Secret Santa</title>
+<title>Secret Santa · pre-jul</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0b0a1a;--panel:#141230;--line:#2a2650;--ink:#f4f1ff;--muted:#a29dc8;--red:#ff2d55;--gold:#ffd23f;--blue:#2f7bff;--green:#2fd27a}
+:root{--bg:#0a1f15;--panel:#12301f;--panel-2:#173d28;--line:#24503a;--ink:#fff8ea;--muted:#b9cdbf;--red:#c8102e;--gold:#e7b84f;--green:#3ccf7a;--snow:#ffffff}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:var(--bg);color:var(--ink);font:500 17px/1.45 system-ui,-apple-system,sans-serif}
-main{max-width:520px;margin:0 auto;padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
+html{background:radial-gradient(120% 80% at 50% -10%,#16422b 0%,var(--bg) 55%,#06130d 100%) fixed;min-height:100%}
+body{color:var(--ink);font:600 17px/1.45 Nunito,system-ui,-apple-system,sans-serif;min-height:100vh}
+/* falling snow: two layers of dots drifting at different speeds; behind everything, and never in the way of a tap */
+body::before,body::after{content:'';position:fixed;inset:-100% 0 0 0;pointer-events:none;z-index:0;
+  background-image:radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent 51%),radial-gradient(3px 3px at 90px 80px,#fff 50%,transparent 51%),
+    radial-gradient(2px 2px at 160px 140px,#fff 50%,transparent 51%),radial-gradient(2.5px 2.5px at 230px 50px,#fff 50%,transparent 51%);
+  background-size:260px 200px;opacity:.35;animation:snow 22s linear infinite}
+body::after{background-size:180px 160px;opacity:.22;animation-duration:34s;filter:blur(.6px)}
+@keyframes snow{to{transform:translateY(50%)}}
+@media (prefers-reduced-motion:reduce){body::before,body::after{animation:none}}
+main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
 h1{font-size:26px;line-height:1.15;font-weight:900}
-h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:8px}
+h1.title{font:700 46px/1 'Mountains of Christmas',Georgia,serif;color:var(--gold);text-align:center;margin:10px 0 4px;text-shadow:0 2px 0 #7a1020,0 0 24px rgba(231,184,79,.35)}
+h1.title::after{content:'🎄';display:block;font-size:30px;margin-top:4px}
+h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:8px;opacity:.9}
 p{color:var(--muted)}
 p b,li b{color:var(--ink)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
-.card.hot{border-color:var(--gold)}
-.card.alarm{border-color:var(--red)}
+a{color:var(--gold)}
+.card{position:relative;background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+/* the cards that ask something of you wear a candy-cane stripe */
+.card.hot,.card.alarm,.card.power{border:0;padding-top:22px;overflow:hidden}
+.card.hot::before,.card.alarm::before,.card.power::before{content:'';position:absolute;left:0;right:0;top:0;height:7px;
+  background:repeating-linear-gradient(-45deg,var(--red) 0 10px,#fff 10px 20px)}
+.card.hot{box-shadow:0 0 0 1px var(--gold),0 8px 30px rgba(231,184,79,.18)}
+.card.alarm{box-shadow:0 0 0 1px var(--red),0 8px 30px rgba(200,16,46,.25)}
+.card.power{background:linear-gradient(160deg,#2a1a4a,#1a1236);box-shadow:0 0 0 1px #9c7bff,0 8px 30px rgba(156,123,255,.25)}
+.card.power::before{background:repeating-linear-gradient(-45deg,#9c7bff 0 10px,#fff 10px 20px)}
+.card.power h2{color:#c9b8ff}
+.card.power.used{background:var(--panel);box-shadow:none;border:1px solid var(--line);padding-top:16px}
+.card.power.used::before{display:none}
+.card.news{background:linear-gradient(90deg,#9c7bff,#c8102e);color:#fff;font-size:18px;border:0;animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
+.card.news b{color:#fff}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.hint{font-size:14px;margin-top:8px;font-style:italic}
 .me{display:flex;align-items:center;gap:12px}
-.face{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#1d1a40;border:2px solid var(--line);flex:none}
-.face.small{width:34px;height:34px}
-.tag{display:inline-block;font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--muted);margin:4px 6px 0 0}
+.face{width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--panel-2);border:2px solid var(--gold);flex:none}
+.face.small{width:34px;height:34px;border-width:1px}
+.tag{display:inline-block;font-size:13px;font-weight:800;border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--muted);margin:4px 6px 0 0;background:rgba(0,0,0,.15)}
 .tag.on{color:var(--gold);border-color:var(--gold)}
-.btn{display:block;width:100%;margin-top:12px;border:0;border-radius:12px;padding:15px 16px;background:var(--gold);color:#1a1300;font:800 18px system-ui,sans-serif;text-align:center;cursor:pointer}
-.btn.red{background:var(--red);color:#fff}
-.btn.ghost{background:#1d1a40;color:var(--ink);border:1px solid var(--line)}
+.btn{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;padding:15px 16px;background:linear-gradient(180deg,#f3cd6a,var(--gold));color:#2a1a00;font:900 18px Nunito,system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 3px 0 #a17a22}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #a17a22}
+.btn.red{background:linear-gradient(180deg,#e0233f,var(--red));color:#fff;box-shadow:0 3px 0 #7a0a1c}
+.btn.ghost{background:rgba(0,0,0,.2);color:var(--ink);border:1px solid var(--line);box-shadow:none}
 .btn.picked{outline:3px solid var(--green)}
+.btn.struck{text-decoration:line-through;opacity:.3}
 .btn:disabled{opacity:.45}
 .btn.duel{text-align:left;padding:12px 14px}
-.btn.duel small{display:block;font:500 14px/1.3 system-ui,sans-serif;color:#4a3b00;margin-top:2px}
+.btn.duel small{display:block;font:600 14px/1.3 Nunito,system-ui,sans-serif;color:#5a4100;margin-top:2px}
 .vote{display:flex;align-items:center;gap:12px;text-align:left}
 .rps{display:flex;gap:10px}
 .rps .btn{font-size:34px;padding:14px 0}
 .rps .btn small{display:block;font-size:14px}
-input[type=text]{width:100%;margin-top:8px;background:#0d0b22;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:14px;font:600 18px system-ui,sans-serif}
+input[type=text]{width:100%;margin-top:8px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:14px;font:700 18px Nunito,system-ui,sans-serif}
+input[type=text]:focus{outline:2px solid var(--gold)}
 input[type=file]{display:none}
 ul{list-style:none}
 li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 li:first-child{border-top:0}
 li .grow{flex:1;min-width:0}
 li .mini{width:auto;margin:0;padding:8px 14px;font-size:15px}
-.thumb{width:52px;height:52px;border-radius:8px;object-fit:cover;background:#1d1a40;flex:none}
-.error{margin-top:12px;color:#ffb3c0;font-weight:700}
+.thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--panel-2);flex:none;border:1px solid var(--gold)}
+.error{margin-top:12px;color:#ffb3c0;font-weight:800}
 .btn.right{background:var(--green);color:#03170b;opacity:1}
 .answer{font-size:30px;line-height:1.1;font-weight:900;color:var(--gold);margin:12px 0 6px}
 .past{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:15px}
@@ -51,17 +82,18 @@ li .mini{width:auto;margin:0;padding:8px 14px;font-size:15px}
 .step{padding:22px 18px}
 .q{font-size:24px;font-weight:900;color:var(--ink);margin:6px 0 2px}
 .preview{display:block;width:120px;height:120px;border-radius:50%;object-fit:cover;margin:14px auto 0;border:3px solid var(--gold)}
-.pad{margin-top:12px;height:46vh;min-height:240px;border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;
-  font:900 30px/1.2 system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;cursor:pointer}
-.pad.ready{background:#1d1a40;border:2px dashed var(--gold);color:var(--gold)}
+.pad{margin-top:12px;height:46vh;min-height:240px;border-radius:18px;display:flex;align-items:center;justify-content:center;text-align:center;
+  font:900 30px/1.2 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;cursor:pointer}
+.pad.ready{background:rgba(0,0,0,.25);border:2px dashed var(--gold);color:var(--gold)}
 .pad.wait{background:var(--red);color:#fff}
 .pad.go{background:var(--green);color:#03170b}
-.pad.done{background:#1d1a40;color:var(--ink)}
-.locked{color:var(--muted);font-size:14px;font-weight:700}
+.pad.done{background:rgba(0,0,0,.25);color:var(--ink)}
+.locked{color:var(--muted);font-size:14px;font-weight:800}
 </style>
 </head>
 <body>
 <main id="app"><p>Laddar…</p></main>
+<script src="/static/stickers.js"></script>
 <script>
 (() => {
 const app = document.getElementById('app');
@@ -83,11 +115,16 @@ let busy = false;
 let stealTarget = null;   // gift number waiting for the second, confirming tap
 let confirming = null;    // 'start' or 'done' while waiting for the second, confirming tap
 let joinSelfie = null;    // data URL
+let joinOptions = [];     // the personas set up before the evening; none means everyone picks their own name
+let joinPersona = null;   // the persona this phone is joining as
+let armedPower = null;    // a superpower target waiting for the second, confirming tap
+let swapPicks = [];       // the two players picked for Byteshandel
 let typed = {key: null, text: ''};   // what is typed in a maths or guesstimate round, kept across redraws
 const myPicks = {};       // round key -> what this phone answered, to show it until the round closes
 
 const DUELS = {
   trivia:      {title: 'Trivia',          how: 'Flerval. Snabbast rätt svar tar ronden.'},
+  about_us:    {title: 'Känner du familjen?', how: 'Vem av oss…? Flerval, snabbast rätt svar tar ronden.'},
   maths:       {title: 'Matte',           how: 'Enkel huvudräkning. Snabbast rätt svar tar ronden.'},
   guesstimate: {title: 'Gissa siffran',   how: 'Skriv en gissning. Närmast tar ronden.'},
   reaction:    {title: 'Reaktionstest',   how: 'Tryck när skärmen blir grön. Snabbast tar ronden, tjuvstart förlorar.'},
@@ -95,7 +132,7 @@ const DUELS = {
   fifty_fifty: {title: '50/50',           how: 'Ett påstående om er två. De andra röstar om vem som stämmer.'},
   stage:       {title: 'Scen',            how: 'Båda gör samma uppgift. De andra röstar på bästa insatsen.'}
 };
-const DUEL_ORDER = ['trivia', 'maths', 'guesstimate', 'reaction', 'rps', 'fifty_fifty', 'stage'];
+const DUEL_ORDER = ['trivia', 'about_us', 'maths', 'guesstimate', 'reaction', 'rps', 'fifty_fifty', 'stage'];
 const RPS = [['sten', '✊', 'Sten'], ['sax', '✌️', 'Sax'], ['påse', '✋', 'Påse']];
 const rpsLabel = v => { const found = RPS.find(([key]) => key === v); return found ? `${found[1]} ${found[2]}` : esc(v); };
 
@@ -145,24 +182,6 @@ async function move(path, body){
   try { await post(path, body); }
   catch (e) { notice = e.message; }
   busy = false; render();
-}
-
-/* Photos are shrunk on the phone so an upload takes a second, not a minute. */
-function shrink(file, longestSide){
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, longestSide / Math.max(img.naturalWidth, img.naturalHeight));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.naturalWidth * scale);
-      canvas.height = Math.round(img.naturalHeight * scale);
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL('image/jpeg', 0.82));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Fotot gick inte att läsa. Försök igen.')); };
-    img.src = url;
-  });
 }
 
 /* ---------------- connection ---------------- */
@@ -225,7 +244,11 @@ async function boot(){
     try { keyring.set((await post('/api/rejoin', {code: rejoinCode})).token); }
     catch (e) { notice = e.message; }
   }
-  if (keyring.get()) checkKey(); else render();
+  if (keyring.get()) checkKey(); else loadJoinOptions();
+}
+async function loadJoinOptions(){
+  try { joinOptions = (await (await fetch('/api/info')).json()).personas || []; } catch (e) {}
+  render();
 }
 
 /* ---------------- screens ---------------- */
@@ -258,11 +281,21 @@ function draw(){
 
 function renderJoin(){
   const typedName = document.getElementById('name')?.value ?? '';
+  const pickAPersonaFirst = joinOptions.length > 0 && !joinPersona;
+  if (pickAPersonaFirst) {
+    app.innerHTML = `<h1 class="title">Secret Santa</h1>
+      <div class="card"><h2>Vem är du?</h2>${joinOptions.map(p => `<button class="btn ghost" data-do="persona" data-persona="${esc(p.id)}" ${p.taken ? 'disabled' : ''}>
+        ${esc(p.name)}${p.taken ? ' · redan med' : ''}</button>`).join('')}
+      ${notice ? `<p class="error">${esc(notice)}</p>` : ''}</div>`;
+    return;
+  }
+  const chosen = joinOptions.find(p => p.id === joinPersona);
   app.innerHTML = `
-    <h1>Secret Santa</h1>
+    <h1 class="title">Secret Santa</h1>
     <div class="card">
       <h2>Gå med i spelet</h2>
-      <input id="name" type="text" maxlength="24" placeholder="Ditt namn" autocomplete="off" value="${esc(typedName)}">
+      ${chosen ? `<p class="big">Hej ${esc(chosen.name)}!</p><p>Fel person? <a href="#" data-do="persona" data-persona="">Byt</a></p>` : ''}
+      <input id="name" type="text" maxlength="24" placeholder="${chosen ? 'Ditt smeknamn i kväll' : 'Ditt namn'}" autocomplete="off" value="${esc(typedName)}">
       ${joinSelfie ? `<img class="preview" src="${joinSelfie}" alt="Din selfie">` : ''}
       <label class="btn ghost">${joinSelfie ? 'Ta om selfien' : 'Ta en selfie'}
         <input id="selfie" type="file" accept="image/*" capture="user"></label>
@@ -279,6 +312,7 @@ const name = id => esc(player(id)?.name ?? 'någon');
 const gift = n => view.gifts.find(g => g.number === n);
 const STEALS_BEFORE_A_GIFT_LOCKS = 2;
 const isLocked = g => (g.times_stolen || 0) >= STEALS_BEFORE_A_GIFT_LOCKS;
+const isFrozen = g => (g.frozen_for_steals || 0) > 0;
 const stealsLeft = p => p.steal_attempts_left || 0;
 const stealsTag = n => n === 0 ? 'Inga stölder kvar' : n === 1 ? '1 stöld kvar' : `${n} stölder kvar`;
 
@@ -287,15 +321,78 @@ function header(me){
   const place = me.gift !== null ? `Har paket ${me.gift}` : placeInLine === 1 ? 'Din tur' : placeInLine > 1 ? `Nr ${placeInLine} i kön` : 'Väntar på start';
   return `<div class="me">${face(me)}<div>
     <h1>${esc(me.name)}</h1>
-    <span class="tag">${place}</span><span class="tag ${stealsLeft(me) ? 'on' : ''}">${stealsTag(stealsLeft(me))}</span>
+    ${me.persona ? `<span class="tag">${esc(me.persona.name)}</span>` : ''}<span class="tag">${place}</span><span class="tag ${stealsLeft(me) ? 'on' : ''}">${stealsTag(stealsLeft(me))}</span>
   </div></div>`;
 }
 
 function body(me){
   if (view.phase === 'lobby') return lobby();
   if (view.phase === 'ended') return ended(me);
-  if (view.steal) return stealScreen(me) + afterTheSteal(me);
-  return turnCard(me) + lastStealCard() + stealList(me);
+  if (view.steal) return powerNews() + stealScreen(me) + powerCard(me) + afterTheSteal(me);
+  return powerNews() + turnCard(me) + powerCard(me) + lastStealCard() + stealList(me);
+}
+
+/* ---- superpowers ---- */
+const POWER_NEWS_SECONDS = 9;
+let powerNewsEnd = null;
+function powerNews(){
+  const used = view.last_power;
+  const isFresh = used && serverNow() - used.at < POWER_NEWS_SECONDS;
+  if (!isFresh) return '';
+  clearTimeout(powerNewsEnd);
+  powerNewsEnd = setTimeout(render, (used.at + POWER_NEWS_SECONDS - serverNow()) * 1000 + 100);
+  const target = used.kind === 'freeze' ? ` på paket ${used.target}` : used.kind === 'swap' && used.target ? `: ${used.target.map(name).join(' och ')} bytte paket` : '';
+  return `<div class="card news">⚡ <b>${name(used.player)}</b> använde <b>${esc(used.title)}</b>${target}!</div>`;
+}
+
+function powerCard(me){
+  const power = view.you.power;
+  if (!power) return '';
+  if (power.used) return `<div class="card power used"><h2>Din superkraft</h2><p><b>${esc(power.title)}</b> är använd.</p></div>`;
+  return `<div class="card power"><h2>⚡ Din hemliga superkraft</h2><p class="big">${esc(power.title)}</p><p>${esc(power.text)}</p>${powerControls(me, power)}</div>`;
+}
+
+const powerHint = text => `<p class="hint">${text}</p>`;
+const powerButton = (key, label, extra = '') => armedPower === key
+  ? `<button class="btn red" data-do="power" data-power-key="${key}" ${extra} ${busy ? 'disabled' : ''}>Säker? ${label}</button>`
+  : `<button class="btn" data-do="arm_power" data-power-key="${key}">${label}</button>`;
+const canBeMoved = g => !isLocked(g) && !isFrozen(g);
+
+function powerControls(me, power){
+  const s = view.steal, d = s && s.duel, inPlay = ['picking', 'last_call'].includes(view.phase);
+  const iDuel = s && (s.stealer === me.id || s.owner === me.id);
+  switch (power.kind) {
+    case 'shield':
+      return s && s.owner === me.id && !d ? powerButton('shield', '🛡️ Stoppa stölden') : powerHint('Används när någon försöker stjäla ditt paket, innan duellen.');
+    case 'challengers_pick':
+      return s && s.stealer === me.id && !d && s.picker !== me.id ? powerButton('challengers_pick', '🎯 Jag väljer duell') : powerHint('Används när du själv stjäl, innan duellen är vald.');
+    case 'cheat_sheet': {
+      const r = d && d.round;
+      const usable = iDuel && r && r.is_open && r.options && !r.answered.includes(me.id);
+      return usable ? powerButton('cheat_sheet', '📜 Ta bort två fel svar') : powerHint('Används i din egen duell när en flervalsfråga visas.');
+    }
+    case 'rematch': {
+      const iLost = iDuel && d && d.status === 'finished' && d.winner !== me.id && !s.rematched;
+      return iLost ? powerButton('rematch', '🔁 Kräv omspel!') : powerHint('Knappen dyker upp här om du förlorar en duell. Var snabb!');
+    }
+    case 'freeze': {
+      if (!inPlay) return '';
+      const freezable = view.gifts.filter(g => !isLocked(g) && !isFrozen(g) && !(s && s.gift === g.number));
+      if (!freezable.length) return powerHint('Inget paket går att frysa just nu.');
+      return freezable.map(g => powerButton('freeze:' + g.number, `❄️ Frys paket ${g.number} (${name(g.holder)})`, `data-gift="${g.number}"`)).join('');
+    }
+    case 'shuffle':
+      return inPlay && !s ? powerButton('shuffle', '🎲 Blanda alla paket!') : powerHint('Kan användas när ingen stöld pågår.');
+    case 'swap': {
+      if (!inPlay || s) return powerHint('Kan användas när ingen stöld pågår.');
+      const candidates = view.players.filter(p => p.id !== me.id && p.gift !== null && canBeMoved(gift(p.gift)));
+      if (candidates.length < 2) return powerHint('Det finns inte två paket att byta just nu.');
+      const picks = candidates.map(p => `<button class="btn ghost ${swapPicks.includes(p.id) ? 'picked' : ''}" data-do="swap_pick" data-player="${p.id}">${esc(p.name)} · paket ${p.gift}</button>`).join('');
+      const ready = swapPicks.length === 2 ? powerButton('swap', `🔄 Byt mellan ${swapPicks.map(name).join(' och ')}`) : powerHint('Välj två spelare.');
+      return picks + ready;
+    }
+  }
+  return '';
 }
 
 function lobby(){
@@ -306,7 +403,7 @@ function lobby(){
   return `<div class="card hot"><h2>Du är med</h2><p class="big">Starta när alla har gått med.</p>
       <p>Alla kan trycka på start. Turordningen lottas.</p>${start}</div>
     <div class="card"><h2>${view.players.length} med i spelet</h2><ul>${view.players.map(p =>
-      `<li>${face(p, 'small')}<span class="grow"><b>${esc(p.name)}</b></span></li>`).join('')}</ul></div>`;
+      `<li>${face(p, 'small')}<span class="grow"><b>${esc(p.name)}</b>${p.persona ? ` <span style="color:var(--muted)">(${esc(p.persona.name)})</span>` : ''}</span></li>`).join('')}</ul></div>`;
 }
 
 function ended(me){
@@ -359,8 +456,9 @@ function afterTheSteal(me){
 function lastStealCard(){
   const last = view.last_steal;
   if (!last) return '';
-  return `<div class="card"><h2>Senaste stölden</h2><p><b>${name(last.stealer)}</b> ${last.stealer_won
-    ? `tog paket ${last.gift} från <b>${name(last.owner)}</b>.` : `misslyckades med att ta paket ${last.gift} från <b>${name(last.owner)}</b>.`}</p></div>`;
+  const what = last.shielded ? `studsade på <b>${name(last.owner)}</b>s sköld 🛡️ och fick inte paket ${last.gift}.`
+    : last.stealer_won ? `tog paket ${last.gift} från <b>${name(last.owner)}</b>.` : `misslyckades med att ta paket ${last.gift} från <b>${name(last.owner)}</b>.`;
+  return `<div class="card"><h2>Senaste stölden</h2><p><b>${name(last.stealer)}</b> ${what}</p></div>`;
 }
 
 function stealList(me){
@@ -370,6 +468,7 @@ function stealList(me){
   const row = g => {
     const aimed = stealTarget === g.number;
     const button = isLocked(g) ? '<span class="locked">🔒 Låst</span>'
+      : isFrozen(g) ? `<span class="locked">❄️ Fryst ${g.frozen_for_steals}</span>`
       : !canSteal ? ''
       : aimed ? `<button class="btn red mini" data-do="steal" data-gift="${g.number}" ${busy ? 'disabled' : ''}>Säker?</button>`
       : `<button class="btn ghost mini" data-do="aim" data-gift="${g.number}">Stjäl</button>`;
@@ -389,7 +488,7 @@ function stealScreen(me){
     : iAmOwner ? `${name(s.stealer)} vill ha ditt paket ${s.gift}!`
     : `${name(s.stealer)} försöker stjäla paket ${s.gift} från ${name(s.owner)}`;
   let inner;
-  if (!d) inner = beforeTheDuel(s, iAmOwner);
+  if (!d) inner = beforeTheDuel(s, me);
   else if (duelIsShownAsFinished(d)) inner = `<p class="big">${name(d.winner)} vinner duellen!</p>${d.kind === 'stage' ? stageVotes(s, d) : score(s, d) + earlierRounds(s, d)}`;
   else if (d.kind === 'stage') inner = stage(s, d, me, iDuel);
   else inner = rounds(s, d, me, iDuel);
@@ -398,14 +497,20 @@ function stealScreen(me){
 
 /* The defender picks the duel, once the takeover on the big screen is over. */
 let takeoverEnd = null;
-function beforeTheDuel(s, iAmOwner){
+function beforeTheDuel(s, me){
   const takeoverIsPlaying = serverNow() < s.takeover_ends_at;
   if (takeoverIsPlaying) { clearTimeout(takeoverEnd); takeoverEnd = setTimeout(render, (s.takeover_ends_at - serverNow()) * 1000 + 100); }
-  if (!iAmOwner) return `<h2>Duell på väg</h2><p class="big">${name(s.owner)} väljer duell…</p>`;
-  const options = DUEL_ORDER.map(key => `<button class="btn duel" data-do="pick" data-category="${key}" ${busy || takeoverIsPlaying ? 'disabled' : ''}>
-    ${DUELS[key].title}<small>${DUELS[key].how}</small></button>`).join('');
-  return `<h2>Du försvarar</h2><p class="big">Välj duell${takeoverIsPlaying ? ' (strax…)' : ''}</p>
-    <p>Oavgjort går alltid till dig.</p>${options}`;
+  const stealerPicks = s.picker === s.stealer;
+  if (s.picker !== me.id) return `<h2>Duell på väg</h2><p class="big">${name(s.picker)} väljer duell…</p>${stealerPicks ? '<p>🎯 Utmanarens val!</p>' : ''}`;
+  const tooEasy = (me.persona && me.persona.cant_pick) || [];
+  const offered = DUEL_ORDER.filter(key => key !== 'about_us' || view.about_us_questions > 0);
+  const options = offered.map(key => {
+    const isTooEasy = tooEasy.includes(key);
+    return `<button class="btn duel" data-do="pick" data-category="${key}" ${busy || takeoverIsPlaying || isTooEasy ? 'disabled' : ''}>
+      ${DUELS[key].title}<small>${isTooEasy ? 'För lätt för dig! 😏' : DUELS[key].how}</small></button>`;
+  }).join('');
+  return `<h2>${stealerPicks ? 'Utmanarens val' : 'Du försvarar'}</h2><p class="big">Välj duell${takeoverIsPlaying ? ' (strax…)' : ''}</p>
+    <p>Oavgjort går alltid till försvararen.</p>${options}`;
 }
 
 /* A guesstimate round is counted up on the big screen. Until that is over the phone keeps the result to itself. */
@@ -491,8 +596,10 @@ function answerControls(s, d, r, me){
   }
   if (d.kind === 'rps') return `<p class="big">Välj i hemlighet</p><div class="rps">${RPS.map(([value, emoji, label]) =>
     `<button class="btn ghost" data-do="answer" data-value="${value}" ${busy ? 'disabled' : ''}>${emoji}<small>${label}</small></button>`).join('')}</div>`;
-  if (r.options) return `${question}${r.options.map(option =>
-    `<button class="btn ghost" data-do="answer" data-value="${esc(option)}" ${busy ? 'disabled' : ''}>${esc(option)}</button>`).join('')}`;
+  if (r.options) return `${question}${r.options.map(option => {
+    const struckOut = view.you.struck_out.includes(option);
+    return `<button class="btn ghost ${struckOut ? 'struck' : ''}" data-do="answer" data-value="${esc(option)}" ${busy || struckOut ? 'disabled' : ''}>${esc(option)}</button>`;
+  }).join('')}`;
   if (typed.key !== key) typed = {key, text: ''};
   const isGuess = d.kind === 'guesstimate';
   const unit = r.unit ? `<p>Svara i <b>${esc(r.unit)}</b>.</p>` : '';
@@ -578,6 +685,21 @@ app.addEventListener('click', e => {
   if (!target || target.disabled) return;
   const what = target.dataset.do;
   if (what === 'join') return join();
+  if (what === 'persona') { e.preventDefault(); joinPersona = target.dataset.persona || null; notice = ''; return render(); }
+  if (what === 'arm_power') { armedPower = target.dataset.powerKey; notice = ''; return render(); }
+  if (what === 'swap_pick') {
+    const id = target.dataset.player;
+    swapPicks = swapPicks.includes(id) ? swapPicks.filter(p => p !== id) : [...swapPicks, id].slice(-2);
+    armedPower = null; return render();
+  }
+  if (what === 'power') {
+    const kind = view.you.power.kind;
+    const body = {kind};
+    if (target.dataset.gift) body.gift = Number(target.dataset.gift);
+    if (kind === 'swap') body.players = swapPicks;
+    armedPower = null; swapPicks = [];
+    return move('/api/power', body);
+  }
   if (what === 'aim') { stealTarget = Number(target.dataset.gift); notice = ''; return render(); }
   if (what === 'steal') return move('/api/steal', {gift: Number(target.dataset.gift)});
   if (what === 'confirm') { confirming = target.dataset.what; notice = ''; return render(); }
@@ -607,8 +729,15 @@ app.addEventListener('change', async e => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
   try {
-    if (e.target.id === 'selfie') { joinSelfie = await shrink(file, 640); notice = ''; render(); }
-    if (e.target.id === 'giftphoto') { await move('/api/unwrap', {photo: await shrink(file, 1280)}); }
+    e.target.value = '';   // the same photo can be picked again after a cancelled edit
+    if (e.target.id === 'selfie') {
+      const edited = await PhotoEditor.open(file, 640);
+      if (edited) { joinSelfie = edited; notice = ''; render(); }
+    }
+    if (e.target.id === 'giftphoto') {
+      const edited = await PhotoEditor.open(file, 1280);
+      if (edited) await move('/api/unwrap', {photo: edited});
+    }
   } catch (err) { notice = err.message; render(); }
 });
 
@@ -616,7 +745,7 @@ async function join(){
   const typedName = document.getElementById('name').value;
   busy = true; notice = ''; render();
   try {
-    keyring.set((await post('/api/join', {name: typedName, selfie: joinSelfie})).token);
+    keyring.set((await post('/api/join', {name: typedName, selfie: joinSelfie, persona: joinPersona})).token);
     joinSelfie = null;
     connect();
   } catch (e) { notice = e.message; }

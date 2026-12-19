@@ -6,29 +6,55 @@
 <title>Secret Santa — storskärm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=Rubik:wght@500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=Mountains+of+Christmas:wght@700&family=Rubik:wght@500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/challenger.css">
 <style>
-:root{--bg:#0b0a1a;--panel:#141230;--line:#2a2650;--ink:#f4f1ff;--muted:#a29dc8;--red:#ff2d55;--gold:#ffd23f;--blue:#2f7bff;--green:#2fd27a}
+:root{--bg:#0a1f15;--panel:#12301f;--line:#24503a;--ink:#fff8ea;--muted:#b9cdbf;--red:#e0233f;--gold:#e7b84f;--blue:#3ccf7a;--green:#3ccf7a}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif}
 body{background:
-  radial-gradient(60vw 40vw at 85% -10%, rgba(255,45,85,.18), transparent 60%),
-  radial-gradient(50vw 40vw at -10% 110%, rgba(47,123,255,.16), transparent 60%),
-  var(--bg)}
+  radial-gradient(60vw 40vw at 85% -10%, rgba(224,35,63,.22), transparent 60%),
+  radial-gradient(50vw 40vw at -10% 110%, rgba(231,184,79,.12), transparent 60%),
+  radial-gradient(120% 90% at 50% 0%, #16422b, var(--bg) 60%, #06130d)}
+/* falling snow, behind everything */
+body::before,body::after{content:'';position:fixed;inset:-100% 0 0 0;pointer-events:none;z-index:0;
+  background-image:radial-gradient(3px 3px at 30px 40px,#fff 50%,transparent 51%),radial-gradient(4px 4px at 140px 120px,#fff 50%,transparent 51%),
+    radial-gradient(2.5px 2.5px at 240px 200px,#fff 50%,transparent 51%),radial-gradient(3.5px 3.5px at 330px 70px,#fff 50%,transparent 51%);
+  background-size:380px 280px;opacity:.28;animation:snow 30s linear infinite}
+body::after{background-size:260px 220px;opacity:.18;animation-duration:46s;filter:blur(1px)}
+@keyframes snow{to{transform:translateY(50%)}}
+#root{position:relative;z-index:1}
+/* candy-cane stripes on the board and the queue, gold frames on the gifts */
+.board,.line{position:relative;overflow:hidden}
+.board::before,.line::before{content:'';position:absolute;left:0;right:0;top:0;height:1vh;background:repeating-linear-gradient(-45deg,var(--red) 0 1.4vh,#fff 1.4vh 2.8vh)}
+.gift{box-shadow:0 0 0 .25vh rgba(231,184,79,.55)}
+/* a used superpower, announced over everything */
+.power-banner{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:400;display:flex;align-items:center;gap:3vh;
+  padding:4vh 5vh;border-radius:3vh;background:linear-gradient(135deg,#3b2470,#1a1236 60%,#7a1020);box-shadow:0 0 0 .5vh #9c7bff,0 0 12vh rgba(156,123,255,.6);
+  animation:power-in .6s cubic-bezier(.2,.9,.3,1.3);max-width:86vw}
+.power-icon{font-size:16vh;line-height:1;animation:power-spin 1.4s ease-in-out infinite alternate}
+.power-title{font-size:6.4vh;line-height:1.05;color:#fff}
+.power-detail{font-size:3.4vh;font-weight:700;color:#e5dcff;margin-top:1vh}
+.power-banner .mono{color:#c9b8ff;font-size:2vh}
+@keyframes power-in{from{transform:translate(-50%,-50%) scale(.3) rotate(-8deg);opacity:0}}
+@keyframes power-spin{to{transform:rotate(12deg) scale(1.08)}}
+/* who the duelists are, from personas.json */
+.persona{margin-top:1vh;font-size:2vh;font-weight:700;line-height:1.35;color:var(--ink)}
+.persona .mono{font-size:1.4vh;color:var(--gold)}
+.persona .tagline{font-style:italic;color:var(--muted);margin-top:.4vh}
 #root{height:100vh;display:flex;flex-direction:column;padding:2.2vh 2vw;gap:2vh}
 .display{font-family:Bungee,Impact,sans-serif;letter-spacing:.01em}
 .mono{font-family:'Space Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 header{display:flex;align-items:center;justify-content:space-between;gap:2vw;flex:none}
-header h1{font-size:4.4vh;line-height:1}
-header h1 span{color:var(--red)}
+header h1.display{font:700 6vh/1 'Mountains of Christmas',Georgia,serif;color:var(--gold);text-shadow:0 .3vh 0 #7a1020;letter-spacing:0}
+header h1 span{color:var(--red);text-shadow:0 .3vh 0 #fff3}
 .status{font-size:2.6vh;font-weight:900;text-align:right;margin-left:auto}
 /* the join code stays up all game: a closed tab comes back as the same player by scanning it */
 .back-in{display:flex;align-items:center;gap:1.2vh;flex:none}
 .back-in img{height:11vh;width:11vh;border-radius:.8vh;display:block}
 .back-in .mono{font-size:1.5vh;line-height:1.5;text-align:right}
 .status b{color:var(--gold)}
-.face{border-radius:50%;object-fit:cover;background:#1d1a40;border:.3vh solid var(--line);flex:none;aspect-ratio:1}
+.face{border-radius:50%;object-fit:cover;background:#173d28;border:.3vh solid var(--line);flex:none;aspect-ratio:1}
 span.face{display:inline-flex;align-items:center;justify-content:center;font-weight:900;color:var(--muted)}
 
 /* lobby */
@@ -48,7 +74,7 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .play{flex:1;display:grid;grid-template-columns:24vw 1fr;gap:2vw;min-height:0}
 .line{background:var(--panel);border:1px solid var(--line);border-radius:2vh;padding:2vh;overflow:hidden;display:flex;flex-direction:column;gap:1.2vh}
 .line h2,.wall h2{font-size:1.7vh}
-.step{display:flex;align-items:center;gap:1.4vh;background:#1d1a40;border:.3vh solid var(--line);border-radius:1.6vh;padding:1.3vh 1.4vh}
+.step{display:flex;align-items:center;gap:1.4vh;background:#173d28;border:.3vh solid var(--line);border-radius:1.6vh;padding:1.3vh 1.4vh}
 .step.on-stage{border-color:var(--gold);padding:1.8vh 1.4vh}
 .step-n{font-size:3.4vh;width:4.4vh;height:4.4vh;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;flex:none}
 .step.on-stage .step-n{background:var(--gold);color:#1a1300}
@@ -101,7 +127,7 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .board .text b{color:var(--ink)}
 .gold{color:var(--gold)}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:1.6vh;width:min(80vw,140vh)}
-.choice{background:#1d1a40;border:.3vh solid var(--line);border-radius:1.4vh;padding:1.8vh;font-size:3.4vh;font-weight:900}
+.choice{background:#173d28;border:.3vh solid var(--line);border-radius:1.4vh;padding:1.8vh;font-size:3.4vh;font-weight:900}
 .choice.right{background:var(--green);border-color:var(--green);color:#03170b}
 .question{font-size:5.4vh;font-weight:900;line-height:1.1}
 .pips{display:inline-flex;gap:.8vh;vertical-align:middle}
@@ -117,8 +143,8 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .countup .number{font-family:Anton,Impact,sans-serif;font-size:10vh;line-height:1;font-variant-numeric:tabular-nums}
 .countup .number small{font-size:4vh;color:var(--muted);margin-left:1vh}
 .countup.stopped .number{color:var(--gold);animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
-.track{position:relative;width:76%;height:3vh;margin:9.4vh 0;background:#1d1a40;border:.3vh solid var(--line);border-radius:99px}
-.track .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:linear-gradient(90deg,#7a5cff,var(--gold))}
+.track{position:relative;width:76%;height:3vh;margin:9.4vh 0;background:#173d28;border:.3vh solid var(--line);border-radius:99px}
+.track .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:linear-gradient(90deg,#e0233f,var(--gold))}
 .track .zero{position:absolute;left:0;top:calc(100% + 1vh);font-size:1.6vh}
 .flag{position:absolute;left:0;transform:translateX(-50%);display:flex;align-items:center;gap:1vh;white-space:nowrap;background:var(--panel);border:.3vh solid var(--line);border-radius:1.4vh;padding:.7vh 1.4vh .7vh .7vh;font-weight:900;font-size:2.6vh;transition:box-shadow .3s,opacity .5s,transform .3s}
 .flag .face{width:5vh}
@@ -175,8 +201,30 @@ function render(){
     : view.phase === 'ended' ? finale()
     : view.steal ? duel()
     : table();
-  root.innerHTML = header() + screen;
+  root.innerHTML = header() + screen + powerBanner();
   paintCountUp();
+}
+
+/* A used superpower is announced for a while over whatever the screen shows. */
+const POWER_BANNER_SECONDS = 7;
+const POWER_ICONS = {shield: '🛡️', freeze: '❄️', cheat_sheet: '📜', rematch: '🔁', challengers_pick: '🎯', shuffle: '🎲', swap: '🔄'};
+let powerBannerEnd = null;
+function powerBanner(){
+  const used = view.last_power;
+  const isFresh = used && serverNow() - used.at < POWER_BANNER_SECONDS;
+  if (!isFresh) return '';
+  clearTimeout(powerBannerEnd);
+  powerBannerEnd = setTimeout(render, (used.at + POWER_BANNER_SECONDS - serverNow()) * 1000 + 100);
+  const detail = used.kind === 'freeze' ? `Paket ${used.target} är fryst i två stölder`
+    : used.kind === 'swap' && used.target ? `${used.target.map(id => esc(nameOf(id))).join(' och ')} byter paket`
+    : used.kind === 'shuffle' ? 'Alla paket byter ägare!'
+    : used.kind === 'shield' ? 'Stölden studsar!'
+    : used.kind === 'rematch' ? 'Duellen spelas om!'
+    : used.kind === 'challengers_pick' ? 'Utmanaren väljer duell'
+    : used.kind === 'cheat_sheet' ? 'Två fel svar försvinner' : '';
+  return `<div class="power-banner"><div class="power-icon">${POWER_ICONS[used.kind] || '⚡'}</div>
+    <div><div class="mono">Superkraft</div><div class="display power-title">${esc(nameOf(used.player))} använder ${esc(used.title)}!</div>
+    <div class="power-detail">${detail}</div></div></div>`;
 }
 
 function header(){
@@ -232,7 +280,7 @@ function table(){
   </div>`;
   const cards = view.gifts.map(g => {
     const holder = player(g.holder);
-    const stolen = isLocked(g) ? ' 🔒' : g.times_stolen ? ` <span style="font-size:1.8vh">stulet ${g.times_stolen}×</span>` : '';
+    const stolen = isLocked(g) ? ' 🔒' : (g.frozen_for_steals || 0) > 0 ? ` ❄️<span style="font-size:1.8vh">${g.frozen_for_steals}</span>` : g.times_stolen ? ` <span style="font-size:1.8vh">stulet ${g.times_stolen}×</span>` : '';
     return `<div class="gift"><img src="${photo(esc(g.photo))}" alt=""><div class="tagn display">${g.number}${stolen}</div>
       <div class="holder">${face(holder, 'width:5.4vh')}<span>${esc(holder?.name ?? '')}</span></div></div>`;
   }).join('');
@@ -245,8 +293,9 @@ function table(){
 function lastSteal(){
   const last = view.last_steal;
   if (!last) return '';
-  return `<div class="ticker">Senaste stölden: <b>${esc(nameOf(last.stealer))}</b> ${last.stealer_won
-    ? `tog paket ${last.gift} från <b>${esc(nameOf(last.owner))}</b>` : `misslyckades med att ta paket ${last.gift} från <b>${esc(nameOf(last.owner))}</b>`}</div>`;
+  const what = last.shielded ? `studsade på <b>${esc(nameOf(last.owner))}</b>s sköld 🛡️`
+    : last.stealer_won ? `tog paket ${last.gift} från <b>${esc(nameOf(last.owner))}</b>` : `misslyckades med att ta paket ${last.gift} från <b>${esc(nameOf(last.owner))}</b>`;
+  return `<div class="ticker">Senaste stölden: <b>${esc(nameOf(last.stealer))}</b> ${what}</div>`;
 }
 
 function finale(){
@@ -268,7 +317,7 @@ function duel(){
     if (finished) classes.push(d.winner === id ? 'won' : 'out');
     return `<div class="${classes.join(' ')}">${face(player(id), 'width:16vh')}<div class="who">
       <div class="role mono">${role === 'stealer' ? 'Utmanare' : 'Försvarare'}</div>
-      <div class="nm">${esc(nameOf(id))}</div><div class="mark">${mark(s, d, id)}</div></div></div>`;
+      <div class="nm">${esc(nameOf(id))}</div><div class="mark">${mark(s, d, id)}</div>${d ? '' : personaCard(player(id))}</div></div>`;
   };
   return `<div class="duel">
     <div class="versus">${side(s.stealer, 'stealer')}
@@ -280,6 +329,7 @@ function duel(){
 const DUELS = {
   maths: ['Matteduell', 'Svara på mobilen · snabbast rätt svar tar ronden'],
   trivia: ['Triviaduell', 'Svara på mobilen · snabbast rätt svar tar ronden'],
+  about_us: ['Känner du familjen?', 'Vem av oss…? Svara på mobilen · snabbast rätt svar tar ronden'],
   guesstimate: ['Gissa siffran', 'Gissa på mobilen · närmast tar ronden · lika nära går till försvararen'],
   reaction: ['Reaktionstest', 'Tryck när mobilen blir grön · snabbast tar ronden · tjuvstart förlorar'],
   rps: ['Sten, sax, påse', 'Välj i hemlighet på mobilen · oavgjort spelas om'],
@@ -289,8 +339,18 @@ const DUELS = {
 const RPS = {sten: '✊', sax: '✌️', 'påse': '✋'};
 
 /* the line under each duelist's name: the rounds won */
+/* Who they are, from personas.json: on the screen while the duel is being picked. */
+function personaCard(p){
+  const persona = p && p.persona;
+  if (!persona) return '';
+  const line = (label, items) => items && items.length ? `<div><span class="mono">${label}</span> ${items.map(esc).join(', ')}</div>` : '';
+  return `<div class="persona">${persona.job ? `<div><span class="mono">Jobbar som</span> ${esc(persona.job)}</div>` : ''}
+    ${line('Bra på', persona.good_at)}${line('Dålig på', persona.bad_at)}
+    ${persona.tagline ? `<div class="tagline">”${esc(persona.tagline)}”</div>` : ''}</div>`;
+}
+
 function mark(s, d, id){
-  if (!d) return id === s.owner ? 'väljer duell' : '';
+  if (!d) return id === s.picker ? 'väljer duell' : '';
   if (d.kind === 'stage') return '';
   const r = d.round;
   const hasAnsweredThisRound = r && r.is_open && r.answered && r.answered.includes(id);
@@ -340,9 +400,9 @@ function votesSoFar(voted){
 }
 
 function question(s, d){
-  if (!d) return `<div class="kind mono">Försvararen väljer</div>
-    <div class="headline display">${esc(nameOf(s.owner))} väljer duell</div>
-    <div class="text"><b>Trivia · Matte · Gissa siffran · Reaktion · Sten-sax-påse · 50/50 · Scen</b></div>
+  if (!d) return `<div class="kind mono">${s.picker === s.stealer ? '🎯 Utmanarens val' : 'Försvararen väljer'}</div>
+    <div class="headline display">${esc(nameOf(s.picker))} väljer duell</div>
+    <div class="text"><b>Trivia · ${view.about_us_questions ? 'Känner du familjen? · ' : ''}Matte · Gissa siffran · Reaktion · Sten-sax-påse · 50/50 · Scen</b></div>
     <div class="text">Välj på mobilen.</div>`;
   if (duelIsShownAsFinished(d)) {
     const stealerWon = d.winner === s.stealer;
@@ -470,6 +530,8 @@ function runCountUp(){
 
 /* ---------------- takeover and sound cues ---------------- */
 function reactTo(now, before){
+  const powerWasJustUsed = now.last_power && (!before || !before.last_power || before.last_power.id !== now.last_power.id);
+  if (powerWasJustUsed) { Challenger.fx.glitch(0, .7); Challenger.fx.impact(.15, 1); }
   const s = now.steal;
   if (!s) { if (Challenger.isPlaying()) Challenger.stop(); return; }   // cancelled mid-takeover
   const takeoverIsStillDue = s.id !== takeoverPlayedFor && serverNow() < s.takeover_ends_at;
@@ -483,6 +545,7 @@ function reactTo(now, before){
   takeoverPlayedFor = s.id;   // also when it was missed (page opened late): never play it stale
 
   const was = before && before.steal && before.steal.id === s.id ? before.steal.duel : null, is = s.duel;
+  if (was && is && s.rematched && !before.steal.rematched) { Challenger.fx.whoosh(0, .6); return; }
   if (!is) return;
   if (countUpIsRunning(is)) return;   // the count-up plays its own cues, and the result's cue when it is over
   const duelJustStarted = !was;
