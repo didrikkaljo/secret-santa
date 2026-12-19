@@ -78,8 +78,8 @@ Settings, all optional, as environment variables:
 ## Så går spelet till
 
 1. **Turer.** Turordningen lottas vid start. När det är din tur öppnar du ett paket inför alla och fotar det med
-   mobilen. Fotot är paketet från och med då. Varje paket får ett slumpat smeknamn, till exempel "Det som skramlar"
-   eller "Mormors favorit", som inte behöver stämma med vad det är.
+   mobilen. Fotot är paketet från och med då. Varje paket får ett slumpat smeknamn, till exempel "Det som mest är tejp"
+   eller "Det tomten ångrar", som inte behöver stämma med vad det är.
 2. **Stölder.** Alla har **2 stöldförsök** under hela spelet, och de kan användas när som helst på vilket paket som
    helst. Ett försök är förbrukat när stölden startar, vinst eller förlust. En stöld i taget, och turerna väntar.
 3. **Låsta paket.** Ett paket som har stulits 2 gånger är låst och kan inte stjälas igen.
