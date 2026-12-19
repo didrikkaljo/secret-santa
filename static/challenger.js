@@ -3,6 +3,7 @@
    - Challenger.unlock() and Challenger.fx expose the synthesized sound to the big-screen page.
 
    await Challenger.play('versus', {stealer, victim, gift, stealerPhoto, victimPhoto, giftPhoto});
+   await Challenger.power({player, playerPhoto, title, detail});   a used superpower: one moment for all seven
    The lengths returned by each animation are mirrored in game/rules.py (TAKEOVER_SECONDS):
    the server waits that long before a duel may start. Change both together. */
 (() => {
@@ -498,6 +499,36 @@ const ANIMS = {
 };
 const LIST = Object.keys(ANIMS);
 
+/* A used superpower: the user's face, the power's name slammed in gold, and what it does. Not in ANIMS, so it is
+   never drawn as a takeover. */
+function superpower(d, at){
+  const w = el('div','world pw');
+  const rays = el('div','pw-rays',w);
+  const ring = el('div','ring',w), ring2 = el('div','ring',w);
+  const c = el('div','center',w,
+    `<div class="kicker">Superkraft</div>
+     ${portrait(d.playerPhoto)}
+     <div class="name" style="font-size:${size(d.title,16,150,d.playerPhoto?22:32)}">${esc(d.title)}</div>
+     <div class="sub">Åh nej, <b>${esc(d.player)}</b> använde den!</div>
+     ${d.detail ? `<div class="pw-detail">${esc(d.detail)}</div>` : ''}`);
+  const k = c.querySelector('.kicker'), face = c.querySelector('.portrait'), n = c.querySelector('.name'),
+    sub = c.querySelector('.sub'), detail = c.querySelector('.pw-detail');
+  go(rays,'fadeIn .5s forwards, spin 40s linear infinite');
+  A.riser(0,.85);
+  at(120, () => go(k,'drop .45s cubic-bezier(.2,.9,.3,1.25) forwards'));
+  at(500, () => { go(face,'slam .45s cubic-bezier(.2,.8,.2,1) forwards'); A.impact(0,.6); });
+  at(900, () => {
+    go(n,'slam .5s cubic-bezier(.2,.8,.2,1) forwards'); flash(w); shake(w);
+    go(ring,'ring .9s ease-out forwards'); go(ring2,'ring 1.2s .12s ease-out forwards');
+    A.impact(0,1.2); A.sting(.04,147);
+  });
+  at(1400, () => go(sub,'rise .5s ease-out forwards'));
+  at(1800, () => go(detail,'rise .5s ease-out forwards'));
+  /* the pulse replaces the slam and its final opacity: pin the name visible first */
+  at(2400, () => { n.style.opacity = 1; go(n,'pulse 1.2s ease-in-out infinite'); });
+  return 4500;
+}
+
 /* ---------------- engine ---------------- */
 function finish(run){
   if(!run.alive) return;
@@ -507,8 +538,20 @@ function finish(run){
   run.resolve && run.resolve();
 }
 function stop(){ if(current) finish(current); }
-function play(name='random', data={}){
+/* the stage for one moment: whatever plays is stopped, and a click or the end fades it out */
+function start(kind, build){
   stop(); A.init();
+  const run = { alive:true, timers:[], kind };
+  current = run;
+  theStage().innerHTML = ''; theStage().className = 'on';
+  const at = (ms, fn) => run.timers.push(setTimeout(() => run.alive && fn(), ms));
+  return new Promise(res => {
+    run.resolve = res;
+    const dur = build(at, run);
+    at(dur, () => { theStage().classList.add('out'); run.timers.push(setTimeout(() => finish(run), 450)); });
+  });
+}
+function play(name='random', data={}){
   if(!ANIMS[name]) name = LIST[Math.random()*LIST.length|0];
   const d = {
     stealer: (data.stealer || '').trim() || 'Spelare ?',
@@ -518,22 +561,25 @@ function play(name='random', data={}){
     victimPhoto:  data.victimPhoto  || '',
     giftPhoto:    data.giftPhoto    || ''
   };
-  const run = { alive:true, timers:[] };
-  current = run;
-  theStage().innerHTML = ''; theStage().className = 'on';
-  const at = (ms, fn) => run.timers.push(setTimeout(() => run.alive && fn(), ms));
-  return new Promise(res => {
-    run.resolve = res;
-    const dur = ANIMS[name](d, at, run);
-    at(dur, () => { theStage().classList.add('out'); run.timers.push(setTimeout(() => finish(run), 450)); });
-  });
+  return start('takeover', (at, run) => ANIMS[name](d, at, run));
+}
+function power(data={}){
+  const title = (data.title || '').trim() || 'Superkraft';
+  const d = {
+    player: (data.player || '').trim() || 'någon',
+    playerPhoto: data.playerPhoto || '',
+    title: /[!?]$/.test(title) ? title : title + '!',
+    detail: (data.detail || '').trim()
+  };
+  return start('power', at => superpower(d, at));
 }
 
 const fx = {};
 ['whoosh','impact','glass','sting','siren','roll','glitch','riser'].forEach(name => { fx[name] = (...args) => A[name](...args); });
 window.Challenger = {
-  play, stop, list: LIST, fx, confetti,
-  isPlaying(){ return current !== null; },
+  play, power, stop, list: LIST, fx, confetti,
+  /* isPlaying() for anything, isPlaying('takeover') or isPlaying('power') for one kind */
+  isPlaying(kind){ return current !== null && (!kind || current.kind === kind); },
   unlock(){ A.init(); return !!A.ctx; },   /* call from a click: browsers allow sound only after one */
   sound(on){ A.on = !!on; }
 };

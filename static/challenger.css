@@ -249,3 +249,16 @@
 #stage .nl-stamp{font-family:var(--font-headline);font-stretch:62%;font-weight:900;color:var(--spot-red);border-color:var(--spot-red);border-radius:0}
 #stage .nl-sub{color:#16130f;font-style:italic}
 #stage .nl-sub b{color:var(--spot-red)}
+
+/* superpower: one moment for all seven, printed in the scene's gold instead of the alarm's red */
+#stage .pw{background:#0e0c0a}
+#stage .pw-rays{position:absolute;left:50%;top:50%;width:260vmax;height:260vmax;margin:-130vmax 0 0 -130vmax;opacity:0;
+  background:repeating-conic-gradient(from 4deg,#191512 0 9deg,#4a3c17 9deg 18deg)}
+#stage .pw .kicker{color:var(--gold)}
+#stage .pw .portrait{border-color:var(--gold);box-shadow:.5vw .5vw 0 var(--dark)}
+#stage .pw .name{color:var(--gold);text-shadow:.045em .035em 0 var(--dark)}
+#stage .pw .sub{font-size:clamp(18px,3.5vw,76px)}
+#stage .pw .sub b{color:var(--light)}
+#stage .pw-detail{font:italic 500 clamp(14px,2.4vw,50px) var(--font-text);color:var(--light);max-width:78vw;opacity:0;
+  background:#191512;border:.25vw solid var(--gold);padding:.8vh 1.6vw;box-shadow:.4vw .4vw 0 var(--gold)}
+#stage .pw .ring{border-color:var(--gold)}

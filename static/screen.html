@@ -255,7 +255,7 @@ body>.grain{position:fixed}
 .flag.beaten{opacity:.4}
 .countup .outcome{grid-column:1/-1;min-height:3rem}
 
-/* ---- a used superpower, revenge, a hattrick: the narrator's box over everything, for a few seconds ---- */
+/* ---- revenge, a hattrick, a player who is done: the narrator's box over everything, for a few seconds ---- */
 .power-banner{position:absolute;left:50%;top:50%;z-index:40;transform:translate(-50%,-50%) rotate(-1.5deg);width:max-content;max-width:86vw;
   padding:2.2rem 3.4rem 2rem;border-width:.4rem;box-shadow:1rem 1rem 0 var(--print);animation:power-in .5s cubic-bezier(.2,.9,.3,1.3)}
 .power-banner .label{font-size:1.6rem}
@@ -415,30 +415,20 @@ function render(){
     : view.steal ? duel()
     : quickIsShown(view.quick) ? quick()
     : table();
-  root.innerHTML = header() + screen + powerBanner() + featBanner();
+  root.innerHTML = header() + screen + featBanner();
   paintCountUp();
   shrinkToFit();
 }
 
-/* A used superpower is announced for a while over whatever the screen shows. */
-const POWER_BANNER_SECONDS = 7;
-let powerBannerEnd = null;
-function powerBanner(){
-  const used = view.last_power;
-  const isFresh = used && serverNow() - used.at < POWER_BANNER_SECONDS;
-  if (!isFresh) return '';
-  clearTimeout(powerBannerEnd);
-  powerBannerEnd = setTimeout(render, (used.at + POWER_BANNER_SECONDS - serverNow()) * 1000 + 100);
-  const detail = used.kind === 'freeze' ? `”${esc(giftName(used.target))}” är fryst i två stölder`
-    : used.kind === 'swap' && used.target ? `${used.target.map(id => esc(nameOf(id))).join(' och ')} byter paket. Ingen frågade dem.`
+/* What a used superpower does, under its name in the moment on the big screen. Plain text: the moment escapes it. */
+function powerDetail(used){
+  return used.kind === 'freeze' ? `”${giftName(used.target)}” är fryst i två stölder`
+    : used.kind === 'swap' && used.target ? `${used.target.map(id => nameOf(id)).join(' och ')} byter paket. Ingen frågade dem.`
     : used.kind === 'shuffle' ? 'Alla paket byter ägare! Precis som en vanlig julafton.'
     : used.kind === 'shield' ? 'Stölden studsar! Pinsamt.'
     : used.kind === 'rematch' ? 'Duellen spelas om! Någon är en dålig förlorare.'
     : used.kind === 'challengers_pick' ? 'Utmanaren väljer duell. Väldigt sportsligt.'
     : used.kind === 'cheat_sheet' ? 'Två fel svar försvinner. Fusk? Nej då, en superkraft.' : '';
-  return `<div class="power-banner narration"><div class="label">Superkraft</div>
-    <div class="headline">${esc(nameOf(used.player))} använder ${esc(used.title)}!</div>
-    <div class="deck">${detail}</div></div>`;
 }
 
 const todaysDate = () => new Date().toLocaleDateString('sv-SE', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
@@ -1079,14 +1069,20 @@ function narrate(now, before){
   if (before.phase !== 'ended' && now.phase === 'ended') Narrator.say('ended');
 }
 
+/* A superpower takes the stage when it is used, also over a takeover, which is not played again afterwards. */
+const POWER_MOMENT_FRESH_SECONDS = 4;
 function reactTo(now, before){
   narrate(now, before);
   noticeFeats(now, before);
   noticeQuick(now, before);
-  const powerWasJustUsed = now.last_power && (!before || !before.last_power || before.last_power.id !== now.last_power.id);
-  if (powerWasJustUsed) { Challenger.fx.glitch(0, .7); Challenger.fx.impact(.15, 1); }
+  const used = now.last_power;
+  const powerWasJustUsed = before && used && (!before.last_power || before.last_power.id !== used.id);
+  const powerIsStillFresh = used && serverNow() - used.at < POWER_MOMENT_FRESH_SECONDS;   // not after a reconnect
+  if (powerWasJustUsed && powerIsStillFresh) {
+    Challenger.power({player: nameOf(used.player), playerPhoto: photo(player(used.player)?.selfie), title: used.title, detail: powerDetail(used)});
+  }
   const s = now.steal;
-  if (!s) { if (Challenger.isPlaying()) Challenger.stop(); return; }   // cancelled mid-takeover
+  if (!s) { if (Challenger.isPlaying('takeover')) Challenger.stop(); return; }   // cancelled mid-takeover, not a power's moment
   const takeoverIsStillDue = s.id !== takeoverPlayedFor && serverNow() < s.takeover_ends_at;
   if (takeoverIsStillDue) {
     const g = giftN(s.gift);
