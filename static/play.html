@@ -399,10 +399,24 @@ async function boot(){
   }
   if (keyring.get()) checkKey(); else loadJoinOptions();
 }
+/* A phone that has not joined has no stream, so the list of names is fetched again every few seconds: a name
+   someone else just took cannot be pressed, and a phone that had picked it is sent back to the list. */
 async function loadJoinOptions(){
   try { joinOptions = (await (await fetch('/api/info')).json()).personas || []; } catch (e) {}
   render();
 }
+async function refreshJoinOptions(){
+  let fresh;
+  try { fresh = (await (await fetch('/api/info')).json()).personas || []; } catch (e) { return; }
+  if (keyring.get() || busy) return;
+  const takenOf = list => list.filter(p => p.taken).map(p => p.id).join(',');
+  const changed = takenOf(fresh) !== takenOf(joinOptions) || fresh.length !== joinOptions.length;
+  joinOptions = fresh;
+  const mine = joinOptions.find(p => p.id === joinPersona);
+  if (mine && mine.taken) { joinPersona = null; notice = `${mine.name} gick precis med. Vem är du?`; return render(); }
+  if (changed && !joinPersona) render();
+}
+setInterval(() => { if (!keyring.get() && !document.hidden && !busy) refreshJoinOptions(); }, 2000);
 
 /* ---------------- screens ---------------- */
 /* a page that fails to draw says so, to the player and to the host's server log */
@@ -1307,7 +1321,7 @@ async function join(){
     keyring.set((await post('/api/join', {name: typedName, selfie: joinSelfie, figure: joinSelfie ? null : joinFigure, persona: joinPersona})).token);
     joinSelfie = null; joinFigure = null;
     connect();
-  } catch (e) { notice = e.message; }
+  } catch (e) { notice = e.message; busy = false; return refreshJoinOptions().then(render); }
   busy = false; render();
 }
 
