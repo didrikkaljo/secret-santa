@@ -170,6 +170,13 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .round-head .kind{font-size:2.5vh}
 .round-now{font-size:4.4vh;line-height:1;color:var(--gold)}
 .round-head .rounds{font-size:3.7vh}
+/* the seconds left to answer, counted down against the server's clock */
+.countdown{font:600 3.2vh/1 var(--font-body);font-variant-numeric:tabular-nums;color:var(--gold);border:.2vh solid currentColor;border-radius:99px;padding:.7vh 1.8vh}
+.countdown.hurry{color:var(--stealer-edge);animation:hurry 1s ease-in-out infinite alternate}
+@keyframes hurry{to{opacity:.55}}
+.room-line{font-size:2.6vh;font-weight:600;color:var(--muted)}
+.room-line b{color:var(--ink)}
+.countup:not(.stopped) + .room-line{visibility:hidden}
 .board .headline{font-size:6.2vh;line-height:1.05}
 .board .text{font-size:3.1vh;font-weight:500;color:var(--muted);max-width:76vw}
 .board .text b{color:var(--ink)}
@@ -612,7 +619,7 @@ function givenAnswer(kind, value){
 }
 function whatTheyAnswered(s, d, r){
   if (!r.answers) return '';
-  const shown = id => (r.passed || []).includes(id) ? 'passade' : givenAnswer(d.kind, r.answers[id]);
+  const shown = id => !(id in r.answers) ? 'hann inte svara' : (r.passed || []).includes(id) ? 'passade' : givenAnswer(d.kind, r.answers[id]);
   const bothRight = r.quicker_by !== undefined && r.winner;
   const quicker = bothRight ? ` Båda svarade rätt, men <b>${esc(nameOf(r.winner))}</b> var ${r.quicker_by < 0.1 ? 'en hårsmån' : `${String(r.quicker_by).replace('.', ',')} s`} snabbare.` : '';
   return `<div class="text">${[s.stealer, s.owner].map(id => `${esc(nameOf(id))}: <b>${shown(id)}</b>`).join(' &nbsp;·&nbsp; ')}</div>${quicker ? `<div class="text">${quicker.trim()}</div>` : ''}`;
@@ -661,16 +668,17 @@ function question(s, d){
     const options = r.options ? `<div class="choices">${r.options.map(o => `<div class="choice">${esc(o)}</div>`).join('')}</div>` : '';
     const big = isAGame ? `<div class="headline display">${d.kind === 'rps' ? '✊ ✌️ ✋' : 'Redo…'}</div>` : '';
     const waiting = d.kind === 'fifty_fifty' ? votesSoFar(r.voted) : '';
-    return head + big + options + `<div class="text">${isAYear(r) ? 'Svara med ett årtal · ' : r.unit && r.unit !== 'ms' ? `Svara i <b>${esc(r.unit)}</b> · ` : ''}${how}</div>` + waiting;
+    return head + big + options + `<div class="text">${isAYear(r) ? 'Svara med ett årtal · ' : r.unit && r.unit !== 'ms' ? `Svara i <b>${esc(r.unit)}</b> · ` : ''}${how}</div>` + waiting + roomLine(s, d, r);
   }
-  if (r.guesses) return head + countUp(s, r);
+  if (r.guesses) return head + countUp(s, r) + roomLine(s, d, r);
   const options = r.options ? `<div class="choices">${r.options.map(o => `<div class="choice ${o === r.answer ? 'right' : ''}">${esc(o)}</div>`).join('')}</div>` : '';
   const answer = !r.options && answerOf(r) ? `<div class="kind mono">Rätt svar</div><div class="votes is">${answerOf(r)}</div>` : '';
   const votes = d.kind === 'fifty_fifty' && r.votes ? voteCount(s, r.votes) : '';
-  const whoTookIt = r.winner ? `<b>${esc(nameOf(r.winner))}</b> tar rond ${r.number}.`
+  const outcome = r.winner ? `<b>${esc(nameOf(r.winner))}</b> tar rond ${r.number}.`
     : r.counted === false && d.kind === 'quiz' ? 'Båda passade! En ny fråga kommer.'
     : r.counted === false ? 'Oavgjort! Ronden spelas om.' : `Ingen tar rond ${r.number}.`;
-  return head + options + answer + votes + whatTheyAnswered(s, d, r) + `<div class="text">${whoTookIt}</div>`;
+  const whoTookIt = r.out_of_time ? `⏰ Tiden tog slut. ${outcome}` : outcome;
+  return head + options + answer + votes + whatTheyAnswered(s, d, r) + `<div class="text">${whoTookIt}</div>` + roomLine(s, d, r);
 }
 
 /* Which round it is: the duel's kind, "Rond 2", and a slot per round, three for a best of three and more when a
@@ -689,7 +697,36 @@ function roundHead(s, d, title){
   const slots = Array.from({length: Math.max(3, rounds.length)}, (_, i) => slot(rounds[i], i)).join('');
   const icon = (CALENDAR.find(([key]) => key === (d.kind === 'quiz' ? d.subject : d.kind)) || [])[1] || '';
   return `<div class="round-head"><span class="kind mono">${icon} ${title}</span>
-    <span class="round-now display">Rond ${Math.max(1, rounds.length)}</span><span class="rounds">${slots}</span></div>`;
+    <span class="round-now display">Rond ${Math.max(1, rounds.length)}</span><span class="rounds">${slots}</span>${countdown(current)}</div>`;
+}
+
+/* The duelists have until answer_by, then the server closes the round. The number ticks on its own, without a render. */
+const HURRY_SECONDS = 10;
+const secondsLeft = answerBy => Math.max(0, Math.ceil(answerBy - serverNow()));
+const countdown = r => {
+  const isTimed = Boolean(r && r.is_open && r.answer_by);
+  if (!isTimed) return '';
+  const left = secondsLeft(r.answer_by);
+  return `<span class="countdown ${left <= HURRY_SECONDS ? 'hurry' : ''}" data-answer-by="${r.answer_by}">⏱ ${left} s</span>`;
+};
+setInterval(() => document.querySelectorAll('[data-answer-by]').forEach(clock => {
+  const left = secondsLeft(Number(clock.dataset.answerBy));
+  clock.textContent = `⏱ ${left} s`;
+  clock.classList.toggle('hurry', left <= HURRY_SECONDS);
+}), 250);
+
+/* In quiz and guesstimate rounds the room answers too, for a stilpoäng: how many have, then who got it */
+const theRoomAnswers = d => d.kind === 'quiz' || d.kind === 'guesstimate';
+function roomLine(s, d, r){
+  if (!theRoomAnswers(d)) return '';
+  const room = view.players.filter(p => p.id !== s.stealer && p.id !== s.owner);
+  if (!room.length) return '';
+  if (r.is_open) return `<div class="room-line">🤓 Publiken svarar också: <b>${(r.crowd_answered || []).length} av ${room.length}</b> har svarat</div>`;
+  if (!r.crowd || !Object.keys(r.crowd).length) return '';
+  const right = r.crowd_right || [];
+  const who = right.length ? `${d.kind === 'guesstimate' ? 'Närmast i publiken' : 'Rätt i publiken'}: <b>${right.map(id => esc(nameOf(id))).join(', ')}</b>`
+    : 'Ingen i publiken hade rätt';
+  return `<div class="room-line">🤓 ${who}</div>`;
 }
 
 /* ---------------- guesstimate count-up ----------------

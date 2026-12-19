@@ -33,6 +33,11 @@ h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold
 /* which round it is: the theme's round dots */
 .round-h{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
 .round-h .rounds{font-size:13px}
+/* the seconds left to answer, counted down against the server's clock */
+.countdown{margin-left:auto;font:600 15px/1 var(--font-body);font-variant-numeric:tabular-nums;letter-spacing:0;text-transform:none;
+  color:var(--gold);border:1px solid currentColor;border-radius:99px;padding:4px 10px}
+.countdown.hurry{color:var(--stealer-edge);animation:hurry 1s ease-in-out infinite alternate}
+@keyframes hurry{to{opacity:.55}}
 p{color:var(--muted)}
 p b,li b{color:var(--ink)}
 a{color:var(--gold)}
@@ -728,7 +733,7 @@ function givenAnswer(kind, value){
 }
 function whatTheyAnswered(s, d, r){
   if (!r.answers) return '';
-  const shown = id => (r.passed || []).includes(id) ? 'passade' : givenAnswer(d.kind, r.answers[id]);
+  const shown = id => !(id in r.answers) ? 'hann inte svara' : (r.passed || []).includes(id) ? 'passade' : givenAnswer(d.kind, r.answers[id]);
   const bothRight = r.quicker_by !== undefined && r.winner;
   const quicker = bothRight ? ` Båda svarade rätt, men <b>${name(r.winner)}</b> var ${r.quicker_by < 0.1 ? 'en hårsmån' : `${String(r.quicker_by).replace('.', ',')} s`} snabbare.` : '';
   return `<p>${[s.stealer, s.owner].map(id => `${name(id)}: <b>${shown(id)}</b>`).join(' · ')}</p>${quicker ? `<p>${quicker.trim()}</p>` : ''}`;
@@ -759,8 +764,24 @@ function roundHeading(s, d, title){
     : r === current && (r.is_open || resultIsHidden || r.counted === false) ? 'now'
     : r.winner === s.stealer ? 'stealer' : r.winner === s.owner ? 'owner' : 'none';
   const dots = Array.from({length: Math.max(3, played.length)}, (_, i) => `<i class="round-dot ${look(played[i])}"></i>`).join('');
-  return `<h2 class="round-h">${title} · Rond ${Math.max(1, played.length)} <span class="rounds">${dots}</span></h2>`;
+  return `<h2 class="round-h">${title} · Rond ${Math.max(1, played.length)} <span class="rounds">${dots}</span>${countdown(current)}</h2>`;
 }
+
+/* The duelists have until answer_by, then the server closes the round. The number ticks on its own, without a render,
+   so a half-typed answer is never disturbed. */
+const HURRY_SECONDS = 10;
+const secondsLeft = answerBy => Math.max(0, Math.ceil(answerBy - serverNow()));
+const countdown = r => {
+  const isTimed = Boolean(r && r.is_open && r.answer_by);
+  if (!isTimed) return '';
+  const left = secondsLeft(r.answer_by);
+  return `<span class="countdown ${left <= HURRY_SECONDS ? 'hurry' : ''}" data-answer-by="${r.answer_by}">⏱ ${left} s</span>`;
+};
+setInterval(() => document.querySelectorAll('[data-answer-by]').forEach(clock => {
+  const left = secondsLeft(Number(clock.dataset.answerBy));
+  clock.textContent = `⏱ ${left} s`;
+  clock.classList.toggle('hurry', left <= HURRY_SECONDS);
+}), 250);
 
 function rounds(s, d, me, iDuel){
   const {title, how} = DUELS[duelKey(d)];
@@ -774,16 +795,17 @@ function rounds(s, d, me, iDuel){
   }
   if (!r.is_open) {
     const bothPassed = r.counted === false && d.kind === 'quiz';
-    const whoTookIt = r.winner ? `${name(r.winner)} tar rond ${r.number}.` : bothPassed ? 'Båda passade! En ny fråga kommer.'
+    const outcome = r.winner ? `${name(r.winner)} tar rond ${r.number}.` : bothPassed ? 'Båda passade! En ny fråga kommer.'
       : r.counted === false ? 'Oavgjort! Ronden spelas om.' : `Ingen tar rond ${r.number}.`;
+    const whoTookIt = r.out_of_time ? `⏰ Tiden tog slut. ${outcome}` : outcome;
     const answer = answerOf(r) ? `<p class="answer">${answerOf(r)}</p>` : '';
     const question = d.kind === 'reaction' || d.kind === 'rps' ? '' : `<p class="q">${esc(r.question)}</p>`;
     return `${heading}${question}${answer}${whatTheyAnswered(s, d, r)}${d.kind === 'fifty_fifty' ? howTheyVoted(s, r.votes) : ''}
-      <p class="big" style="margin-top:12px">${whoTookIt}</p>${score(s, d)}
+      <p class="big" style="margin-top:12px">${whoTookIt}</p>${roomResult(d, r, me)}${score(s, d)}
       <button class="btn" data-do="next_round" ${busy ? 'disabled' : ''}>Nästa rond</button>${earlierRounds(s, d)}`;
   }
   if (d.kind === 'fifty_fifty') return `${heading}<p class="q">${esc(r.question)}</p>${voting(s, r.voted, me, iDuel, true)}${score(s, d)}${earlierRounds(s, d)}`;
-  const answering = iDuel ? answerControls(s, d, r, me) : watching(s, d, r);
+  const answering = iDuel ? answerControls(s, d, r, me) : watching(s, d, r, me);
   return `${heading}${answering}${score(s, d)}${earlierRounds(s, d)}`;
 }
 
@@ -807,12 +829,15 @@ function answerControls(s, d, r, me){
     const struckOut = view.you.struck_out.includes(option);
     return `<button class="btn ghost ${struckOut ? 'struck' : ''}" data-do="answer" data-value="${esc(option)}" ${busy || struckOut ? 'disabled' : ''}>${esc(option)}</button>`;
   }).join('')}${passButton(d)}`;
+  return `${question}${typedAnswer(d, r, key)}${passButton(d)}`;
+}
+function typedAnswer(d, r, key){
   if (typed.key !== key) typed = {key, text: ''};
   const isGuess = d.kind === 'guesstimate';
   const unit = isAYear(r) ? '<p>Svara med ett årtal.</p>' : r.unit ? `<p>Svara i <b>${esc(r.unit)}</b>.</p>` : '';
-  return `${question}${unit}<input id="typed" type="text" inputmode="${isGuess ? 'decimal' : 'numeric'}" autocomplete="off"
+  return `${unit}<input id="typed" type="text" inputmode="${isGuess ? 'decimal' : 'numeric'}" autocomplete="off"
       placeholder="${isGuess ? 'Din gissning' : 'Ditt svar'}" value="${esc(typed.text)}">
-    <button class="btn" data-do="send_typed" data-guess="${isGuess ? 1 : ''}" ${busy ? 'disabled' : ''}>Skicka</button>${passButton(d)}`;
+    <button class="btn" data-do="send_typed" data-guess="${isGuess ? 1 : ''}" ${busy ? 'disabled' : ''}>Skicka</button>`;
 }
 
 /* Passing alone is a wrong answer. When both pass, the question is swapped and the round does not count. */
@@ -820,7 +845,35 @@ const passButton = d => d.kind !== 'quiz' ? ''
   : `<button class="btn ghost pass" data-do="pass" ${busy ? 'disabled' : ''}>Passa 🤷</button>
      <p class="hint">Passar bara du räknas det som fel. Passar ni båda kommer en ny fråga.</p>`;
 
-function watching(s, d, r){
+/* In quiz and guesstimate rounds the room answers too, for a stilpoäng. It decides nothing in the duel. */
+const theRoomAnswers = d => d.kind === 'quiz' || d.kind === 'guesstimate';
+function roomAnswer(s, d, r, me){
+  const key = roundKey(s, r);
+  const question = `<p class="q">${esc(r.question)}</p>`;
+  const duelistsDone = r.answered.length ? `<p style="margin-top:10px">Har svarat: ${r.answered.map(name).join(', ')}</p>` : '';
+  if ((r.crowd_answered || []).includes(me.id)) {
+    const mine = myPicks[key] !== undefined ? `<p class="big" style="margin-top:10px">Ditt svar: ${esc(myPicks[key])}</p>` : '';
+    return `${question}${mine}<p>Låst! Nu får duellanterna svettas.</p>${duelistsDone}`;
+  }
+  const forWhat = d.kind === 'guesstimate' ? 'Närmast av er i publiken' : 'Rätt svar';
+  const invite = `<p style="margin-top:6px">Svara du också! ${forWhat} ger en stilpoäng. Duellen påverkas inte, men du hinner bara tills båda har svarat.</p>`;
+  const answers = r.options
+    ? r.options.map(option => `<button class="btn ghost" data-do="answer" data-value="${esc(option)}" ${busy ? 'disabled' : ''}>${esc(option)}</button>`).join('')
+    : typedAnswer(d, r, key);
+  return `${question}${invite}${answers}${duelistsDone}`;
+}
+function roomResult(d, r, me){
+  const crowd = r.crowd || {};
+  if (!theRoomAnswers(d) || !Object.keys(crowd).length) return '';
+  const right = r.crowd_right || [];
+  const who = !right.length ? 'Ingen i publiken hade rätt.'
+    : `${d.kind === 'guesstimate' ? 'Närmast i publiken' : 'Rätt i publiken'}: ${right.map(name).join(', ')}.`;
+  const mine = right.includes(me.id) ? ' <b>+1 stilpoäng till dig!</b>' : '';
+  return `<p style="margin-top:8px">🤓 ${who}${mine}</p>`;
+}
+
+function watching(s, d, r, me){
+  if (theRoomAnswers(d)) return roomAnswer(s, d, r, me);
   const shown = d.kind === 'reaction' || d.kind === 'rps' ? `<p class="big">${DUELS[duelKey(d)].title}</p>` : `<p class="q">${esc(r.question)}</p>`;
   const options = r.options ? `<p>${r.options.map(esc).join(' · ')}</p>` : '';
   const answered = r.answered.length ? `<p style="margin-top:10px">Har svarat: ${r.answered.map(name).join(', ')}</p>` : '';
