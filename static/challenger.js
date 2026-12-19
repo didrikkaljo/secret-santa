@@ -419,6 +419,80 @@ const ANIMS = {
     at(HIT+200, () => go(k,'drop .45s cubic-bezier(.2,.9,.3,1.25) forwards'));
     at(HIT+600, () => go(sub,'rise .5s ease-out forwards'));
     return 4400;
+  },
+
+  /* Santa's sleigh crosses a starry sky and drops the stealer's name on a sign */
+  sleigh(d, at){
+    const w = el('div','world sl');
+    for(let i=0;i<70;i++){
+      const star = el('div','sl-star',w);
+      star.style.left = Math.random()*100+'%'; star.style.top = Math.random()*70+'%';
+      star.style.animationDelay = (Math.random()*1.5).toFixed(2)+'s';
+    }
+    el('div','sl-moon',w);
+    el('div','sl-hills',w);
+    const sleigh = el('div','sl-sleigh',w,'<span class="sl-santa">🛷</span><span class="sl-deer">🦌🦌🦌</span>');
+    const trail = el('div','sl-trail',w);
+    const c = el('div','center',w,
+      `<div class="kicker">Tomten levererar…</div>
+       ${portrait(d.stealerPhoto)}
+       <div class="sl-sign"><div class="name" style="font-size:${size(d.stealer,13,110,d.stealerPhoto?16:24)}">${esc(d.stealer)}</div></div>
+       <div class="sub">${subline(d)}</div>`);
+    const k = c.querySelector('.kicker'), face = c.querySelector('.portrait'), sign = c.querySelector('.sl-sign'), n = c.querySelector('.name'), sub = c.querySelector('.sub');
+    A.whoosh(0,1.2); A.riser(.1,1.1);
+    go(sleigh,'slFly 1.6s cubic-bezier(.35,.05,.6,1) forwards');
+    go(trail,'slTrail 1.6s cubic-bezier(.35,.05,.6,1) forwards');
+    at(1200, () => go(k,'drop .5s cubic-bezier(.2,.9,.3,1.25) forwards'));
+    at(1600, () => { go(face,'slam .45s cubic-bezier(.2,.8,.2,1) forwards'); A.impact(0,.9); });
+    at(1850, () => { n.style.opacity = 1; go(sign,'slSwing 1.4s cubic-bezier(.2,.9,.3,1.3) forwards'); A.sting(0,120); shake(w); });
+    at(2500, () => go(sub,'rise .5s ease-out forwards'));
+    return 4600;
+  },
+
+  /* a wrapped gift shakes, the lid flies off, and the stealer pops out of it */
+  gift(d, at){
+    const w = el('div','world gf');
+    const box = el('div','gf-box',w,'<div class="gf-lid"><div class="gf-bow">🎀</div></div><div class="gf-body"></div>');
+    const lid = box.querySelector('.gf-lid');
+    const c = el('div','center',w,
+      `<div class="kicker">Öppna inte förrän på julafton!</div>
+       ${portrait(d.stealerPhoto)}
+       <div class="name hot" style="font-size:${size(d.stealer,15,115,nameHeight(d))}">${esc(d.stealer)}</div>
+       <div class="sub">${subline(d)}</div>`);
+    const k = c.querySelector('.kicker'), face = c.querySelector('.portrait'), n = c.querySelector('.name'), sub = c.querySelector('.sub');
+    go(k,'drop .5s cubic-bezier(.2,.9,.3,1.25) forwards');
+    A.roll(.2,1.3);
+    at(300, () => go(box,'gfShake .9s ease-in-out 2'));
+    at(1900, () => {
+      go(lid,'gfLid 1s cubic-bezier(.2,.7,.3,1) forwards'); flash(w); confetti(w, 90);
+      A.impact(0,1.3); A.sting(.05,105);
+      go(box,'gfSink .9s .3s ease-in forwards');
+      k.animate([{opacity:1},{opacity:0}], {duration:300, fill:'forwards'});   /* the drop animation holds it visible otherwise */
+    });
+    at(2050, () => go(face,'gfPop .6s cubic-bezier(.2,.9,.3,1.4) forwards'));
+    at(2200, () => go(n,'gfPop .6s cubic-bezier(.2,.9,.3,1.4) forwards'));
+    at(2800, () => go(sub,'rise .5s ease-out forwards'));
+    at(3300, () => { n.style.opacity = 1; n.style.transform = 'none'; go(n,'pulse 1.2s ease-in-out infinite'); });
+    return 4600;
+  },
+
+  /* the naughty list unrolls, names are written down, and the stealer gets the red stamp */
+  naughty(d, at){
+    const w = el('div','world nl');
+    const others = ['Grinchen','Krampus','Kevin McCallister'];
+    const scroll = el('div','nl-scroll',w,
+      `<div class="nl-title">Stygga listan</div>
+       ${others.map(o => `<div class="nl-row">${esc(o)}</div>`).join('')}
+       <div class="nl-row nl-thief">${d.stealerPhoto ? chip(d.stealerPhoto) : ''}<span class="nl-name">${esc(d.stealer)}</span><div class="nl-stamp">STYGG</div></div>
+       <div class="sub nl-sub">${subline(d)}</div>`);
+    const rows = [...scroll.querySelectorAll('.nl-row')], stamp = scroll.querySelector('.nl-stamp'), sub = scroll.querySelector('.nl-sub');
+    A.whoosh(0,.6);
+    go(scroll,'nlUnroll .8s cubic-bezier(.2,.8,.3,1) forwards');
+    rows.forEach((row, i) => at(700 + i*380, () => { go(row,'nlWrite .35s ease-out forwards'); A.whoosh(0,.15); }));
+    const stampAt = 700 + rows.length*380 + 250;
+    at(stampAt, () => { go(stamp,'nlStamp .35s cubic-bezier(.2,.8,.2,1.2) forwards'); shake(w); A.impact(0,1.3); A.sting(.04,92); });
+    at(stampAt + 500, () => go(sub,'rise .5s ease-out forwards'));
+    return 4800;
   }
 };
 const LIST = Object.keys(ANIMS);

@@ -1,4 +1,4 @@
-/* The six "challenger approaches" takeovers. Moved from the artifact, extended with photos
+/* The nine "challenger approaches" takeovers (three of them Christmas ones: sleigh, gift, naughty). Moved from the artifact, extended with photos
    (.portrait, .chip). Everything lives under #stage, which covers the whole screen while playing. */
 #stage{--gold:#ffd23f;position:fixed;inset:0;z-index:999;display:none;overflow:hidden;background:#000;cursor:pointer;user-select:none;color:#f4f1ff;font-family:Rubik,system-ui,sans-serif}
 #stage.on{display:block}
@@ -116,3 +116,46 @@
 @keyframes ring{0%{transform:scale(.2);opacity:1}100%{transform:scale(18);opacity:0;border-width:.1vmin}}
 @keyframes zoomIn{0%{transform:scale(.03);opacity:0;filter:blur(6px)}15%{opacity:1}88%{transform:scale(1.15);filter:blur(0)}100%{transform:scale(1);opacity:1;filter:blur(0)}}
 @keyframes drop{from{transform:translateY(-30vh);opacity:0}to{transform:none;opacity:1}}
+
+/* sleigh: Santa crosses a starry sky */
+#stage .sl{background:linear-gradient(180deg,#020617 0%,#0b1f3a 55%,#16422b 100%)}
+#stage .sl-star{position:absolute;width:.35vw;height:.35vw;border-radius:50%;background:#fff;box-shadow:0 0 .6vw #fff;animation:blink 1.6s ease-in-out infinite}
+#stage .sl-moon{position:absolute;right:9vw;top:8vh;width:16vh;height:16vh;border-radius:50%;background:#fff6d6;box-shadow:0 0 8vh rgba(255,246,214,.6),inset -3vh -2vh 0 #e8dcb0}
+#stage .sl-hills{position:absolute;left:-5%;right:-5%;bottom:-12vh;height:34vh;border-radius:50% 50% 0 0;background:#f4f7ff;box-shadow:0 -1vh 4vh rgba(255,255,255,.25)}
+#stage .sl-sleigh{position:absolute;top:18vh;left:-40vw;z-index:4;font-size:10vh;white-space:nowrap;filter:drop-shadow(0 0 2vh rgba(255,210,63,.6))}
+#stage .sl-deer{display:inline-block;transform:scaleX(-1)}  /* the deer emoji faces left; the sleigh flies right */
+#stage .sl-trail{position:absolute;top:24vh;left:-40vw;z-index:3;width:40vw;height:.6vh;border-radius:99px;background:linear-gradient(90deg,transparent,#ffd23f)}
+#stage .sl-sign{opacity:0;transform-origin:50% -6vh;background:#7a1020;border:.5vh solid #ffd23f;border-radius:1.4vh;padding:1.2vh 3vw;box-shadow:0 2vh 4vh rgba(0,0,0,.5)}
+#stage .sl-sign .name{color:#fff}
+@keyframes slFly{0%{left:-40vw;top:30vh}100%{left:110vw;top:8vh}}
+@keyframes slTrail{0%{left:-80vw;top:36vh}100%{left:70vw;top:14vh}}
+@keyframes slSwing{0%{opacity:0;transform:translateY(-40vh) rotate(-14deg)}50%{opacity:1;transform:translateY(0) rotate(8deg)}75%{transform:rotate(-4deg)}100%{opacity:1;transform:rotate(0)}}
+
+/* gift: the stealer pops out of a wrapped gift */
+#stage .gf{background:radial-gradient(circle at 50% 55%,#1f6b45 0%,#0a2418 60%,#020a06 100%)}
+#stage .gf-box{position:absolute;left:50%;top:56%;width:36vh;height:30vh;transform:translate(-50%,-50%);z-index:4}
+#stage .gf-body{position:absolute;left:0;right:0;bottom:0;height:24vh;border-radius:1vh;
+  background:linear-gradient(90deg,transparent 43%,#ffd23f 43% 57%,transparent 57%),repeating-linear-gradient(45deg,#c8102e 0 3vh,#a10c25 3vh 6vh);box-shadow:0 3vh 6vh rgba(0,0,0,.6)}
+#stage .gf-lid{position:absolute;left:-2vh;right:-2vh;top:0;height:7vh;border-radius:1vh;z-index:2;
+  background:linear-gradient(90deg,transparent 44%,#ffd23f 44% 56%,transparent 56%),#e0233f;box-shadow:0 1vh 2vh rgba(0,0,0,.4)}
+#stage .gf-bow{position:absolute;left:50%;top:-7vh;transform:translateX(-50%);font-size:11vh;line-height:1}
+@keyframes gfShake{0%,100%{transform:translate(-50%,-50%) rotate(0)}15%{transform:translate(-50%,-50%) rotate(-6deg)}30%{transform:translate(-50%,-52%) rotate(5deg)}45%{transform:translate(-50%,-50%) rotate(-4deg)}60%{transform:translate(-50%,-51%) rotate(3deg)}}
+@keyframes gfLid{to{transform:translate(18vw,-70vh) rotate(160deg);opacity:0}}
+@keyframes gfSink{to{transform:translate(-50%,40vh);opacity:0}}
+@keyframes gfPop{0%{transform:translateY(25vh) scale(.2);opacity:0}70%{transform:translateY(-2vh) scale(1.08);opacity:1}100%{transform:none;opacity:1}}
+
+/* naughty: the naughty list and its red stamp */
+#stage .nl{background:radial-gradient(circle at 50% 40%,#3a0a12 0%,#12030a 70%)}
+#stage .nl-scroll{position:absolute;left:50%;top:50%;width:min(70vw,112vh);transform:translate(-50%,-50%) scaleY(0);transform-origin:50% 0;
+  padding:4vh 4vw 5vh;border-radius:1.4vh;background:linear-gradient(180deg,#f8ecc9,#efdcaa);color:#3b2410;box-shadow:0 3vh 8vh rgba(0,0,0,.6),inset 0 0 6vh rgba(120,80,20,.35);text-align:left}
+#stage .nl-title{font:700 9vh/1 'Mountains of Christmas',Georgia,serif;color:#8b0f1f;text-align:center;margin-bottom:2vh}
+#stage .nl-row{font:700 5vh 'Mountains of Christmas',Georgia,serif;border-bottom:.25vh dashed rgba(59,36,16,.35);padding:.6vh 0;opacity:0;clip-path:inset(0 100% 0 0)}
+#stage .nl-thief{font-size:7.5vh;color:#1a0d04;position:relative;overflow:visible}
+#stage .nl-thief .chip{border-color:#8b0f1f}
+#stage .nl-stamp{position:absolute;right:0;top:50%;font:clamp(30px,6vw,120px) Bungee,Impact,sans-serif;color:#d0102c;border:.8vh solid #d0102c;border-radius:1.2vh;padding:0 2vw;
+  transform:translateY(-50%) rotate(-12deg) scale(3);opacity:0;mix-blend-mode:multiply}
+#stage .nl-sub{color:#3b2410;text-shadow:none;margin-top:2vh;text-align:center}
+#stage .nl-sub b{color:#8b0f1f}
+@keyframes nlUnroll{to{transform:translate(-50%,-50%) scaleY(1)}}
+@keyframes nlWrite{to{opacity:1;clip-path:inset(0 0 0 0)}}
+@keyframes nlStamp{0%{transform:translateY(-50%) rotate(-12deg) scale(3);opacity:0}70%{transform:translateY(-50%) rotate(-12deg) scale(.92);opacity:.9}100%{transform:translateY(-50%) rotate(-12deg) scale(1);opacity:.9}}

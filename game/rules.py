@@ -37,6 +37,9 @@ TAKEOVER_SECONDS = {
     "spotlight": 5.3,
     "glitch": 4.7,
     "hyperspeed": 4.4,
+    "sleigh": 4.6,
+    "gift": 4.6,
+    "naughty": 4.8,
 }
 TAKEOVER_FADE_OUT_SECONDS = 0.45
 

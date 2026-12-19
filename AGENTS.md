@@ -25,7 +25,7 @@ A phone-and-big-screen Christmas game. `README.md` has the game rules as players
 | `static/screen.html` | Big screen |
 | `static/host.html` | Admin page |
 | `static/play.html` | Phone page |
-| `static/challenger.js`, `.css` | The six takeover animations and all sound, synthesized in the browser |
+| `static/challenger.js`, `.css` | The nine takeover animations and all sound, synthesized in the browser |
 | `static/stickers.js` | The photo editor on the phone: colour filters and Christmas stickers, all done on the phone |
 
 ## How it fits together
