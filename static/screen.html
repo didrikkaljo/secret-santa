@@ -1,298 +1,332 @@
 <!DOCTYPE html>
-<html lang="sv">
+<html lang="sv" class="evening">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Secret Santa — storskärm</title>
+<title>Julbladet — storskärm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Mountains+of+Christmas:wght@700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/theme.css">
+<!-- the takeovers' own typefaces (challenger.css); the page's come with julbladet.css -->
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=Mountains+of+Christmas:wght@700&family=Rubik:wght@400;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/julbladet.css">
 <link rel="stylesheet" href="/static/challenger.css">
-<link rel="stylesheet" href="/static/wreaths.css">
-<script src="/static/wreaths.js" defer></script>
 <style>
-:root{--blue:var(--violet)}
+/* The big screen in the Julbladet look, evening edition. The scenes and their layout are the pattern sheet's
+   (/static/julbladet.html), drawn there for 128 x 72 rem. A window is not always 16:9, so nothing here is pinned to
+   128rem: the sides hang on the window's edges, and the lead story is sized in --l, which is 1rem at 16:9 and
+   smaller in a narrower window. */
+html{font-size:calc(100vh/72)}
+:root{--l:min(1rem,calc((100vw - 57.4rem)/70.6))}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font-body);
-  -webkit-user-select:none;user-select:none;cursor:default}
-body{background:
-  radial-gradient(60vw 40vw at 85% -10%, rgba(150,40,90,.28), transparent 60%),
-  radial-gradient(50vw 40vw at -10% 110%, rgba(231,184,79,.12), transparent 60%),
-  radial-gradient(120% 90% at 50% 0%, var(--glow), var(--bg) 60%, var(--deep))}
-/* falling snow, behind everything */
-body::before,body::after{content:'';position:fixed;inset:-100% 0 0 0;pointer-events:none;z-index:0;
-  background-image:radial-gradient(3px 3px at 30px 40px,#fff 50%,transparent 51%),radial-gradient(4px 4px at 140px 120px,#fff 50%,transparent 51%),
-    radial-gradient(2.5px 2.5px at 240px 200px,#fff 50%,transparent 51%),radial-gradient(3.5px 3.5px at 330px 70px,#fff 50%,transparent 51%);
-  background-size:380px 280px;opacity:.28;animation:snow 30s linear infinite}
-body::after{background-size:260px 220px;opacity:.18;animation-duration:46s;filter:blur(1px)}
-@keyframes snow{to{transform:translateY(50%)}}
-#root{position:relative;z-index:1}
-/* gold frames on the gifts */
-.board,.line{position:relative;overflow:hidden}
-.gift{box-shadow:0 0 0 .25vh rgba(231,184,79,.55)}
-/* a used superpower, announced over everything */
-.power-banner{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:400;display:flex;align-items:center;gap:3vh;
-  padding:4vh 5vh;border-radius:3vh;background:linear-gradient(135deg,#3b2470,#1a1236 60%,#7a1020);box-shadow:0 0 0 .5vh #9c7bff,0 0 12vh rgba(156,123,255,.6);
-  animation:power-in .6s cubic-bezier(.2,.9,.3,1.3);max-width:86vw}
-.power-icon{font-size:16vh;line-height:1;animation:power-spin 1.4s ease-in-out infinite alternate}
-.power-title{font-size:6.4vh;line-height:1.05;color:var(--ink)}
-.power-detail{font-size:3.4vh;font-weight:700;color:#e5dcff;margin-top:1vh}
-.power-banner .mono{color:#c9b8ff;font-size:2vh}
-@keyframes power-in{from{transform:translate(-50%,-50%) scale(.3) rotate(-8deg);opacity:0}}
-@keyframes power-spin{to{transform:rotate(12deg) scale(1.08)}}
-/* a result's last seconds: a candy cane being eaten */
-.candy{width:min(60vw,110vh);height:2vh;border-radius:99px;background:rgba(0,0,0,.35);overflow:hidden;box-shadow:inset 0 0 0 .2vh var(--line)}
-.candy-bar{height:100%;border-radius:99px;background:repeating-linear-gradient(-45deg,var(--red) 0 1.6vh,#fff 1.6vh 3.2vh);animation:candy linear forwards}
-@keyframes candy{from{width:100%}to{width:0}}
-.candy-text{font-size:2.2vh;color:var(--muted);font-weight:700}
-/* the end screen: the gifts on the left, the awards on the right */
-.finale{flex:1;display:grid;grid-template-columns:1fr 34vw;gap:2vw;min-height:0}
-.finale .wall{min-height:0}
-.prizes{background:var(--panel);border:1px solid var(--line);border-radius:2vh;padding:2vh;overflow:hidden;display:flex;flex-direction:column;gap:1.1vh;position:relative}
-.champion{display:flex;align-items:center;gap:1.6vh;padding:1.2vh;border-radius:1.6vh;background:linear-gradient(135deg,rgba(231,184,79,.25),transparent);box-shadow:0 0 0 .25vh var(--gold)}
-.champion .face{border-color:var(--gold)}
-.champion-name{font-size:4.4vh;color:var(--gold)}
-.award{display:flex;align-items:center;gap:1.4vh;animation:pop .5s cubic-bezier(.2,.9,.3,1.3) both}
-.award:nth-child(n+3){animation-delay:.15s}.award:nth-child(n+5){animation-delay:.3s}.award:nth-child(n+7){animation-delay:.45s}
-.award-icon{font-size:4.4vh;width:6vh;text-align:center;flex:none}
-.award-title{font:900 2.6vh/1.1 var(--font-title);color:var(--gold)}
-.award-who{font-size:2.3vh;font-weight:700}
-.award-why{font-size:1.7vh;color:var(--muted);font-weight:500}
-#saveMemento{margin-top:auto;align-self:flex-start;background:var(--gold);color:#1a1300;border-radius:99px;padding:.8vh 1.8vh;font-size:1.9vh;font-weight:900;cursor:pointer}
-.power-banner.feat{background:linear-gradient(135deg,#7a1020,#1a1236 60%,#16422b);box-shadow:0 0 0 .5vh var(--gold),0 0 12vh rgba(231,184,79,.55)}
-/* who the duelists are, from personas.json */
-.persona{margin-top:.9vh;list-style:none;display:flex;flex-direction:column;gap:.8vh}
-.persona li{font-size:2.2vh;font-weight:400;line-height:1.3;color:rgba(236,223,203,.72)}
-#root{height:100vh;display:flex;flex-direction:column;padding:4.5vh 2vw 2vh;gap:1.6vh}
-.mono{font-weight:600;letter-spacing:.02em;color:var(--muted)}
-header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:2vw;flex:none;margin-bottom:.6vh}
-.status{font-size:2vh;font-weight:600;text-align:center;color:var(--muted);margin-top:.7vh}
-/* the title between the wreaths, with what is going on on a ribbon below it */
-.title{text-align:center}
-.title h1{font-size:4vh;white-space:nowrap}
-.ribbon{display:inline-block;margin-top:.9vh;white-space:nowrap;
-  font-family:var(--font-name);font-size:2.3vh;line-height:1;color:var(--ink);padding:.9vh 3.4vh .8vh;
-  background:linear-gradient(180deg,#b3243f,#7a1020);
-  clip-path:polygon(0 0,100% 0,calc(100% - 1.6vh) 50%,100% 100%,0 100%,1.6vh 50%);animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
-.ribbon b{color:var(--gold)}
-header.grand .title h1{font-size:9vh}
-header.grand .ribbon{font-size:2.7vh}
-@keyframes twinkle{from{opacity:.3}to{opacity:1}}
-/* the join code stays up all game: a closed tab comes back as the same player by scanning it */
-.back-in{display:flex;align-items:center;gap:6.5vh;margin-right:3vh;flex:none;justify-self:end}
-/* the join code's white square is the brightest thing on the screen: a warm paper tone, still scannable */
-.back-in img{height:9vh;width:9vh;border-radius:.8vh;display:block;filter:sepia(.35) brightness(.86)}
-.back-in .mono{font-size:1.5vh;line-height:1.5;text-align:right}
-.status b{color:var(--gold)}
-.face{border-radius:50%;object-fit:cover;background:var(--well);border:.3vh solid var(--line);flex:none;aspect-ratio:1}
-span.face{display:inline-flex;align-items:center;justify-content:center;font-weight:900;color:var(--muted)}
-
-/* lobby */
-.lobby{flex:1;display:grid;grid-template-columns:38vw 1fr;gap:3vw;min-height:0}
-.join{background:var(--panel);border:1px solid var(--line);border-radius:2vh;padding:3vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;text-align:center}
-.join img{width:min(44vh,30vw);border-radius:1.4vh}
-.join .big{font-size:5vh}
-.join .url{font:600 2.4vh var(--font-body);color:var(--gold);overflow-wrap:anywhere}
-.crowd{display:grid;grid-template-columns:repeat(auto-fill,minmax(15vh,1fr));gap:2vh;align-content:start;overflow:hidden}
-.crowd .p{text-align:center;animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
-.crowd .face{width:13vh}
-.crowd .p div{font-family:var(--font-name);font-size:2.3vh;margin-top:.6vh;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.crowd .p .mono{font-size:1.6vh}
+html,body{height:100%;overflow:hidden;-webkit-user-select:none;user-select:none;cursor:default}
+body{position:relative}
+#root{position:absolute;inset:0}
+body>.grain{position:fixed}
+.connecting{position:absolute;inset:0;display:grid;place-items:center;font-size:4rem}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
+.face.blank{display:grid;place-items:center;background:var(--print);color:var(--paper)}
+.face.blank b{font-size:3em;padding-top:.1em}
+.deck b{font-style:normal;font-weight:600}
 
-/* play */
-.play{flex:1;display:grid;grid-template-columns:24vw 1fr;gap:2vw;min-height:0}
-.line{background:var(--panel);border:1px solid var(--line);border-radius:2vh;padding:2vh;overflow:hidden;display:flex;flex-direction:column;gap:1.2vh}
-.line h2,.wall h2{font-size:1.7vh}
-.step{display:flex;align-items:center;gap:1.4vh;background:var(--well);border:.3vh solid var(--line);border-radius:1.6vh;padding:1.3vh 1.4vh}
-.step.on-stage{border-color:var(--gold);padding:1.8vh 1.4vh}
-.step-n{font-size:3.4vh;width:4.4vh;height:4.4vh;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;flex:none}
-.step.on-stage .step-n{background:var(--gold);color:#1a1300}
-.step .who{min-width:0}
-.step .what{font-size:1.5vh;line-height:1.3;font-weight:500}
-.step.on-stage .what{color:var(--gold)}
-.step .n{font-family:var(--font-name);font-size:2.7vh;line-height:1.1;overflow-wrap:anywhere}
-.step.on-stage .n{font-size:3.4vh}
-.step .n.nobody{color:var(--muted);font-weight:500;font-size:2.2vh}
-.step.on-stage .face{border-color:var(--gold)}
-.queue{display:flex;flex-direction:column;gap:.9vh;overflow:hidden}
-.queue .q{display:flex;align-items:center;gap:1.2vh;font-size:2.2vh;font-weight:500}
-.queue .face{width:5.2vh}
-.num{font:600 1.8vh var(--font-body);font-variant-numeric:tabular-nums;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:.1vh 1vh;margin-left:auto}
-.num.do{color:var(--gold);border-color:var(--gold)}
-.wall{min-height:0;display:flex;flex-direction:column;gap:1.2vh}
-.gifts{flex:1;display:grid;gap:1.6vh;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));min-height:0}
-.gift{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:1.6vh;overflow:hidden;min-height:0;animation:pop .4s cubic-bezier(.2,.9,.3,1.3)}
-.gift>img{width:100%;height:100%;object-fit:cover;display:block}
-.gift .tagn{position:absolute;top:1vh;left:1vh;background:rgba(0,0,0,.72);border-radius:1vh;padding:.3vh 1.2vh;font-size:2.4vh}
-.gift .holder{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:1vh;padding:3vh 1.2vh 1vh;background:linear-gradient(transparent,rgba(0,0,0,.9));font-family:var(--font-name);font-size:2.4vh;text-shadow:0 .25vh 0 rgba(0,0,0,.7)}
-.gift .holder .face{width:5.4vh;border-color:#fff}
-.gift .holder span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:3vh;border:.3vh dashed var(--line);border-radius:2vh}
-.ticker{flex:none;font-size:2.4vh;font-weight:500;color:var(--muted)}
-.ticker b{color:var(--ink)}
-.lastcall{color:var(--red);animation:blinky .9s steps(2) infinite}
-.ribbon .lastcall{color:var(--gold)}
-@keyframes blinky{50%{opacity:.35}}
+/* ---- the paper's head: its name between the two ears, and the dateline ---- */
+.masthead{position:absolute;left:4rem;right:4rem;top:1.4rem}
+.mast{display:grid;grid-template-columns:26rem 1fr 26rem;gap:2rem;align-items:center}
+.mast .masthead-type{font-size:5.8rem;text-align:center}
+.mast .ear{min-height:5rem}
+.masthead .dateline{margin-top:1rem;gap:2rem;white-space:nowrap;font-size:1.15rem}
+/* the join code stays up all game: a closed tab comes back as the same player by scanning it. It sits where the
+   right ear ends and cuts a corner out of the dateline */
+.back-in{position:relative;padding-right:9.8rem}
+.back-in .label{font-size:1.05rem}
+.back-in .ear i{font-size:1.3rem}
+/* the join code's white square is the brightest thing on the screen: a warm paper tone, still scannable */
+.back-in img{position:absolute;right:0;top:-.2rem;width:8.8rem;height:8.8rem;display:block;border:.25rem solid var(--print);filter:sepia(.35) brightness(.86)}
+.masthead.with-code .dateline{margin-right:9.8rem}
 
-/* duel */
-.duel{flex:1;display:flex;flex-direction:column;gap:1.4vh;min-height:0}
-/* each duelist owns a half, from the edge in, split on a slant as in a fighting game. At least the same height in
-   every phase; only facts longer than two lines make it grow while the duel is picked. */
-.versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:0;margin:2.5vh -2vw 0;min-height:29vh;flex:none}
-.side{align-self:stretch;display:flex;align-items:center;gap:2.4vh;padding:1.5vh 2.5vw;position:relative;min-width:0}
-.side.owner{flex-direction:row-reverse;text-align:right}
-.side.stealer{padding-right:4.5vw;background:linear-gradient(90deg,var(--stealer-deep),rgba(134,23,46,.55) 60%,rgba(134,23,46,0));
-  clip-path:polygon(0 0,100% 0,90% 100%,0 100%)}
-.side.owner{padding-left:4.5vw;background:linear-gradient(270deg,var(--owner-deep),rgba(75,39,128,.55) 60%,rgba(75,39,128,0));
-  clip-path:polygon(10% 0,100% 0,100% 100%,0 100%)}
-.side.won{filter:brightness(1.12)}
-.side.won .nm{color:var(--gold)}
-.side.out{opacity:.4}
-.side .face{width:20vh !important;border-width:.6vh;box-shadow:0 1vh 3vh rgba(0,0,0,.45)}
-.side.stealer .face{border-color:#e05a70} .side.owner .face{border-color:#a985e8}
-.side .who{min-width:0;flex:1}
-.side .role{font-size:2.5vh;margin-bottom:.9vh;box-shadow:0 .4vh 1vh rgba(0,0,0,.3)}
-.side .nm{max-width:100%;font-family:var(--font-name);font-size:min(6.4vh,3.2vw);line-height:1.05;color:var(--ink);white-space:nowrap;text-shadow:0 .35vh 0 rgba(0,0,0,.55)}
-.side .mark{font-size:2.6vh;font-weight:700;margin-top:.6vh;color:var(--gold)}
-.side .mark:empty{display:none}
-.prize{text-align:center;position:relative;padding:0 1vw;max-width:20vw}
-.prize::before{content:'';position:absolute;inset:-4vh -3vh;background:radial-gradient(closest-side,rgba(239,199,104,.22),transparent);z-index:-1}
-.prize .present{position:relative;width:13vh;margin:0 auto 1.2vh}
-.prize img{width:13vh;height:13vh;display:block;font-size:2vh}
-.prize .gift-tag{font-size:1.8vh;max-width:100%}
-.prize .bets{display:inline-block;font-size:1.7vh;font-weight:700;color:var(--gold);margin-top:1vh;padding:.5vh 1.4vh;border:.2vh solid rgba(231,184,79,.6);border-radius:99px;background:rgba(0,0,0,.3)}
-.side .backers{font-size:1.9vh;font-weight:500;color:var(--muted);margin-top:.5vh}
-.board{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:2vh;padding:2.4vh 3vw;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;text-align:center;gap:1.4vh;min-height:0}
-.board .kind{font-size:2vh}
-.round-head{display:flex;align-items:center;justify-content:center;gap:2vh;flex-wrap:wrap}
-.round-head .kind{font-size:2.5vh}
-.round-now{font-size:4.4vh;line-height:1;color:var(--gold)}
-.round-head .rounds{font-size:3.7vh}
-/* the seconds left to answer, counted down against the server's clock */
-.countdown{font:600 3.2vh/1 var(--font-body);font-variant-numeric:tabular-nums;color:var(--gold);border:.2vh solid currentColor;border-radius:99px;padding:.7vh 1.8vh}
-.countdown.hurry{color:var(--stealer-edge);animation:hurry 1s ease-in-out infinite alternate}
-@keyframes hurry{to{opacity:.55}}
-.room-line{font-size:2.6vh;font-weight:600;color:var(--muted)}
-.room-line b{color:var(--ink)}
+/* ---- the table: what happens now, the gifts, who is next ---- */
+.lead{position:absolute;left:4rem;top:11.8rem;width:calc(var(--l)*70.6)}
+/* two lines: who and what, then which. A name too long for the first line is set smaller (shrinkToFit) */
+.lead h1{font-size:calc(var(--l)*11.4);margin-top:.6rem;white-space:nowrap}
+.lead .row{display:grid;grid-template-columns:calc(var(--l)*30.4) minmax(0,1fr);gap:calc(var(--l)*2.4);margin-top:1.6rem}
+.now-panel{position:relative;border:var(--stroke) solid var(--print);height:calc(var(--l)*25.4);overflow:hidden;background:var(--paper)}
+.now-panel .rays{left:calc(var(--l)*-20.3);top:calc(var(--l)*-21.1);width:calc(var(--l)*70);height:calc(var(--l)*70)}
+.now-panel .iris{position:absolute;width:calc(var(--l)*21);height:calc(var(--l)*21);left:calc(var(--l)*4.2);top:calc(var(--l)*3.4);font-size:calc(var(--l)*4)}
+.now-panel .narration{position:absolute;left:-.3rem;top:-.3rem;z-index:4;font-size:calc(var(--l)*1.6)}
+.lead .deck{font-size:calc(var(--l)*2.7)}
+.next-issue{margin-top:calc(var(--l)*1.4);padding:.8rem 1.2rem 1rem}
+.next-issue div{display:flex;gap:1rem;align-items:center;margin-top:.7rem;font-size:calc(var(--l)*2.1);line-height:1.1}
+.next-issue b{font-family:var(--font-headline);font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:calc(var(--l)*2.7)}
+.next-issue .disc{font-size:calc(var(--l)*2)}
+.next-issue .then{display:block;font-size:calc(var(--l)*1.7);font-style:italic}
+.points{margin-top:calc(var(--l)*1.2);padding:.7rem 1.2rem .8rem;font-size:calc(var(--l)*1.9);line-height:1.2}
+.points b{font-family:var(--font-headline);font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:calc(var(--l)*2.3)}
+.points .label{display:block}
+.small-ad{margin-top:calc(var(--l)*1.2);font-size:calc(var(--l)*1.5);line-height:1.2;font-style:italic;border-top:.1rem solid var(--print);padding-top:.6rem}
+.small-ad .label{font-size:calc(var(--l)*1.1);font-style:normal}
+/* last call: the row under the headline lists who may still steal */
+.lead .row.all{display:block}
+.stealers{margin-top:calc(var(--l)*1.4);padding:1rem 1.4rem 1.3rem}
+.stealers .list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--l)*1.1) calc(var(--l)*1.6);margin-top:1rem}
+.stealers .q{display:flex;align-items:center;gap:calc(var(--l)*.8);min-width:0}
+.stealers .iris{width:calc(var(--l)*4.2);height:calc(var(--l)*4.2);border-width:.3rem;font-size:calc(var(--l)*.9)}
+.stealers.roomy .iris{width:calc(var(--l)*5);height:calc(var(--l)*5);font-size:calc(var(--l)*1.1)}
+.stealers .q b{font-size:calc(var(--l)*3);flex:1;min-width:0;white-space:nowrap;padding-top:.12em}
+.stealers.roomy .q b{font-size:calc(var(--l)*3.1)}
+.stealers .q .left{display:flex;flex-direction:column;align-items:center;gap:.2rem}
+.stealers .q .disc{font-size:calc(var(--l)*2.4);background:var(--spot-red);color:var(--light)}
+.stealers .q .label{font-size:calc(var(--l)*.95)}
+.stealers .q.done{opacity:.38}
+.wall{position:absolute;right:4rem;top:11.8rem;bottom:6.8rem;width:46.4rem;display:flex;flex-direction:column}
+.wall .top{display:flex;justify-content:space-between;align-items:baseline;gap:1.4rem;margin-bottom:.9rem}
+.wall .top i{font-size:1.55rem;text-align:right}
+.wall .top .label{white-space:nowrap}
+/* a panel for every gift the evening will bring, so the grid never has to be redrawn */
+.wall .grid{flex:1;min-height:0;display:grid;gap:1.2rem;align-content:start;
+  grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,18rem))}
+.gift-panel{position:relative;border:.35rem solid var(--print);min-height:0;animation:pop .4s cubic-bezier(.2,.9,.3,1.3)}
+.gift-panel .print-photo{position:absolute;inset:0;border:0}
+.gift-panel .disc{position:absolute;left:.6rem;top:.6rem;z-index:2}
+.gift-panel .holder{position:absolute;right:-.35rem;top:-.35rem;font-size:2.5rem;padding:.5rem .9rem .3rem;z-index:2}
+.gift-panel .nick{position:absolute;left:-.35rem;bottom:-.35rem;max-width:86%;background:var(--sheet);border:.35rem solid var(--print);
+  padding:.4rem .8rem .3rem;font:600 1.65rem/1.08 var(--font-text);z-index:2}
+.gift-panel .nick em{display:block;font-weight:400;font-size:1.4rem}
+.gift-panel:has(.burst) .nick{max-width:68%}
+.gift-panel .burst{position:absolute;width:10.4rem;height:10.4rem;right:-1.6rem;top:3rem;transform:rotate(-10deg);z-index:5}
+.gift-panel .burst .headline{font-size:3rem}
+.burst.teal>span{background:var(--spot-teal);color:var(--light)}
+.gift-panel .burst.teal .headline{font-size:2.6rem}
+.gift-panel.unopened{display:grid;place-items:center;animation:none}
+.gift-panel.unopened .mark{font-size:10rem;color:var(--light);-webkit-text-stroke:.4rem var(--print);text-shadow:.5rem .5rem 0 var(--print)}
+.gift-panel.unopened .nick{font-style:italic;font-weight:400}
+/* a large family: smaller panels, and everything on them a size down */
+.grid.dense .gift-panel .disc{font-size:1.8rem}
+.grid.dense .gift-panel .holder{font-size:2rem}
+.grid.dense .gift-panel .nick{font-size:1.35rem}
+.grid.dense .gift-panel .nick em{font-size:1.2rem}
+.grid.dense .gift-panel .burst{width:8rem;height:8rem;top:1.6rem}
+.grid.dense .gift-panel .burst .headline{font-size:2.3rem}
+.grid.dense .gift-panel.unopened .mark{font-size:6.4rem;-webkit-text-stroke-width:.3rem}
+#root>.wire{position:absolute;left:0;right:0;bottom:0;height:5.4rem;padding:0 6.4rem 0 4rem;font-size:min(2.4rem,1.9vw);line-height:1.05}
+.wire .label{flex:none}
+
+/* ---- the lobby: the join code, and who has come ---- */
+.lobby h1{font-size:calc(var(--l)*10.2)}
+.lobby .row{grid-template-columns:calc(var(--l)*31.6) minmax(0,1fr)}
+.join-code{border:var(--stroke) solid var(--print);background:#fff;line-height:0}
+.join-code img{width:100%;display:block;filter:sepia(.35) brightness(.9)}
+.lobby .address{margin-top:calc(var(--l)*1.6);padding:.8rem 1.2rem .7rem}
+.lobby .address b{display:block;font-family:var(--font-headline);font-stretch:70%;font-weight:800;font-size:calc(var(--l)*3);line-height:1.05;overflow-wrap:anywhere;margin-top:.3rem}
+.crowd{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:2.4rem 1.6rem;align-content:start;padding-top:.6rem}
+.crowd .p{position:relative;text-align:center;animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
+.crowd .iris{width:86%;aspect-ratio:1;margin:0 auto;font-size:calc(46.4rem/var(--cols)*.19)}
+.crowd .nameplate{position:relative;margin-top:-1.6rem;font-size:calc(46.4rem/var(--cols)*.19);max-width:100%;white-space:nowrap;transform:rotate(-2deg);z-index:2}
+.crowd .p:nth-child(even) .nameplate{transform:rotate(1.5deg)}
+
+/* ---- the duel: a comic spread, the challenger in red and the defender in teal ---- */
+.strip{position:absolute;left:0;right:0;top:0;height:4.4rem;background:var(--print);color:var(--paper);display:grid;
+  grid-template-columns:1fr auto 1fr;align-items:center;gap:2rem;padding:0 4rem}
+.strip .masthead-type{font-size:3rem}
+.strip>.label{white-space:nowrap}
+.strip>.label:last-child{justify-self:end;display:flex;align-items:center;gap:1.2rem}
+.strip .label b.extra{background:var(--spot-red);color:var(--light);padding:.5rem .9rem .4rem}
+/* a slot per round: the one being played in yellow, a round won in its winner's ink */
+.rounds{display:inline-flex;gap:.5rem}
+.round-dot{display:inline-grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:50%;border:.25rem solid var(--paper);
+  font-family:var(--font-headline);font-stretch:62%;font-weight:900;font-size:1.6rem;letter-spacing:0;line-height:1}
+.round-dot b{padding-top:.1em}
+.round-dot.now{background:var(--spot-yellow);border-color:var(--spot-yellow);color:var(--dark)}
+.round-dot.stealer{background:var(--spot-red);border-color:var(--spot-red);color:var(--light)}
+.round-dot.owner{background:var(--spot-teal);border-color:var(--spot-teal);color:var(--light)}
+.round-dot.none b{text-decoration:line-through}
+.round-dot.later{opacity:.45}
+.splash{position:absolute;left:0;right:0;top:4.4rem;height:38rem;background:var(--print)}
+.splash>div{position:absolute;inset:0;background:var(--paper);overflow:hidden}
+.splash .challenger{clip-path:polygon(0 0,55.4% 0,45.4% 100%,0 100%)}
+.splash .defender{clip-path:polygon(56.6% 0,100% 0,100% 100%,46.6% 100%)}
+.splash .rays{width:140rem;height:140rem;top:-56.4rem}
+.challenger .rays{left:-54.6rem}.defender .rays{right:-54.6rem}
+.splash .iris{position:absolute;width:22rem;height:22rem;top:2.6rem;font-size:4.2rem}
+.challenger .iris{left:4.4rem}.defender .iris{right:4.4rem}
+.splash .nameplate{position:absolute;bottom:2.2rem;font-size:9.4rem;z-index:5;white-space:nowrap;max-width:calc(50vw - 13rem)}
+.challenger .nameplate{left:4rem;transform:rotate(-2deg)}.defender .nameplate{right:4rem;transform:rotate(2deg)}
+/* beside the face: the narrator's boxes, then what the duelist says */
+.talk{position:absolute;top:1.8rem;width:calc(50vw - 38.8rem);display:flex;flex-direction:column;gap:.9rem;z-index:6}
+.challenger .talk{left:28.6rem;align-items:flex-start}.defender .talk{right:28.6rem;align-items:flex-end}
+.talk .narration.small{font-size:1.25rem;background:var(--sheet);color:var(--print)}
+.talk .bubble{width:100%;padding:1rem 1.4rem .9rem}
+.talk .said{max-height:16.6rem;font-size:1.7rem}
+.talk .said p+p{margin-top:.5em}
+.talk .said.short{font-size:3.4rem}
+.splash .out .iris{filter:brightness(.4)}
+.splash .out .nameplate,.splash .out .talk{opacity:.45}
+.middle{position:absolute;left:50%;top:4.4rem;width:22rem;margin-left:-11rem;height:38rem;z-index:8}
+.middle .burst{position:absolute;width:17rem;height:17rem;left:2.5rem;top:1rem}
+.middle .burst .headline{font-size:7.6rem;letter-spacing:.02em;padding-top:.6rem}
+.middle .burst .headline.word{font-size:5.4rem}
+.prize{position:absolute;left:3.2rem;top:18.6rem;width:15.6rem;transform:rotate(3deg)}
+.prize .print-photo{height:10.4rem}
+.prize .nick{background:var(--sheet);border:.35rem solid var(--print);border-top:0;padding:.4rem .8rem .3rem;font:600 1.55rem/1.08 var(--font-text)}
+.prize .bets{display:block;background:var(--print);color:var(--paper);font-size:1rem;padding:.4rem .8rem .3rem;text-align:center}
+.ask{position:absolute;left:4rem;right:4rem;top:43.4rem;bottom:1.4rem}
+.duell.has-past .ask{bottom:6.2rem}
+.ask-body{height:100%;display:flex;flex-direction:column}
+.ask.timed .ask-body>*{margin-right:15.4rem}
+.ask-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.2rem 3rem}
+.ask h2{font-size:7.6rem;margin:.8rem 0 1.4rem}
+.ask h2.shout{font-size:9.6rem;margin-bottom:1rem}
+.ask .deck{font-size:2.6rem}
+.ask .deck+.deck{margin-top:.5rem}
+.ask .options{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:1.6rem;margin-bottom:1.2rem}
+.ask .choice{min-height:9.2rem;padding:.6rem 1.6rem;font-size:3rem;line-height:1.02}
+.ask .choice .disc{font-size:3.1rem}
+/* a closed round: the answer and who took it matter more than the question now */
+.ask h2.asked{font-size:5.4rem;margin-bottom:1.2rem}
+.ask .options.answered .choice{min-height:6.6rem}
+.ask .votes{font-size:8rem;margin-bottom:.6rem}
+.room-line{margin-top:auto;padding-top:.6rem;font-size:2.1rem !important}
 .countup:not(.stopped) + .room-line{visibility:hidden}
-.board .headline{font-size:6.2vh;line-height:1.05}
-.board .text{font-size:3.1vh;font-weight:500;color:var(--muted);max-width:76vw}
-.board .text b{color:var(--ink)}
-.gold{color:var(--gold)}
-.choices{display:grid;grid-template-columns:1fr 1fr;gap:1.6vh;width:min(80vw,140vh)}
-.choice{background:var(--well);border:.3vh solid var(--line);border-radius:1.4vh;padding:1.1vh;font-size:3vh;font-weight:600}
-.choice.right{background:var(--green);border-color:var(--green);color:#03170b}
-.question{font-size:4.6vh;font-weight:700;line-height:1.1}
-/* snabbfråga: the board alone, with everyone playing in a row under the answers */
-.quick{flex:1;display:flex;min-height:0;margin-top:2.5vh}
-.quick .board{gap:2.6vh}
-.quick .question{font-size:6vh;max-width:84vw}
-.quick .choice{font-size:3.6vh;padding:1.6vh}
-.quick-seats{display:flex;justify-content:center;gap:3vw;flex-wrap:wrap}
-.quick-seat{display:flex;flex-direction:column;align-items:center;gap:.5vh;opacity:.45;transition:opacity .2s}
+/* the seconds left to answer, counted down against the server's clock */
+.seconds{position:absolute;right:0;top:50%;margin-top:-6.6rem;width:13.2rem;height:13.2rem;border-radius:50%;background:var(--spot-red);color:var(--light);
+  border:var(--stroke) solid var(--print);box-shadow:.5rem .5rem 0 var(--print);display:grid;place-items:center;text-align:center}
+.seconds .headline{display:block;font-size:7.8rem;line-height:.8;padding-top:1rem}
+.seconds .label{font-size:1rem;display:block;margin-top:.2rem}
+.seconds:has(.hurry){animation:hurry .5s steps(2) infinite}
+@keyframes hurry{50%{transform:rotate(-6deg) scale(1.06)}}
+/* a result's last seconds, drained like a timer */
+.candy{width:60rem;max-width:100%;margin-top:1.4rem}
+.candy-bar{animation:candy linear forwards}
+@keyframes candy{from{width:100%}to{width:0}}
+.candy-text{margin-top:.6rem}
+/* the rounds already played, along the bottom until the duel is over */
+.past{position:absolute;left:0;right:0;bottom:0;min-height:5rem;padding:.5rem 6.4rem .4rem 4rem;font-size:1.55rem;line-height:1.15}
+.past b{font-weight:600}
+.past b.is{color:var(--spot-red)}
+/* snabbfråga: the page under the masthead is the question, and everyone playing in a row under the answers */
+.quick{position:absolute;left:4rem;right:4rem;top:11.8rem;bottom:1.6rem}
+.quick h1{font-size:8.4rem;margin:.8rem 15rem 1.8rem 0}
+.quick .options{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:1.6rem}
+.quick .choice{min-height:9.2rem;padding:.6rem 1.6rem;font-size:3rem;line-height:1.02}
+.quick .choice .disc{font-size:3.1rem}
+.quick .seconds{top:0;margin-top:1rem}
+.quick-seats{display:flex;justify-content:center;gap:3.4rem;margin-top:3.2rem}
+.quick-seat{display:flex;flex-direction:column;align-items:center;gap:.7rem;opacity:.4}
 .quick-seat.in{opacity:1}
-.quick-seat .n{font-size:2.4vh;font-weight:600}
-.quick-seat .m{font-size:2vh;font-weight:600;color:var(--muted)}
-.quick-seat.in .face{border-color:var(--ink)}
-.quick-seat.right .face{border-color:var(--gold);box-shadow:0 0 3vh rgba(231,184,79,.45)}
-.quick-seat.right .m{color:var(--gold);font-size:2.6vh}
-.quick-seat.wrong:not(.right) .face{border-color:var(--line);filter:saturate(.5)}
-.pips{display:inline-flex;gap:.8vh;vertical-align:middle}
-.pip{width:2.4vh;height:2.4vh;border-radius:50%;border:.3vh solid var(--gold)}
-.pip.on{background:var(--gold)}
-.votes{font-weight:900;font-size:9vh;line-height:1;font-variant-numeric:tabular-nums}
-.votes.is{color:var(--gold)}
-.past{flex:none;width:100%;border-top:1px solid var(--line);padding-top:1.4vh;display:flex;flex-direction:column;gap:.4vh;font-size:1.9vh;font-weight:500;color:var(--muted);text-align:left}
-.past b{color:var(--ink)} .past b.is{color:var(--gold)}
+.quick-seat .iris{width:10.4rem;height:10.4rem;font-size:4rem}
+.quick-seat .nameplate{font-size:3rem}
+.quick-seat .label{font-size:1.25rem}
+.quick-seat.right .iris{box-shadow:0 0 0 .5rem var(--spot-yellow)}
+.quick-seat.right .label{color:var(--spot-yellow)}
+.quick-seat.wrong .iris{opacity:.55}
+.quick .deck{position:absolute;left:0;right:0;bottom:0;font-size:2.8rem;text-align:center}
 
-/* guesstimate count-up: the counter climbs a track from zero and passes the two guesses on its way to the answer */
-.countup{width:100%;display:flex;flex-direction:column;align-items:center;gap:1vh}
-.countup .number{font-weight:900;font-size:8vh;line-height:1;font-variant-numeric:tabular-nums}
-.countup .number small{font-size:4vh;color:var(--muted);margin-left:1vh}
-.countup.stopped .number{color:var(--gold);animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
-.track{position:relative;width:76%;height:2.6vh;margin:8.8vh 0;background:var(--well);border:.3vh solid var(--line);border-radius:99px}
-.track .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:linear-gradient(90deg,#e0233f,var(--gold))}
-.track .zero{position:absolute;left:0;top:calc(100% + 1vh);font-size:1.6vh}
-.flag{position:absolute;left:0;transform:translateX(-50%);display:flex;align-items:center;gap:1vh;white-space:nowrap;background:var(--panel);border:.3vh solid var(--line);border-radius:1.4vh;padding:.7vh 1.4vh .7vh .7vh;font-weight:900;font-size:2.6vh;transition:box-shadow .3s,opacity .5s,transform .3s}
-.flag .face{width:5vh}
-.flag .guess{font-weight:900;font-size:3.2vh;line-height:1;font-variant-numeric:tabular-nums}
-.flag .mono{font-size:1.4vh}
-.flag::after{content:'';position:absolute;left:50%;width:.4vh;height:1.9vh;background:currentColor;transform:translateX(-50%)}
-.flag.stealer{bottom:calc(100% + 1.9vh);border-color:var(--red);color:var(--red)} .flag.stealer::after{top:100%}
-.flag.owner{top:calc(100% + 1.9vh);border-color:var(--blue);color:var(--blue)} .flag.owner::after{bottom:100%}
-.flag>*{color:var(--ink)}
-.flag.passed{box-shadow:0 0 3vh currentColor}
-.flag.closest{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 .4vh var(--gold),0 0 5vh rgba(255,210,63,.55);transform:translateX(-50%) scale(1.12);z-index:2}
-.flag.beaten{opacity:.4}
-.countup .outcome{min-height:4vh}
-.board:has(.countup){gap:1vh;padding-top:2vh;padding-bottom:2vh}
-
-/* picking the duel: an advent calendar of doors, and the picked one opening over everything */
-.calendar{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,minmax(0,1fr));flex:0 1 28vh;min-height:0;gap:1.2vh;width:min(90vw,150vh);margin:.4vh 0}
-.door{position:relative;border-radius:1.4vh;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:1.4vh;padding:0 1.6vh;
-  background:linear-gradient(160deg,#8e1a35,#4c0c1c);box-shadow:inset 0 .15vh 0 rgba(255,255,255,.08),0 .6vh 1.6vh rgba(0,0,0,.35)}
-.door-n{flex:none;min-width:4.4vh;font:900 4.2vh/1 var(--font-title);color:var(--gold);text-shadow:0 .3vh 0 rgba(0,0,0,.4)}
-.door-icon{flex:none;font-size:4.4vh;line-height:1}
-.door-title{font:600 2.4vh/1.1 var(--font-body);color:var(--ink);text-align:left;text-shadow:0 .25vh .4vh rgba(0,0,0,.6)}
-.door.locked{filter:grayscale(.85);opacity:.55}
-.door-lock{position:absolute;right:1.2vh;bottom:.7vh;font-size:1.6vh;font-weight:700;color:#fff}
-.reveal{position:fixed;inset:0;z-index:420;display:flex;align-items:center;justify-content:center;background:rgba(5,4,14,.6);animation:reveal-fade 2.8s ease forwards;pointer-events:none}
-.reveal-box{position:relative;width:48vh;height:48vh;perspective:120vh}
-.reveal-inside{position:absolute;inset:0;border-radius:2.4vh;background:radial-gradient(circle,#fff6d6,var(--gold));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;box-shadow:0 0 14vh rgba(231,184,79,.75)}
-.reveal-inside .door-icon{font-size:17vh}
-.reveal-inside .door-title{font-size:4.6vh;color:#3a0a12}
-.reveal-door{position:absolute;inset:0;border-radius:2.4vh;transform-origin:left center;background:linear-gradient(160deg,#a3162f,#6d0c1d);box-shadow:inset 0 0 0 .7vh var(--gold);
-  animation:door-open 1.1s .45s cubic-bezier(.5,0,.3,1) forwards}
-.reveal-door .door-n{top:50%;left:50%;transform:translate(-50%,-50%);font-size:18vh}
-@keyframes door-open{to{transform:rotateY(-112deg);box-shadow:inset 0 0 0 .7vh var(--gold),-4vh 0 6vh rgba(0,0,0,.5)}}
+/* picking the duel: the ten kinds, numbered as on the phones */
+.calendar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.2rem;margin-bottom:1.2rem}
+.ask .door{position:relative;min-height:5.6rem;font-size:2.5rem;padding:.3rem 1.2rem;gap:1rem}
+.ask .door .disc{font-size:2.3rem}
+.door.locked{opacity:.4}
+.door-lock{position:absolute;right:.6rem;bottom:.2rem;font-size:.85rem;letter-spacing:.08em}
+.ask h2.picks{font-size:6.2rem;margin:.6rem 0 1.2rem}
+/* the picked kind alone on the screen for a moment, as a title card, before the duel's first round */
+.reveal{position:fixed;z-index:420;animation:reveal-fade 2.8s ease forwards;pointer-events:none}
+.reveal h1{font-size:11rem}
+.title-card .masthead-type{font-size:4rem}
+.title-card>.label{margin-top:2rem;letter-spacing:.3em}
 @keyframes reveal-fade{0%{opacity:0}8%,84%{opacity:1}100%{opacity:0}}
 
-/* final */
-.final{flex:1;display:grid;gap:1.6vh;grid-template-columns:repeat(var(--cols),1fr);grid-auto-rows:1fr;min-height:0}
+/* guesstimate count-up: the counter climbs a track from zero and passes the two guesses on its way to the answer */
+.countup{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:3rem}
+.countup .number{font-size:9rem;min-width:20rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.countup .number small{font-family:var(--font-headline);font-stretch:112%;font-weight:800;font-size:1.6rem;letter-spacing:.15em;margin-left:1rem}
+.countup.stopped .number{color:var(--spot-yellow);animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
+.track{position:relative;height:2.2rem;margin:5.4rem 7rem 5.4rem 5rem;background:var(--sheet);border:.3rem solid var(--print)}
+.track .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--spot-red)}
+.track .zero{position:absolute;left:0;top:calc(100% + .7rem);font-size:1.1rem}
+.flag{position:absolute;left:0;transform:translateX(-50%);display:flex;align-items:baseline;gap:.9rem;white-space:nowrap;
+  border:.3rem solid var(--print);padding:.5rem 1rem .3rem;color:var(--light);transition:box-shadow .3s,opacity .5s,transform .3s}
+.flag .label{font-size:1.05rem}
+.flag .guess{font-size:3.2rem;line-height:1;font-variant-numeric:tabular-nums}
+.flag::after{content:'';position:absolute;left:50%;width:.4rem;height:1.5rem;background:var(--print);transform:translateX(-50%)}
+.flag.stealer{bottom:calc(100% + 1.5rem);background:var(--spot-red)} .flag.stealer::after{top:calc(100% + .3rem)}
+.flag.owner{top:calc(100% + 1.5rem);background:var(--spot-teal)} .flag.owner::after{bottom:calc(100% + .3rem)}
+.flag.passed{box-shadow:var(--drop) var(--drop) 0 var(--print)}
+.flag.closest{background:var(--spot-yellow);color:var(--dark);box-shadow:var(--drop) var(--drop) 0 var(--print);transform:translateX(-50%) scale(1.14) rotate(-2deg);z-index:2}
+.flag.beaten{opacity:.4}
+.countup .outcome{grid-column:1/-1;min-height:3rem}
+
+/* ---- a used superpower, revenge, a hattrick: the narrator's box over everything, for a few seconds ---- */
+.power-banner{position:absolute;left:50%;top:50%;z-index:40;transform:translate(-50%,-50%) rotate(-1.5deg);width:max-content;max-width:86vw;
+  padding:2.2rem 3.4rem 2rem;border-width:.4rem;box-shadow:1rem 1rem 0 var(--print);animation:power-in .5s cubic-bezier(.2,.9,.3,1.3)}
+.power-banner .label{font-size:1.6rem}
+.power-banner .headline{font-size:7rem;margin:.6rem 0 .8rem}
+.power-banner .deck{font-size:3.4rem}
+.power-banner.feat{transform:translate(-50%,-50%) rotate(1.2deg)}
+@keyframes power-in{from{transform:translate(-50%,-50%) scale(.3) rotate(-8deg);opacity:0}}
+
+/* ---- the end: who went home with what, and the evening's awards ---- */
+.finale h1{font-size:calc(var(--l)*9.4)}
+.finale .deck{margin-top:.8rem}
+.prizes{margin-top:calc(var(--l)*1.6);padding:1rem 1.4rem 1.2rem}
+.prizes .list{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--l)*1.2) calc(var(--l)*2.6);margin-top:.9rem}
+.award{min-width:0;animation:pop .5s cubic-bezier(.2,.9,.3,1.3) both}
+.award:nth-child(n+3){animation-delay:.15s}.award:nth-child(n+5){animation-delay:.3s}.award:nth-child(n+7){animation-delay:.45s}
+.award-title{font-size:calc(var(--l)*1.1);color:var(--spot-red)}
+.award-who{font-size:calc(var(--l)*3.2);padding-top:.1em;white-space:nowrap}
+.award-why{font-size:calc(var(--l)*1.6);font-style:italic;line-height:1.15}
+.award.champion{display:flex;align-items:center;gap:1.2rem}
+.award.champion>div:last-child{min-width:0;flex:1}
+.award.champion .iris{width:calc(var(--l)*7);height:calc(var(--l)*7);font-size:calc(var(--l)*1.5)}
+.award.champion .award-who{font-size:calc(var(--l)*4.4)}
+/* an evening with many awards: three across, a size down, so the button under them stays on the screen */
+.prizes .list.many{grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--l)*.9) calc(var(--l)*2)}
+.list.many .award-who{font-size:calc(var(--l)*2.8)}
+.list.many .award-why{font-size:calc(var(--l)*1.45)}
+.list.many .award.champion .iris{width:calc(var(--l)*5);height:calc(var(--l)*5);font-size:calc(var(--l)*1.1)}
+.list.many .award.champion{gap:.8rem}
+#saveMemento{display:inline-grid;width:auto;margin-top:calc(var(--l)*2.2);padding:1rem 2.4rem .8rem}
+#saveMemento .headline{font-size:calc(var(--l)*3.4)}
+.wall.tall{bottom:1.6rem}
 
 /* start overlay: one click unlocks sound */
-#unlock{position:fixed;inset:0;z-index:500;background:rgba(5,4,14,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;cursor:pointer;text-align:center}
-#unlock .display{font-size:8vh}
-#unlock p{font-size:3vh;color:var(--muted)}
+#unlock{position:fixed;z-index:500;cursor:pointer}
+#unlock h1{margin:2.2rem 0 2.4rem}
+#unlock p{position:relative;font-size:2.4rem;line-height:1.3;margin-top:1.6rem;max-width:80rem}
 #unlock.gone{display:none}
-#unlock #awakeHint{color:var(--gold)}
+#unlock #awakeHint{color:var(--spot-yellow)}
+#unlock #voiceHint{font-size:1.9rem;font-style:italic;opacity:.8}
 /* the room's reactions float up from the bottom, with who threw them */
 .thrown{position:fixed;bottom:-14vh;z-index:450;pointer-events:none;display:flex;flex-direction:column;align-items:center;
   animation:float-up 3.4s cubic-bezier(.3,.6,.4,1) forwards}
 .thrown .e{font-size:9vh;line-height:1;animation:wobble .6s ease-in-out infinite alternate}
-.thrown .by{font-size:1.8vh;font-weight:900;background:rgba(0,0,0,.65);border-radius:99px;padding:.2vh 1vh;margin-top:.4vh;white-space:nowrap}
+.thrown .by{font-size:2.2rem;margin-top:.4rem;white-space:nowrap}
 @keyframes float-up{0%{transform:translateY(0) scale(.6);opacity:0}12%{opacity:1;transform:translateY(-16vh) scale(1)}75%{opacity:1}100%{transform:translateY(-80vh) scale(1.1);opacity:0}}
 @keyframes wobble{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
-#unlock #voiceHint{font-size:2.4vh}
-/* settings for whoever sits at the big screen: a gear in the corner, or S */
-#settingsButton{position:fixed;right:1.4vh;bottom:1.4vh;z-index:520;width:4.6vh;height:4.6vh;border-radius:50%;border:.2vh solid rgba(231,184,79,.45);
-  background:rgba(20,10,14,.7);color:var(--gold);font-size:2.6vh;cursor:pointer;opacity:.45;transition:opacity .2s}
+/* settings for whoever sits at the big screen: the S in the corner, or the S key */
+#settingsButton{position:fixed;right:1.2rem;bottom:1.2rem;z-index:520;font-size:2.1rem;border:0;cursor:pointer;opacity:.4;transition:opacity .2s;
+  background:var(--paper);color:var(--print);box-shadow:0 0 0 .2rem var(--print)}
 #settingsButton:hover,#settingsButton.open{opacity:1}
-#settings{position:fixed;right:1.4vh;bottom:7vh;z-index:520;width:min(44vh,90vw);padding:2.2vh;border-radius:1.6vh;
-  background:linear-gradient(180deg,#2c141c,#1b0c11);box-shadow:inset 0 0 0 .25vh rgba(231,184,79,.55),0 2vh 5vh rgba(0,0,0,.6);display:flex;flex-direction:column;gap:1.6vh}
+#settings{position:fixed;right:1.4rem;bottom:5.6rem;z-index:520;width:46rem;max-width:90vw;padding:1.8rem 2rem 2rem;display:flex;flex-direction:column;gap:1.4rem;color:var(--print)}
 #settings[hidden]{display:none}
-#settings h2{font:900 2.6vh/1 var(--font-title);color:var(--gold)}
-#settings .row{display:flex;align-items:center;justify-content:space-between;gap:1.4vh}
-#settings .row>span{font-size:2vh;font-weight:700}
-#settings .choice-pair{display:flex;border-radius:99px;overflow:hidden;box-shadow:inset 0 0 0 .2vh var(--line)}
-#settings .choice-pair button{font:700 1.8vh var(--font-body);padding:.8vh 1.6vh;border:0;background:transparent;color:var(--muted);cursor:pointer}
-#settings .choice-pair button.on{background:var(--gold);color:#2a1206}
-#settings .test{font:700 1.8vh var(--font-body);padding:1vh;border-radius:1vh;border:.2vh solid rgba(231,184,79,.6);background:transparent;color:var(--gold);cursor:pointer}
-#settings .voice{font-size:1.6vh;color:var(--muted);line-height:1.35}
-#settings select{max-width:26vh;font:700 1.8vh var(--font-body);padding:.7vh 1vh;border-radius:1vh;border:.2vh solid var(--line);
-  background:#1b0c11;color:var(--ink);cursor:pointer}
-.toast{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);z-index:460;background:rgba(0,0,0,.8);color:var(--gold);
-  font-size:2.6vh;font-weight:900;padding:1.2vh 2.4vh;border-radius:99px;animation:fidget 2.4s ease forwards;pointer-events:none}
+#settings h2{font-size:3.6rem}
+#settings .row{display:flex;align-items:center;justify-content:space-between;gap:1.4rem}
+#settings .row>span{font-family:var(--font-headline);font-stretch:112%;font-weight:800;font-size:1.3rem;letter-spacing:.15em;text-transform:uppercase}
+#settings .choice-pair{display:flex;border:.25rem solid var(--print)}
+#settings .choice-pair button{font:800 1.7rem var(--font-headline);font-stretch:78%;padding:.6rem 1.4rem .5rem;border:0;background:transparent;color:var(--print);cursor:pointer}
+#settings .choice-pair button+button{border-left:.25rem solid var(--print)}
+#settings .choice-pair button.on{background:var(--spot-yellow);color:var(--dark)}
+#settings .test{font:800 1.8rem var(--font-headline);font-stretch:78%;padding:.8rem 1rem .7rem;border:.25rem solid var(--print);background:var(--spot-red);color:var(--light);cursor:pointer}
+#settings .voice{font-size:1.6rem;font-style:italic;line-height:1.3}
+#settings select{max-width:26rem;font:600 1.6rem var(--font-text);padding:.5rem .8rem;border-radius:0;border:.25rem solid var(--print);background:var(--paper);color:var(--print);cursor:pointer}
+.toast{position:fixed;left:50%;bottom:7rem;transform:translateX(-50%);z-index:460;font-size:2.4rem;padding:.9rem 1.8rem .7rem;animation:fidget 2.4s ease forwards;pointer-events:none}
 @keyframes fidget{0%{opacity:0}10%,80%{opacity:1}100%{opacity:0}}
 </style>
 </head>
-<body>
+<body class="newsprint">
 <div id="root"></div>
-<button id="settingsButton" aria-label="Inställningar">⚙︎</button>
-<div id="settings" hidden></div>
-<div id="unlock"><div class="display">Kör igång showen</div><p>Klicka var som helst för att slå på ljudet. Tryck F för helskärm och S för inställningar.</p><p id="awakeHint" hidden></p><p id="voiceHint"></p></div>
+<div class="grain"></div>
+<button id="settingsButton" class="disc" aria-label="Inställningar">S</button>
+<div id="settings" class="sheet" hidden></div>
+<div id="unlock" class="title-card"><div class="masthead-type">Julbladet</div><h1>Kör igång showen</h1><div class="ornament"><i></i></div>
+  <p>Klicka var som helst för att slå på ljudet. Tryck F för helskärm och S för inställningar.</p><p id="awakeHint" hidden></p><p id="voiceHint"></p></div>
 <div id="stage"></div>
 <script src="/static/challenger.js"></script>
 <script src="/static/narrator.js"></script>
@@ -322,6 +356,8 @@ const QUIPS = {
   allOpened: ['Nu börjar det roliga.', 'Nu ser vi vem som är snäll på riktigt.', 'Inga fler hemligheter. Bara girighet.'],
   noGifts: ['Spänningen är olidlig.', 'Allt är fortfarande möjligt.', 'Det doftar förväntan. Och glögg.'],
   pickHint: ['Ingen stress. Jo, lite.', 'Välj klokt. Hela familjen tittar.', 'Tänk efter. Fast inte för länge.'],
+  /* TODO(human): the deck under "NAMN ÖPPNAR PAKET FEM". The first line is the pattern sheet's; the other three are stand-ins. */
+  unwrapping: ['Låtsas att du blir glad, oavsett vad det är.', 'Riv inte papperet för fort. Det är halva nöjet.', 'Alla tittar. Ingen press.', 'Kom ihåg att tacka. Även om det är strumpor.'],
   finale: ['Inga vänskaper förstördes. Tror vi.', 'Vi ses nästa år. Kanske.', 'Byten görs inte. Det finns inga kvitton.', 'Familjen är fortfarande intakt. Typ.'],
   stealWon: ['Julandan har lämnat rummet.', 'Så går det när man litar på familjen.', 'Tomten antecknar.'],
   stealDefended: ['Den här gången.', 'Paketet stannar hemma.', 'Försvaret håller. För nu.'],
@@ -333,24 +369,46 @@ const isAYear = r => Boolean(r) && ['år', 'årtal'].includes(r.unit);  // the b
 const yearRound = () => { const s = view && view.steal, d = s && s.duel; return d && d.round && isAYear(d.round) ? d.round : null; };
 const numberFor = (r, n) => isAYear(r) ? String(Math.round(n)) : fmt(n);
 
-const face = (p, style = '') => p && p.selfie
-  ? `<img class="face" style="${style}" src="${photo(esc(p.selfie))}" alt="">`
-  : `<span class="face" style="${style}">${esc((p?.name ?? '?').slice(0, 1).toUpperCase())}</span>`;
-/* a grid that fills the space: as square as the count allows on a wide screen */
+/* a face: an iris shot of the selfie or the figure; the first letter for a player who has neither */
+const face = p => p && p.selfie
+  ? `<div class="iris face"><img src="${photo(esc(p.selfie))}" alt=""></div>`
+  : `<div class="iris face blank"><b class="headline">${esc((p?.name ?? '?').slice(0, 1).toUpperCase())}</b></div>`;
 /* the gift's nickname, from the server; "Paket 3" for a gift it has not named */
 const giftName = n => (view.gifts.find(g => g.number === n) || {}).name || `Paket ${n}`;
 const inSentence = name => name.charAt(0).toLowerCase() + name.slice(1);
-const columnsFor = count => Math.max(1, Math.ceil(Math.sqrt(count * 1.9)));
+const NUMBER_WORDS = ['noll', 'ett', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio', 'tio', 'elva', 'tolv'];
+const asWord = n => NUMBER_WORDS[n] ?? String(n);
+/* the wall is tall and narrow: two panels across for a small family, more as it grows */
+const wallColumnsFor = count => count <= 8 ? 2 : count <= 15 ? 3 : 4;
 /* the table's grid, sized for all the gifts the evening will bring: one per player */
-function wallGrid(){
-  const giftsTonight = Math.max(view.gifts.length, view.players.length);
-  const cols = columnsFor(giftsTonight);
-  return `--cols:${cols};--rows:${Math.ceil(giftsTonight / cols)}`;
+const giftsTonight = () => Math.max(view.gifts.length, view.players.length);
+function wallGrid(panels = giftsTonight()){
+  const cols = wallColumnsFor(panels), rows = Math.ceil(panels / cols);
+  const panelsAreSmall = rows >= 4;
+  return `class="grid ${panelsAreSmall ? 'dense' : ''}" style="--cols:${cols};--rows:${rows}"`;
 }
+/* Long names, questions and facts are set smaller until they fit their box: the element itself, or the closest
+   [data-fits] around it. */
+const SMALLEST_SHARE_OF_FULL_SIZE = .4;
+function shrinkToFit(){
+  document.querySelectorAll('[data-shrink]').forEach(text => {
+    const boxAround = text.closest('[data-fits]');
+    const box = boxAround || text;
+    text.style.fontSize = '';
+    const fullSize = parseFloat(getComputedStyle(text).fontSize);
+    const isTooWide = () => box.scrollWidth > box.clientWidth + 1;
+    const isTooTall = () => box.scrollHeight > box.clientHeight + 1;
+    /* a line on its own may only be too wide: tight line-height makes every headline taller than its own box */
+    const overflows = () => isTooWide() || (boxAround !== null && isTooTall());
+    for (let size = fullSize; overflows() && size > fullSize * SMALLEST_SHARE_OF_FULL_SIZE; size *= .95) text.style.fontSize = size * .95 + 'px';
+  });
+}
+addEventListener('resize', shrinkToFit);
+document.fonts.addEventListener('loadingdone', shrinkToFit);
 
 /* ---------------- screens ---------------- */
 function render(){
-  if (!view) { root.innerHTML = '<div class="empty">Ansluter…</div>'; return; }
+  if (!view) { root.innerHTML = '<div class="connecting deck">Ansluter…</div>'; return; }
   const screen = view.phase === 'lobby' ? lobby()
     : view.phase === 'ended' ? finale()
     : view.steal ? duel()
@@ -358,11 +416,11 @@ function render(){
     : table();
   root.innerHTML = header() + screen + powerBanner() + featBanner();
   paintCountUp();
+  shrinkToFit();
 }
 
 /* A used superpower is announced for a while over whatever the screen shows. */
 const POWER_BANNER_SECONDS = 7;
-const POWER_ICONS = {shield: '🛡️', freeze: '❄️', cheat_sheet: '📜', rematch: '🔁', challengers_pick: '🎯', shuffle: '🎲', swap: '🔄'};
 let powerBannerEnd = null;
 function powerBanner(){
   const used = view.last_power;
@@ -377,78 +435,111 @@ function powerBanner(){
     : used.kind === 'rematch' ? 'Duellen spelas om! Någon är en dålig förlorare.'
     : used.kind === 'challengers_pick' ? 'Utmanaren väljer duell. Väldigt sportsligt.'
     : used.kind === 'cheat_sheet' ? 'Två fel svar försvinner. Fusk? Nej då, en superkraft.' : '';
-  return `<div class="power-banner"><div class="power-icon">${POWER_ICONS[used.kind] || '⚡'}</div>
-    <div><div class="mono">Superkraft</div><div class="display power-title">${esc(nameOf(used.player))} använder ${esc(used.title)}!</div>
-    <div class="power-detail">${detail}</div></div></div>`;
+  return `<div class="power-banner narration"><div class="label">Superkraft</div>
+    <div class="headline">${esc(nameOf(used.player))} använder ${esc(used.title)}!</div>
+    <div class="deck">${detail}</div></div>`;
 }
 
+const todaysDate = () => new Date().toLocaleDateString('sv-SE', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+/* The paper's head. The lobby, the table and the end get the masthead with its two ears and the dateline. A duel is
+   an extra edition, with only a strip along the top. */
 function header(){
-  /* what is going on, on a ribbon under the title, and the detail, if any, under the ribbon */
-  let ribbon = '', status = '';
-  if (view.phase === 'lobby') ribbon = `<b>${view.players.length}</b> med i spelet`;
-  else if (view.phase === 'ended') { ribbon = 'Tack för att ni spelade!'; status = pickOne(QUIPS.finale, view.gifts.length); }
-  else if (view.steal) ribbon = '<b>Stöld!</b>';
-  else if (quickIsShown(view.quick)) ribbon = '<b>Snabbfråga!</b>';
-  else if (view.phase === 'last_call') { ribbon = '<span class="lastcall">Sista chansen att stjäla</span>'; status = stillStealing(); }
-  else if (view.turn === null) ribbon = 'Alla paket är öppnade';
-  else ribbon = `Paket <b>${view.gifts.length + 1}</b> på väg`;
+  const aDuelIsOn = view.phase !== 'lobby' && view.phase !== 'ended' && Boolean(view.steal);
+  if (aDuelIsOn) return strip(view.steal);
+  const [issue, note] = view.phase === 'lobby' ? [`${view.players.length} med i spelet`, 'Första upplagan']
+    : view.phase === 'ended' ? ['Sista upplagan', 'Tack för att ni spelade!']
+    : quickIsShown(view.quick) ? ['Snabbfråga', 'Alla svarar på mobilen']
+    : view.phase === 'last_call' ? ['Sista chansen', 'Sista upplagan trycks när ingen stjäl mer']
+    : view.turn === null ? ['Alla paket är öppnade', 'Sista upplagan trycks snart']
+    : [`Nummer ${view.gifts.length + 1} av ${giftsTonight()}`, 'Sista upplagan trycks när alla har öppnat'];
   const lobbyShowsItLarge = view.phase === 'lobby';
-  const backIn = lobbyShowsItLarge ? '' : `<div class="back-in"><div class="mono">Tappat sidan?<br>Skanna för att komma in igen</div>
-    <img src="/qr?text=${encodeURIComponent(playUrl)}" alt="QR-kod för att gå med"></div>`;
-  return `<header class="${lobbyShowsItLarge ? 'grand' : ''}"><div></div>
-    <div class="title"><h1 class="title-mark">Secret <span>Santa</span></h1>${ribbon ? `<div class="ribbon">${ribbon}</div>` : ''}${status ? `<div class="status">${status}</div>` : ''}</div>${backIn || '<div></div>'}</header>`;
+  const rightEar = lobbyShowsItLarge ? '<div class="ear"><span class="label red">Pris</span><i>Ett paket. Inga kvitton.</i></div>'
+    : `<div class="back-in"><div class="ear"><span class="label red">Tappat sidan?</span><i>Skanna för att komma in igen</i></div>
+      <img src="/qr?text=${encodeURIComponent(playUrl)}" alt="QR-kod för att gå med"></div>`;
+  return `<header class="masthead ${lobbyShowsItLarge ? '' : 'with-code'}">
+    <div class="mast"><div class="ear"><span class="label red">Vädret</span><i>Mulet, med risk för glögg</i></div>
+      <div class="masthead-type">Julbladet</div>${rightEar}</div>
+    <div class="dateline label"><span>${todaysDate()}</span><span>${issue}</span><span>${note}</span></div></header>`;
+}
+function strip(s){
+  const d = s.duel;
+  const whereTheDuelIs = !d ? 'Duellen väljs' : d.kind === 'stage' ? 'Rummet dömer' : roundHead(s, d);
+  return `<header class="strip"><span class="masthead-type">Julbladet</span>
+    <span class="label"><b class="extra">Extra</b> &nbsp; ${esc(nameOf(s.stealer))} vill ha ${esc(genitive(nameOf(s.owner)))} paket</span>
+    <span class="label">${whereTheDuelIs}</span></header>`;
 }
 
 const stealsLeft = p => p.steal_attempts_left || 0;
 const isLocked = g => (g.times_stolen || 0) >= 2;
-function stillStealing(){
-  const left = view.players.filter(p => stealsLeft(p) > 0);
-  const done = view.players.filter(p => stealsLeft(p) === 0);
-  return [left.length ? 'Kan stjäla: ' + left.map(p => `${esc(p.name)} (${stealsLeft(p)})`).join(', ') : '',
-          done.length ? 'Klara ✅ ' + done.map(p => esc(p.name)).join(', ') : ''].filter(Boolean).join(' · ');
+/* At last call nobody is in line any more, so the panel lists who may still steal, and how many times. */
+function stealsLeftPanel(){
+  const mayStillSteal = p => stealsLeft(p) > 0;
+  const stealersFirst = [...view.players.filter(mayStillSteal), ...view.players.filter(p => !mayStillSteal(p))];
+  const thereIsRoomForLargeFaces = view.players.length <= 6;
+  const rows = stealersFirst.map(p => mayStillSteal(p)
+    ? `<div class="q">${face(p)}<b class="headline" data-shrink>${esc(p.name)}</b><span class="left"><span class="disc">${stealsLeft(p)}</span><span class="label">kvar</span></span></div>`
+    : `<div class="q done">${face(p)}<b class="headline" data-shrink>${esc(p.name)}</b><span class="left"><span class="label">klar</span></span></div>`).join('');
+  return `<div class="stealers sheet ${thereIsRoomForLargeFaces ? 'roomy' : ''}"><span class="label red">Stölder kvar</span><div class="list">${rows}</div></div>`;
 }
 
 function lobby(){
-  return `<div class="lobby">
-    <div class="join">
-      <div class="display big">Skanna för att vara med</div>
-      <img src="/qr?text=${encodeURIComponent(playUrl)}" alt="QR-kod för att gå med">
-      <div class="url">${esc(playUrl.replace(/^https?:\/\//, ''))}</div>
-    </div>
-    <div class="crowd">${view.players.map(p =>
-      `<div class="p">${face(p, 'width:13vh')}<div>${esc(p.name)}</div></div>`).join('')
-      || '<div class="mono" style="font-size:2.4vh">Väntar på första spelaren…</div>'}
-      ${view.players.length >= 2 ? `<div class="mono" style="font-size:2.4vh;grid-column:1/-1">Alla med? Tryck Starta spelet på någon mobil. ${pickOne(QUIPS.waitingForStart, view.players.length)}</div>` : ''}</div>
-  </div>`;
+  const whatNow = view.players.length >= 2 ? `Alla med? Tryck Starta spelet på någon mobil. ${pickOne(QUIPS.waitingForStart, view.players.length)}`
+    : view.players.length ? '' : 'Väntar på första spelaren…';
+  const crowdColumns = view.players.length <= 6 ? 3 : view.players.length <= 12 ? 4 : 5;
+  return `<div class="lead lobby"><div class="label red">Just nu</div>
+    <h1 class="headline misprint" data-shrink>Skanna för<br>att vara med</h1>
+    <div class="row"><div class="join-code"><img src="/qr?text=${encodeURIComponent(playUrl)}" alt="QR-kod för att gå med"></div>
+      <div>${whatNow ? `<p class="deck">${whatNow}</p>` : ''}
+        <div class="address sheet"><span class="label red">Adress</span><b>${esc(playUrl.replace(/^https?:\/\//, ''))}</b></div></div></div></div>
+    <div class="wall tall"><div class="top"><span class="label">Med i spelet</span></div>
+      <div class="crowd" style="--cols:${crowdColumns}">${view.players.map(p =>
+        `<div class="p">${face(p)}<div class="nameplate headline">${esc(p.name)}</div></div>`).join('')}</div></div>`;
 }
 
+/* a gift on the wall: its photo, its number, who holds it, its nickname, and how safe it is from thieves */
+function giftPanel(g, holder, showsHowSafe = true){
+  const isFrozen = (g.frozen_for_steals || 0) > 0;
+  const stamp = !showsHowSafe ? '' : isLocked(g) ? '<div class="burst red"><span><b class="headline">Låst!</b></span></div>'
+    : isFrozen ? '<div class="burst teal"><span><b class="headline">Fryst!</b></span></div>' : '';
+  const note = !showsHowSafe || isLocked(g) ? ''
+    : isFrozen ? `fryst i ${g.frozen_for_steals === 1 ? 'en stöld' : `${asWord(g.frozen_for_steals)} stölder`}`
+    : g.times_stolen ? 'stulet en gång' : '';
+  return `<div class="gift-panel"><div class="print-photo"><img src="${photo(esc(g.photo))}" alt=""></div><span class="disc">${g.number}</span>
+    <span class="holder nameplate headline">${esc(holder?.name ?? '')}</span>${stamp}
+    <div class="nick">${esc(giftName(g.number))}${note ? `<em>${note}</em>` : ''}</div></div>`;
+}
+
+const SMALL_AD = '<p class="small-ad"><span class="label">Säljes</span> &nbsp;Bok, oöppnad. Svar till ”Besviken, 22 december”.</p>';
 function table(){
-  /* the first three in line each have something to do; the phones of those three say the same */
-  const STEPS = ['Öppnar inför alla', 'Väljer paket under granen', 'Gör sig redo'];
-  const steps = STEPS.map((whatToDo, i) => {
-    const p = player(view.line[i]);
-    const who = p ? `${face(p, i === 0 ? 'width:10vh' : 'width:7vh')}<div class="who"><div class="what mono">${whatToDo}</div><div class="n">${esc(p.name)}</div></div>`
-      : `<div class="who"><div class="what mono">${whatToDo}</div><div class="n nobody">ingen</div></div>`;
-    return `<div class="step ${i === 0 ? 'on-stage' : ''}"><div class="step-n display">${i + 1}</div>${who}</div>`;
+  const onStage = player(view.line[0]);
+  const isLastCall = view.phase === 'last_call';
+  const headline = isLastCall ? 'Sista chansen<br>att stjäla'
+    : onStage ? `${esc(onStage.name)} öppnar<br>paket ${asWord(view.gifts.length + 1)}`
+    : 'Alla paket<br>är öppnade';
+  const remark = onStage && !isLastCall ? pickOne(QUIPS.unwrapping, view.gifts.length) : `Alla har öppnat. ${pickOne(QUIPS.allOpened, view.gifts.length)}`;
+  /* the next two in line each have something to do; their phones say the same */
+  const NEXT_STEPS = ['väljer paket under granen', 'gör sig redo'];
+  const nextSteps = NEXT_STEPS.map((whatToDo, i) => {
+    const p = player(view.line[i + 1]);
+    return p ? `<div><span class="disc">${i + 2}</span><span><b>${esc(p.name)}</b> ${whatToDo}</span></div>` : '';
   }).join('');
   const afterThose = view.line.slice(3).map(player);
-  const line = `<div class="line">
-    <h2 class="mono">Kön</h2>
-    ${view.line.length ? steps : `<div class="empty" style="flex:none;padding:3vh;font-size:2.4vh">Alla har öppnat. ${pickOne(QUIPS.allOpened, view.gifts.length)}</div>`}
-    ${afterThose.length ? `<h2 class="mono" style="margin-top:1vh">Sedan</h2>` : ''}
-    <div class="queue">${afterThose.slice(0, 9).map((p, i) => `<div class="q">${face(p, 'width:4.6vh')}<span>${esc(p.name)}</span><span class="num">${i + 4}</span></div>`).join('')}</div>
-    ${leaderboard(4)}
-  </div>`;
-  const cards = view.gifts.map(g => {
-    const holder = player(g.holder);
-    const stolen = isLocked(g) ? ' 🔒' : (g.frozen_for_steals || 0) > 0 ? ` ❄️<span style="font-size:1.8vh">${g.frozen_for_steals}</span>` : g.times_stolen ? ` <span style="font-size:1.8vh">stulet ${g.times_stolen}×</span>` : '';
-    return `<div class="gift"><img src="${photo(esc(g.photo))}" alt=""><div class="tagn display">${g.number}${stolen}</div>
-      <div class="holder">${face(holder, 'width:5.4vh')}<span>${esc(holder?.name ?? '')}</span></div></div>`;
+  const nextIssue = nextSteps ? `<div class="next-issue sheet"><span class="label red">I nästa nummer</span>${nextSteps}
+    ${afterThose.length ? `<span class="then">Sedan ${afterThose.slice(0, 9).map(p => esc(p.name)).join(', ')}</span>` : ''}</div>` : '';
+  const story = isLastCall ? `<div class="row all"><p class="deck">${remark}</p>${stealsLeftPanel()}${leaderboard(4)}</div>`
+    : onStage ? `<div class="row"><div class="now-panel"><div class="rays"></div><span class="narration lettering">Samtidigt, vid granen…</span>${face(onStage)}</div>
+      <div><p class="deck">${remark}</p>${nextIssue}${leaderboard(4) || SMALL_AD}</div></div>`
+    : `<div class="row all"><p class="deck">${remark}</p>${leaderboard(4)}</div>`;
+  const cards = view.gifts.map(g => giftPanel(g, player(g.holder))).join('');
+  const stillWrapped = Array.from({length: giftsTonight() - view.gifts.length}, (_, i) => {
+    const isBeingOpened = i === 0 && Boolean(onStage);
+    return `<div class="gift-panel unopened ${isBeingOpened ? 'raster-red' : 'raster-teal'}"><span class="disc">${view.gifts.length + i + 1}</span>
+      <b class="headline mark">?</b><div class="nick">${isBeingOpened ? 'Öppnas nu' : 'Under granen'}</div></div>`;
   }).join('');
-  const wall = `<div class="wall"><h2 class="mono">Paketen på bordet · 2 stölder och paketet är låst</h2>
-    ${view.gifts.length ? `<div class="gifts" style="${wallGrid()}">${cards}</div>` : `<div class="empty">Inga paket öppnade än. ${pickOne(QUIPS.noGifts, view.players.length)}</div>`}
-    ${lastSteal()}</div>`;
-  return `<div class="play">${line}${wall}</div>`;
+  const wall = `<div class="wall"><div class="top"><span class="label">Paketen på bordet</span>
+      <i>${view.gifts.length ? 'Två stölder, sedan är paketet låst.' : `Inga paket öppnade än. ${pickOne(QUIPS.noGifts, view.players.length)}`}</i></div>
+    <div ${wallGrid()}>${cards}${stillWrapped}</div></div>`;
+  return `<div class="lead"><div class="label red">Just nu</div><h1 class="headline misprint" data-shrink>${headline}</h1>${story}</div>${wall}${lastSteal()}`;
 }
 
 /* Snabbfråga: between duels everyone answers one question on their phone, for stilpoäng. Its result stays up for
@@ -465,19 +556,19 @@ function quick(){
     const look = q.is_open ? (hasAnswered ? 'in' : '') : wasRight ? 'in right' : 'in wrong';
     const mark = q.is_open ? (hasAnswered ? 'Har svarat' : 'Tänker…')
       : wasRight ? `+${earned(p.id)}${q.first === p.id ? ' · först' : ''}` : hasAnswered ? esc(q.answers[p.id]) : 'Hann inte';
-    return `<div class="quick-seat ${look}">${face(p, 'width:9vh')}<div class="n">${esc(p.name)}</div><div class="m">${mark}</div></div>`;
+    return `<div class="quick-seat ${look}">${face(p)}<span class="nameplate headline">${esc(p.name)}</span><span class="label">${mark}</span></div>`;
   };
-  const choices = q.options.map(o => `<div class="choice ${!q.is_open && o === q.answer ? 'right' : ''}">${esc(o)}</div>`).join('');
+  const choices = q.options.map((o, i) => `<div class="choice sheet ${!q.is_open && o === q.answer ? 'right' : ''}">
+    <span class="disc">${LETTERS[i] || i + 1}</span><span>${esc(o)}</span></div>`).join('');
   const firstToo = q.points.first ? ` Först med rätt svar får ${q.points.first} till.` : '';
   const outcome = q.is_open ? `Svara på mobilen. Rätt svar ger ${q.points.right} stilpoäng.${firstToo}`
     : q.first ? `<b>${esc(nameOf(q.first))}</b> var först med rätt svar. ${pickOne(QUIPS.quickFirst, q.id)}`
     : `Ingen hade rätt. ${pickOne(QUIPS.quickNobody, q.id)}`;
-  return `<div class="quick"><div class="board">
-    <div class="round-head"><span class="kind mono">⚡ Snabbfråga · alla svarar</span>${countdown(q)}</div>
-    <div class="question">${esc(q.question)}</div>
-    <div class="choices">${choices}</div>
+  return `<div class="quick"><span class="label red">Snabbfråga &nbsp;·&nbsp; alla svarar</span>${countdown(q)}
+    <h1 class="headline sentence" data-shrink>${esc(q.question)}</h1>
+    <div class="options" style="--n:${q.options.length}">${choices}</div>
     <div class="quick-seats">${view.players.map(seat).join('')}</div>
-    <div class="text">${q.out_of_time && !q.is_open ? '⏰ Tiden tog slut. ' : ''}${outcome}</div></div></div>`;
+    <p class="deck">${q.out_of_time && !q.is_open ? 'Tiden tog slut. ' : ''}${outcome}</p></div>`;
 }
 function noticeQuick(now, before){
   const q = now.quick, sameBefore = before && before.quick && q && before.quick.id === q.id ? before.quick : null;
@@ -494,41 +585,41 @@ function noticeQuick(now, before){
 function lastSteal(){
   const last = view.last_steal;
   if (!last) return '';
-  const what = last.shielded ? `studsade på <b>${esc(genitive(nameOf(last.owner)))}</b> sköld 🛡️`
-    : last.stealer_won ? `tog ”${esc(inSentence(giftName(last.gift)))}” från <b>${esc(nameOf(last.owner))}</b>. God jul på dig, ${esc(nameOf(last.owner))}` : `försökte ta ”${esc(inSentence(giftName(last.gift)))}” från <b>${esc(nameOf(last.owner))}</b>. ${pickOne(QUIPS.triedSteal, last.id)}`;
-  return `<div class="ticker">Senaste stölden: <b>${esc(nameOf(last.stealer))}</b> ${what}</div>`;
+  const from = esc(nameOf(last.owner)), gift = esc(inSentence(giftName(last.gift)));
+  const what = last.shielded ? `studsade på ${esc(genitive(nameOf(last.owner)))} sköld.`
+    : last.stealer_won ? `tog ”${gift}” från ${from}. <i>God jul på dig, ${from}.</i>` : `försökte ta ”${gift}” från ${from}. <i>${pickOne(QUIPS.triedSteal, last.id)}</i>`;
+  return `<div class="wire"><span class="label">Senaste nytt</span><span>${esc(nameOf(last.stealer))} ${what}</span></div>`;
 }
 
-/* Stilpoäng: the top of the list, for the queue panel and the end screen. */
+/* Stilpoäng: the top of the list, in a small box of its own under the lead story. */
 const pointsOf = id => (view.style && view.style.points[id]) || 0;
 function leaderboard(howMany){
   const ranked = [...view.players].sort((a, b) => pointsOf(b.id) - pointsOf(a.id)).slice(0, howMany);
   const anyPoints = ranked.some(p => pointsOf(p.id) > 0);
   if (!anyPoints) return '';
-  return `<h2 class="mono" style="margin-top:1vh">⭐ Stilpoäng</h2><div class="queue">${ranked.map((p, i) =>
-    `<div class="q">${face(p, 'width:4.6vh')}<span>${esc(p.name)}</span><span class="num ${i === 0 ? 'do' : ''}">${pointsOf(p.id)}</span></div>`).join('')}</div>`;
+  return `<div class="points sheet"><span class="label red">Stilpoäng</span>${ranked.filter(p => pointsOf(p.id) > 0).map(p =>
+    `<b>${esc(p.name)}</b> ${pointsOf(p.id)}`).join(' &nbsp;·&nbsp; ')}</div>`;
 }
 
 function finale(){
-  const cards = view.players.filter(p => p.gift !== null).sort((a, b) => a.gift - b.gift).map(p => {
-    const g = giftN(p.gift);
-    return `<div class="gift"><img src="${photo(esc(g.photo))}" alt=""><div class="tagn display">${g.number}</div>
-      <div class="holder">${face(p, 'width:5.4vh')}<span>${esc(p.name)}</span></div></div>`;
-  }).join('');
-  const prizes = (view.awards || []).map(award => `<div class="award"><div class="award-icon">${award.icon}</div>
-    <div><div class="award-title">${esc(award.title)}</div><div class="award-who">${award.players.map(id => esc(nameOf(id))).join(' & ')}</div>
-    <div class="award-why">${esc(award.why)}</div></div></div>`).join('');
+  const wentHomeWithAGift = view.players.filter(p => p.gift !== null).sort((a, b) => a.gift - b.gift);
+  const cards = wentHomeWithAGift.map(p => giftPanel(giftN(p.gift), p, false)).join('');
+  const prizes = (view.awards || []).map(award => `<div class="award"><div class="award-title label">${esc(award.title)}</div>
+    <div class="award-who headline" data-shrink>${award.players.map(id => esc(nameOf(id))).join(' & ')}</div>
+    <div class="award-why">${esc(award.why)}</div></div>`).join('');
   const ranked = [...view.players].sort((a, b) => pointsOf(b.id) - pointsOf(a.id));
   const champion = ranked.length && pointsOf(ranked[0].id) > 0 ? ranked[0] : null;
-  return `<div class="finale">
-    <div class="wall"><h2 class="mono">Vem går hem med vad · byten görs inte, det finns inga kvitton</h2>
-      <div class="final" style="--cols:${columnsFor(view.gifts.length)}">${cards}</div></div>
-    <div class="prizes"><h2 class="mono">🏆 Kvällens priser</h2>
-      ${champion ? `<div class="champion">${face(champion, 'width:9vh')}<div><div class="mono">Flest stilpoäng</div>
-        <div class="display champion-name">${esc(champion.name)}</div><div class="award-why">${pointsOf(champion.id)} stilpoäng</div></div></div>` : ''}
-      ${prizes || '<div class="award-why">Inga priser i år. Ni var för snälla.</div>'}
-      <div id="saveMemento">📸 Spara kvällens bild (B)</div></div>
-  </div>`;
+  const thereAreManyAwards = (view.awards || []).length + (champion ? 1 : 0) > 6;
+  return `<div class="lead finale"><div class="label red">Sista upplagan</div>
+    <h1 class="headline misprint" data-shrink>Tack för i kväll</h1>
+    <p class="deck">${pickOne(QUIPS.finale, view.gifts.length)}</p>
+    <div class="prizes sheet"><span class="label red">Kvällens priser</span><div class="list ${thereAreManyAwards ? 'many' : ''}">
+      ${champion ? `<div class="award champion">${face(champion)}<div><div class="award-title label">Flest stilpoäng</div>
+        <div class="award-who headline" data-shrink>${esc(champion.name)}</div><div class="award-why">${pointsOf(champion.id)} stilpoäng</div></div></div>` : ''}
+      ${prizes || '<div class="award-why">Inga priser i år. Ni var för snälla.</div>'}</div></div>
+    <button id="saveMemento" class="press"><b class="headline">Spara kvällens bild (B)</b></button></div>
+    <div class="wall tall"><div class="top"><span class="label">Vem går hem med vad</span><i>Byten görs inte. Det finns inga kvitton.</i></div>
+      <div ${wallGrid(wentHomeWithAGift.length)}>${cards}</div></div>`;
 }
 
 /* ---- a steal is running ---- */
@@ -536,27 +627,30 @@ function duel(){
   const s = view.steal, d = s.duel, g = giftN(s.gift);
   const finished = duelIsShownAsFinished(d);
   const side = (id, role) => {
-    const classes = ['side', role];
+    const classes = [role === 'stealer' ? 'challenger' : 'defender'];
     if (finished) classes.push(d.winner === id ? 'won' : 'out');
-    return `<div class="${classes.join(' ')}">${face(player(id), 'width:16vh')}<div class="who">
-      <div class="role role-badge ${role}">${role === 'stealer' ? 'Utmanare' : 'Försvarare'}</div>
-      <div class="nm">${esc(nameOf(id))}</div><div class="mark">${mark(s, d, id)}</div>${backers(s, id)}${d ? '' : personaCard(player(id), s.id)}</div></div>`;
+    return `<div class="${classes.join(' ')}"><div class="rays ${role === 'owner' ? 'teal' : ''}"></div>${face(player(id))}
+      <div class="talk"><span class="narration lettering">${role === 'stealer' ? 'Utmanaren' : 'Försvararen'}</span>${mark(s, d, id)}${backers(s, id)}
+        ${d ? whatTheyAnswered(d, id, role) : personaCard(player(id), s.id, role)}</div>
+      <div class="nameplate headline" data-shrink>${esc(nameOf(id))}</div></div>`;
   };
-  return `<div class="duel">
-    <div class="versus">${side(s.stealer, 'stealer')}
-      <div class="prize"><div class="present"><img class="gift-photo" src="${photo(esc(g?.photo))}" alt=""></div><span class="gift-tag"><span>${esc(giftName(s.gift))}</span></span>${betsSoFar(s)}</div>
-      ${side(s.owner, 'owner')}</div>
-    <div class="board">${board(s, d)}</div></div>`;
+  const past = earlierRounds(d);
+  const clock = countdown(d && d.round);
+  return `<div class="duell ${past ? 'has-past' : ''}">
+    <div class="splash">${side(s.stealer, 'stealer')}${side(s.owner, 'owner')}</div>
+    <div class="middle"><div class="burst"><span>${score(s, d)}</span></div>
+      <div class="prize"><div class="print-photo"><img src="${photo(esc(g?.photo))}" alt=""></div><div class="nick">${esc(giftName(s.gift))}</div>${betsSoFar(s)}</div></div>
+    <div class="ask ${clock ? 'timed' : ''}"><div class="ask-body" data-fits>${question(s, d)}</div>${clock}</div>${past}</div>`;
 }
 
 /* Satsningar: how many have bet while it is open, then who backed whom under each duelist */
 function betsSoFar(s){
   if (!s.bets_count || !s.betting_open) return '';
-  return `<div class="bets mono">💰 ${s.betted.length ? `${s.betted.length} har satsat` : 'Satsa på mobilen'}</div>`;
+  return `<span class="bets label">${s.betted.length ? `${s.betted.length} har satsat` : 'Satsa på mobilen'}</span>`;
 }
 function backers(s, id){
   const backedThem = s.bets_count && s.bets ? Object.keys(s.bets).filter(bettor => s.bets[bettor] === id) : [];
-  return backedThem.length ? `<div class="backers">💰 Tror på hen: ${backedThem.map(b => esc(nameOf(b))).join(', ')}</div>` : '';
+  return backedThem.length ? `<span class="narration small lettering">Tror på hen: ${backedThem.map(b => esc(nameOf(b))).join(', ')}</span>` : '';
 }
 
 const DUELS = {
@@ -571,39 +665,37 @@ const DUELS = {
   fifty_fifty: ['50/50', 'Jämför er! Ni andra dömer på mobilen vem påståendet stämmer på'],
   stage: ['Scenduell', 'Båda kör, sedan röstar ni andra på mobilen']
 };
-const RPS = {sten: '✊', sax: '✌️', 'påse': '✋'};
 
 /* The duels as an advent calendar. The phones number their doors the same way, so the room can say "lucka 3". */
 const CALENDAR = [
-  ['trivia', '🧠', 'Trivia'], ['nintendo', '🎮', 'Nintendo'], ['makeup_and_series', '💄', 'Smink & serier'],
-  ['about_us', '👪', 'Känner du familjen?'], ['maths', '➗', 'Matte'], ['guesstimate', '🔢', 'Gissa siffran'],
-  ['reaction', '⚡', 'Reaktion'], ['rps', '✊', 'Sten, sax, påse'], ['fifty_fifty', '⚖️', '50/50'], ['stage', '🎭', 'Scen'],
+  ['trivia', 'Trivia'], ['nintendo', 'Nintendo'], ['makeup_and_series', 'Smink & serier'],
+  ['about_us', 'Känner du familjen?'], ['maths', 'Matte'], ['guesstimate', 'Gissa siffran'],
+  ['reaction', 'Reaktion'], ['rps', 'Sten, sax, påse'], ['fifty_fifty', '50/50'], ['stage', 'Scen'],
 ];
 const doorsOffered = () => CALENDAR.filter(([key]) => key !== 'about_us' || view.about_us_questions > 0);
 function calendar(picker){
   const tooEasy = (picker && picker.persona && picker.persona.cant_pick) || [];
-  return `<div class="calendar">${doorsOffered().map(([key, , title], i) => {
+  return `<div class="calendar">${doorsOffered().map(([key, title], i) => {
     const isTooEasy = tooEasy.includes(key);
-    return `<div class="door ${isTooEasy ? 'locked' : ''}"><span class="door-n">${i + 1}</span><span class="door-title">${title}</span>
-      ${isTooEasy ? `<span class="door-lock">För lätt för ${esc(picker.name)}</span>` : ''}</div>`;
+    return `<div class="door choice sheet ${isTooEasy ? 'locked' : ''}"><span class="disc">${i + 1}</span><span class="door-title">${title}</span>
+      ${isTooEasy ? `<span class="door-lock label">För lätt för ${esc(picker.name)}</span>` : ''}</div>`;
   }).join('')}</div>`;
 }
-/* the picked door opens over everything for a moment, before the duel's first round */
+/* the picked door alone on the screen for a moment, as a title card, before the duel's first round */
 function openTheDoor(category){
   const offered = doorsOffered();
   const index = offered.findIndex(([key]) => key === category);
   if (index < 0) return;
-  const [, icon, title] = offered[index];
+  const [, title] = offered[index];
   const reveal = document.createElement('div');
-  reveal.className = 'reveal';
-  reveal.innerHTML = `<div class="reveal-box"><div class="reveal-inside"><span class="door-icon">${icon}</span><span class="door-title">${title}</span></div>
-    <div class="reveal-door"><span class="door-n">${index + 1}</span></div></div>`;
+  reveal.className = 'reveal title-card';
+  reveal.innerHTML = `<div class="masthead-type">Julbladet</div><h1>${title}</h1>
+    <div class="ornament"><i></i></div><div class="label">Lucka ${index + 1}</div>`;
   document.body.appendChild(reveal);
   Challenger.fx.glass(.5);
   reveal.addEventListener('animationend', e => { if (e.target === reveal) reveal.remove(); });
 }
 
-/* the line under each duelist's name: the rounds won */
 /* Who they are while the duel is being picked: two facts, the way a TV show introduces its contestants.
    Each duel draws two of the person's facts from personas.json, avoiding the two shown at their last duel,
    and keeps them for as long as that duel is being picked. Without facts, "grym på" and "sämst på" stand in. */
@@ -630,21 +722,28 @@ function factsFor(p, stealId){
   factsLastShown[p.id] = drawn;
   return drawn;
 }
-function personaCard(p, stealId){
+function personaCard(p, stealId, role){
   if (!p || !p.persona) return '';
   const facts = factsFor(p, stealId);
-  return facts.length ? `<ul class="persona">${facts.map(fact => `<li>${esc(fact)}</li>`).join('')}</ul>` : '';
+  return facts.length ? bubble(role, facts.map(fact => `<p>${esc(fact)}</p>`).join('')) : '';
 }
+/* what a duelist says, beside their face; the defender's tail points the other way */
+const bubble = (role, words, size = '') => `<div class="bubble lettering ${role === 'owner' ? 'tail-right' : ''}">
+  <div class="said ${size}" data-fits><div data-shrink>${words}</div></div></div>`;
 
+/* the rounds a duelist has won, in the burst between them; a point still being counted up is not shown yet */
+const roundsWon = (d, id) => (d.score[id] || 0) - (countUpIsRunning(d) && d.round.winner === id ? 1 : 0);
+function score(s, d){
+  const isPlayedInRounds = d && d.kind !== 'stage';
+  return isPlayedInRounds ? `<b class="headline">${roundsWon(d, s.stealer)}–${roundsWon(d, s.owner)}</b>` : '<b class="headline word">Mot</b>';
+}
+/* under the role: that this duelist has answered the round being played */
 function mark(s, d, id){
   if (!d) return '';
   if (d.kind === 'stage') return '';
   const r = d.round;
   const hasAnsweredThisRound = r && r.is_open && r.answered && r.answered.includes(id);
-  const answered = hasAnsweredThisRound ? ' <span style="font-size:2vh">✔ har svarat</span>' : '';
-  const pointStillBeingCountedUp = countUpIsRunning(d) && d.round.winner === id ? 1 : 0;
-  const won = (d.score[id] || 0) - pointStillBeingCountedUp;
-  return `<span class="pips">${[0, 1].map(i => `<span class="pip ${i < won ? 'on' : ''}"></span>`).join('')}</span>${answered}`;
+  return hasAnsweredThisRound ? '<span class="narration small lettering">Har svarat</span>' : '';
 }
 
 function answerOf(r){
@@ -654,43 +753,45 @@ function answerOf(r){
   return r.unit && r.unit !== 'ms' ? `${fmt(r.answer)} ${esc(r.unit)}` : esc(r.answer);
 }
 
-/* the answers of the rounds already played stay at the bottom of the board until the duel is over */
+/* the answers of the rounds already played stay along the bottom of the screen until the duel is over */
 function earlierRounds(d){
   if (!d || !d.closed_rounds) return '';
   const theDecidingRound = duelIsShownAsFinished(d) && d.round ? [d.round] : [];   // the result has taken its place on the board
   const played = [...d.closed_rounds, ...theDecidingRound].slice(-2);
   if (!played.length) return '';
   const whoTookIt = r => r.winner ? esc(nameOf(r.winner)) : r.counted === false ? 'ingen (spelas om)' : 'ingen';
-  return `<div class="past">${played.map(r =>
-    `<div>Rond ${r.number}: ${esc(r.question)} <b class="is">${answerOf(r)}</b> · vinnare <b>${whoTookIt(r)}</b></div>`).join('')}</div>`;
-}
-
-function board(s, d){
-  return question(s, d) + earlierRounds(d);
+  return `<div class="past wire"><span class="label">Tidigare</span><div>${played.map(r =>
+    `<div>Rond ${r.number}: ${esc(r.question)} <b class="is">${answerOf(r)}</b> · vinnare <b>${whoTookIt(r)}</b></div>`).join('')}</div></div>`;
 }
 
 function givenAnswer(kind, value){
   if (kind === 'reaction') return value === null || value < 100 ? 'tjuvstart' : `${fmt(Math.round(value))} ms`;
-  if (kind === 'rps') return `${RPS[value] || ''} ${esc(value)}`;
+  if (kind === 'rps') return esc(value);
   if (kind === 'guesstimate') return numberFor(yearRound(), value);
   return esc(value);
 }
-function whatTheyAnswered(s, d, r){
-  if (!r.answers) return '';
-  const shown = id => !(id in r.answers) ? 'hann inte svara' : (r.passed || []).includes(id) ? 'passade' : givenAnswer(d.kind, r.answers[id]);
+/* what each duelist answered, in a speech bubble beside them once the round is closed */
+function whatTheyAnswered(d, id, role){
+  const r = d.round;
+  const theRoomJudges = d.kind === 'fifty_fifty' || d.kind === 'stage';
+  const answers = r && !r.is_open && !theRoomJudges ? r.answers || r.guesses : null;
+  if (!answers) return '';
+  const shown = !(id in answers) ? 'hann inte svara' : (r.passed || []).includes(id) ? 'passade' : givenAnswer(d.kind, answers[id]);
+  return bubble(role, shown, 'short');
+}
+function photoFinish(r){
   const bothRight = r.quicker_by !== undefined && r.winner;
-  const quicker = bothRight ? ` Båda svarade rätt, men <b>${esc(nameOf(r.winner))}</b> var ${r.quicker_by < 0.1 ? 'en hårsmån' : `${String(r.quicker_by).replace('.', ',')} s`} snabbare.` : '';
-  return `<div class="text">${[s.stealer, s.owner].map(id => `${esc(nameOf(id))}: <b>${shown(id)}</b>`).join(' &nbsp;·&nbsp; ')}</div>${quicker ? `<div class="text">${quicker.trim()}</div>` : ''}`;
+  return bothRight ? `Båda svarade rätt, men <b>${esc(nameOf(r.winner))}</b> var ${r.quicker_by < 0.1 ? 'en hårsmån' : `${String(r.quicker_by).replace('.', ',')} s`} snabbare. ` : '';
 }
 function voteCount(s, votes){
   const count = id => Object.values(votes).filter(v => v === id).length;
-  return `<div class="votes is">${count(s.stealer)} – ${count(s.owner)}</div>`;
+  return `<div class="votes headline"><span class="label red">Rösterna</span> ${count(s.stealer)} – ${count(s.owner)}</div>`;
 }
 function votesSoFar(voted){
-  return `<div class="text">${voted.length ? `<b>${voted.length}</b> har röstat` : 'Rösta på mobilen!'}</div>`;
+  return `<p class="deck">${voted.length ? `<b>${voted.length}</b> har röstat` : 'Rösta på mobilen!'}</p>`;
 }
 
-/* While a duel's result is up, the gifts wait a few seconds before they move. A candy cane is eaten meanwhile,
+/* While a duel's result is up, the gifts wait a few seconds before they move. A red bar drains meanwhile,
    so everyone can see that something is about to happen. Timed from when this page first showed the result. */
 const resultSeenAt = {};
 function candyCane(s){
@@ -698,50 +799,58 @@ function candyCane(s){
   resultSeenAt[key] = resultSeenAt[key] || Date.now();
   const total = view.result_pause || 8;
   const elapsed = Math.min(total, (Date.now() - resultSeenAt[key]) / 1000);
-  return `<div class="candy"><div class="candy-bar" style="animation-duration:${total}s;animation-delay:-${elapsed.toFixed(2)}s"></div></div>
-    <div class="candy-text">🍬 ${s.duel && s.duel.winner === s.stealer ? 'Paketen flyttas strax…' : 'Tillbaka till bordet strax…'}</div>`;
+  return `<div class="candy timer"><i class="candy-bar" style="animation-duration:${total}s;animation-delay:-${elapsed.toFixed(2)}s"></i></div>
+    <div class="candy-text label">${s.duel && s.duel.winner === s.stealer ? 'Paketen flyttas strax…' : 'Tillbaka till bordet strax…'}</div>`;
 }
 
+const askHead = (title, how = '') => `<div class="ask-head"><span class="label red">${title}${how ? ` &nbsp;·&nbsp; ${how}` : ''}</span></div>`;
+const LETTERS = 'ABCDEFGH';
+const optionsRow = (options, rightAnswer) => `<div class="options ${rightAnswer === undefined ? '' : 'answered'}" style="--n:${options.length}">${options.map((o, i) =>
+  `<div class="choice sheet ${o === rightAnswer ? 'right' : ''}"><span class="disc">${LETTERS[i] || i + 1}</span><span>${esc(o)}</span></div>`).join('')}</div>`;
+
 function question(s, d){
-  if (!d) return `${s.picker === s.stealer ? '<div class="kind mono">🎯 Utmanarens val</div>' : ''}
-    <div class="headline display">${esc(nameOf(s.picker))} väljer duell</div>
+  if (!d) return `${askHead(s.picker === s.stealer ? 'Utmanarens val' : 'Försvararens val')}
+    <h2 class="headline picks" data-shrink>${esc(nameOf(s.picker))} väljer duell</h2>
     ${calendar(player(s.picker))}
-    <div class="text">Välj på mobilen. ${pickOne(QUIPS.pickHint, s.id)}</div>`;
+    <p class="deck">Välj på mobilen. ${pickOne(QUIPS.pickHint, s.id)}</p>`;
   if (duelIsShownAsFinished(d)) {
     const stealerWon = d.winner === s.stealer;
     const votes = d.kind === 'stage' && d.votes ? voteCount(s, d.votes) : '';
-    return `<div class="kind mono">${stealerWon ? 'Stölden lyckades' : 'Stölden avvärjd'}</div>
-      <div class="headline display gold">${esc(nameOf(d.winner))} vinner</div>${votes}
-      <div class="text">${stealerWon ? `”${esc(giftName(s.gift))}” byter ägare. ${pickOne(QUIPS.stealWon, s.id)}` : `<b>${esc(nameOf(s.owner))}</b> behåller ”${esc(giftName(s.gift))}”. ${pickOne(QUIPS.stealDefended, s.id)}`}</div>
+    return `${askHead(stealerWon ? 'Stölden lyckades' : 'Stölden avvärjd')}
+      <h2 class="headline misprint shout" data-shrink>${esc(nameOf(d.winner))} vinner</h2>${votes}
+      <p class="deck">${stealerWon ? `”${esc(giftName(s.gift))}” byter ägare. ${pickOne(QUIPS.stealWon, s.id)}` : `<b>${esc(nameOf(s.owner))}</b> behåller ”${esc(giftName(s.gift))}”. ${pickOne(QUIPS.stealDefended, s.id)}`}</p>
       ${candyCane(s)}`;
   }
   const [title, how] = DUELS[d.kind === 'quiz' ? d.subject : d.kind];
-  if (d.kind === 'stage') return `<div class="kind mono">${title}</div><div class="headline display gold">${esc(d.task.title)}</div>
-    <div class="text"><b>${esc(d.task.text)}</b></div><div class="text">${how}</div>${votesSoFar(d.voted)}`;
+  if (d.kind === 'stage') return `${askHead(title, how)}<h2 class="headline sentence" data-shrink>${esc(d.task.title)}</h2>
+    <p class="deck"><b>${esc(d.task.text)}</b></p>${votesSoFar(d.voted)}`;
   const r = d.round;
-  if (!r) return roundHead(s, d, title) + '<div class="headline display">Första ronden kommer…</div>';
+  if (!r) return askHead(title) + '<h2 class="headline shout">Första ronden kommer…</h2>';
   const isAGame = d.kind === 'reaction' || d.kind === 'rps';
-  const head = roundHead(s, d, title) + (isAGame ? '' : `<div class="question">${esc(r.question)}</div>`);
+  const howToAnswer = `${isAYear(r) ? 'Svara med ett årtal · ' : r.unit && r.unit !== 'ms' ? `Svara i ${esc(r.unit)} · ` : ''}${how}`;
+  const head = askHead(title, r.is_open ? howToAnswer : '') + (isAGame ? '' : `<h2 class="headline sentence ${r.is_open ? '' : 'asked'}" data-shrink>${esc(r.question)}</h2>`);
   if (r.is_open) {
-    const options = r.options ? `<div class="choices">${r.options.map(o => `<div class="choice">${esc(o)}</div>`).join('')}</div>` : '';
-    const big = isAGame ? `<div class="headline display">${d.kind === 'rps' ? '✊ ✌️ ✋' : 'Redo…'}</div>` : '';
+    const options = r.options ? optionsRow(r.options) : '';
+    const big = isAGame ? `<h2 class="headline shout">${d.kind === 'rps' ? 'Sten, sax, påse' : 'Redo…'}</h2>` : '';
     const waiting = d.kind === 'fifty_fifty' ? votesSoFar(r.voted) : '';
-    return head + big + options + `<div class="text">${isAYear(r) ? 'Svara med ett årtal · ' : r.unit && r.unit !== 'ms' ? `Svara i <b>${esc(r.unit)}</b> · ` : ''}${how}</div>` + waiting + roomLine(s, d, r);
+    return head + big + options + waiting + roomLine(s, d, r);
   }
   if (r.guesses) return head + countUp(s, r) + roomLine(s, d, r);
-  const options = r.options ? `<div class="choices">${r.options.map(o => `<div class="choice ${o === r.answer ? 'right' : ''}">${esc(o)}</div>`).join('')}</div>` : '';
-  const answer = !r.options && answerOf(r) ? `<div class="kind mono">Rätt svar</div><div class="votes is">${answerOf(r)}</div>` : '';
+  const options = r.options ? optionsRow(r.options, r.answer) : '';
+  const answer = !r.options && answerOf(r) ? `<div class="votes headline"><span class="label red">Rätt svar</span> ${answerOf(r)}</div>` : '';
   const votes = d.kind === 'fifty_fifty' && r.votes ? voteCount(s, r.votes) : '';
   const outcome = r.winner ? `<b>${esc(nameOf(r.winner))}</b> tar rond ${r.number}.`
     : r.counted === false && d.kind === 'quiz' ? 'Båda passade! En ny fråga kommer.'
     : r.counted === false ? 'Oavgjort! Ronden spelas om.' : `Ingen tar rond ${r.number}.`;
-  const whoTookIt = r.out_of_time ? `⏰ Tiden tog slut. ${outcome}` : outcome;
-  return head + options + answer + votes + whatTheyAnswered(s, d, r) + `<div class="text">${whoTookIt}</div>` + roomLine(s, d, r);
+  const whoTookIt = r.out_of_time ? `Tiden tog slut. ${outcome}` : outcome;
+  /* a game has no question on the screen, so who took the round is the headline */
+  const told = isAGame ? `<h2 class="headline shout" data-shrink>${whoTookIt}</h2>` : `<p class="deck">${photoFinish(r)}${whoTookIt}</p>`;
+  return head + options + answer + votes + told + roomLine(s, d, r);
 }
 
-/* Which round it is: the duel's kind, "Rond 2", and a slot per round, three for a best of three and more when a
-   round is played again. A round already won takes its winner's colour; the one being played is ringed in gold. */
-function roundHead(s, d, title){
+/* Which round it is, in the strip: "Rond 2", and a slot per round, three for a best of three and more when a
+   round is played again. A round already won takes its winner's ink; the one being played is yellow. */
+function roundHead(s, d){
   const current = d.round;
   const earlier = (d.closed_rounds || []).filter(r => r.counted !== false && !(current && r.number === current.number));
   const rounds = current ? [...earlier, current] : earlier;
@@ -753,9 +862,7 @@ function roundHead(s, d, title){
     return `<span class="round-dot ${look}"><b>${i + 1}</b></span>`;
   };
   const slots = Array.from({length: Math.max(3, rounds.length)}, (_, i) => slot(rounds[i], i)).join('');
-  const icon = (CALENDAR.find(([key]) => key === (d.kind === 'quiz' ? d.subject : d.kind)) || [])[1] || '';
-  return `<div class="round-head"><span class="kind mono">${icon} ${title}</span>
-    <span class="round-now display">Rond ${Math.max(1, rounds.length)}</span><span class="rounds">${slots}</span>${countdown(current)}</div>`;
+  return `Rond ${Math.max(1, rounds.length)} <span class="rounds">${slots}</span>`;
 }
 
 /* The duelists have until answer_by, then the server closes the round. The number ticks on its own, without a render. */
@@ -765,11 +872,11 @@ const countdown = r => {
   const isTimed = Boolean(r && r.is_open && r.answer_by);
   if (!isTimed) return '';
   const left = secondsLeft(r.answer_by);
-  return `<span class="countdown ${left <= HURRY_SECONDS ? 'hurry' : ''}" data-answer-by="${r.answer_by}">⏱ ${left} s</span>`;
+  return `<div class="seconds"><div><b class="headline ${left <= HURRY_SECONDS ? 'hurry' : ''}" data-answer-by="${r.answer_by}">${left}</b><span class="label">sekunder</span></div></div>`;
 };
 setInterval(() => document.querySelectorAll('[data-answer-by]').forEach(clock => {
   const left = secondsLeft(Number(clock.dataset.answerBy));
-  clock.textContent = `⏱ ${left} s`;
+  clock.textContent = left;
   clock.classList.toggle('hurry', left <= HURRY_SECONDS);
 }), 250);
 
@@ -779,12 +886,12 @@ function roomLine(s, d, r){
   if (!theRoomAnswers(d)) return '';
   const room = view.players.filter(p => p.id !== s.stealer && p.id !== s.owner);
   if (!room.length) return '';
-  if (r.is_open) return `<div class="room-line">🤓 Publiken svarar också: <b>${(r.crowd_answered || []).length} av ${room.length}</b> har svarat</div>`;
+  if (r.is_open) return `<p class="room-line deck">Publiken svarar också: <b>${(r.crowd_answered || []).length} av ${room.length}</b> har svarat</p>`;
   if (!r.crowd || !Object.keys(r.crowd).length) return '';
   const right = r.crowd_right || [];
   const who = right.length ? `${d.kind === 'guesstimate' ? 'Närmast i publiken' : 'Rätt i publiken'}: <b>${right.map(id => esc(nameOf(id))).join(', ')}</b>`
     : 'Ingen i publiken hade rätt';
-  return `<div class="room-line">🤓 ${who}</div>`;
+  return `<p class="room-line deck">${who}</p>`;
 }
 
 /* ---------------- guesstimate count-up ----------------
@@ -825,12 +932,12 @@ const asCounted = (r, value) => isAYear(r) ? String(Math.round(value)) : Number.
 
 function countUp(s, r){
   const flag = (id, role) => `<div class="flag ${role}" data-flag="${id}" style="left:${placeOnTrack(r, r.guesses[id])}%">
-    ${face(player(id))}<div><div class="mono">${esc(nameOf(id))} gissade</div><div class="guess">${numberFor(r, r.guesses[id])}</div></div></div>`;
+    <span class="label">${esc(nameOf(id))}</span><span class="guess headline">${numberFor(r, r.guesses[id])}</span></div>`;
   return `<div class="countup" id="countup">
-    <div class="number"><span id="counted">0</span><small>${isAYear(r) ? '' : esc(r.unit || '')}</small></div>
-    <div class="track"><div class="fill" id="counted-fill"></div><span class="zero mono">0</span>
+    <div class="number headline"><span id="counted">0</span><small>${isAYear(r) ? '' : esc(r.unit || '')}</small></div>
+    <div class="track"><div class="fill" id="counted-fill"></div><span class="zero label">0</span>
       ${flag(s.stealer, 'stealer')}${flag(s.owner, 'owner')}</div>
-    <div class="text outcome" id="counted-outcome"></div></div>`;
+    <p class="deck outcome" id="counted-outcome"></p></div>`;
 }
 
 /* puts the count-up where the clock says it is; called for every frame and after every re-render */
@@ -888,17 +995,16 @@ function runCountUp(){
 }
 
 /* ---------------- takeover and sound cues ---------------- */
-/* Revenge and a hattrick get a banner of their own, for a few seconds after the steal is settled. */
+/* Revenge and a hattrick get a narration box of their own, for a few seconds after the steal is settled. */
 const FEAT_SECONDS = 6;
 let feat = null, featEnd = null;
 function featBanner(){
   if (!feat || Date.now() > feat.until) return '';
-  return `<div class="power-banner feat"><div class="power-icon">${feat.icon}</div>
-    <div><div class="mono">${feat.kicker}</div><div class="display power-title">${feat.title}</div>
-    <div class="power-detail">${feat.detail}</div></div></div>`;
+  return `<div class="power-banner feat narration"><div class="label">${feat.kicker}</div><div class="headline">${feat.title}</div>
+    <div class="deck">${feat.detail}</div></div>`;
 }
-function celebrate(icon, kicker, title, detail){
-  feat = {icon, kicker, title, detail, until: Date.now() + FEAT_SECONDS * 1000};
+function celebrate(kicker, title, detail){
+  feat = {kicker, title, detail, until: Date.now() + FEAT_SECONDS * 1000};
   clearTimeout(featEnd);
   featEnd = setTimeout(render, FEAT_SECONDS * 1000 + 100);
   Challenger.fx.sting(0, 160); Challenger.fx.impact(.1, 1.2);
@@ -908,7 +1014,7 @@ function noticeFeats(now, before){
   const said = now.last_done, saidBefore = before.last_done;
   const someoneJustSaidDone = said && (!saidBefore || saidBefore.id !== said.id);
   if (someoneJustSaidDone && now.phase !== 'ended') {
-    feat = {icon: '✅', kicker: 'Klar', title: `${esc(nameOf(said.player))} stjäl inte mer`, detail: pickOne(QUIPS.saidDone, said.id), until: Date.now() + 4000};
+    feat = {kicker: 'Klar', title: `${esc(nameOf(said.player))} stjäl inte mer`, detail: pickOne(QUIPS.saidDone, said.id), until: Date.now() + 4000};
     Narrator.say('saidDone', {name: nameOf(said.player)});
     clearTimeout(featEnd); featEnd = setTimeout(render, 4100);
     return;
@@ -917,13 +1023,13 @@ function noticeFeats(now, before){
   const isNewlySettled = settled && (!before.last_steal || before.last_steal.id !== settled.id);
   if (isNewlySettled && settled.revenge) {
     Narrator.say('revenge', {name: nameOf(settled.stealer)});
-    celebrate('😈', 'Hämnd!', `${esc(nameOf(settled.stealer))} tar tillbaka sitt paket!`, `${esc(nameOf(settled.owner))} fick det bara låna. +3 stilpoäng`);
+    celebrate('Hämnd!', `${esc(nameOf(settled.stealer))} tar tillbaka sitt paket!`, `${esc(nameOf(settled.owner))} fick det bara låna. +3 stilpoäng`);
     return;
   }
   const runsBefore = (before.style && before.style.in_a_row) || {}, runsNow = (now.style && now.style.in_a_row) || {};
   const hattrick = Object.keys(runsNow).find(id => runsNow[id] === 3 && runsBefore[id] !== 3);
   if (hattrick) Narrator.say('hattrick', {name: nameOf(hattrick)});
-  if (hattrick) celebrate('🔥', 'Hattrick!', `${esc(nameOf(hattrick))} har vunnit tre dueller i rad!`, 'Någon måste stoppa hen. +3 stilpoäng');
+  if (hattrick) celebrate('Hattrick!', `${esc(nameOf(hattrick))} har vunnit tre dueller i rad!`, 'Någon måste stoppa hen. +3 stilpoäng');
 }
 
 /* ---------------- the narrator ----------------
@@ -995,7 +1101,7 @@ function throwReaction(thrown){
   flying.className = 'thrown';
   flying.style.left = (4 + Math.random() * 88) + 'vw';
   flying.style.animationDuration = (3 + Math.random() * 1.2).toFixed(2) + 's';
-  flying.innerHTML = `<div class="e">${esc(thrown.emoji)}</div><div class="by">${esc(nameOf(thrown.player))}</div>`;
+  flying.innerHTML = `<div class="e">${esc(thrown.emoji)}</div><div class="by nameplate headline">${esc(nameOf(thrown.player))}</div>`;
   document.body.appendChild(flying);
   flying.addEventListener('animationend', e => { if (e.target === flying) flying.remove(); });
 }
@@ -1060,12 +1166,12 @@ const pair = (setting, options) => `<div class="choice-pair">${options.map(([val
   `<button data-setting="${setting}" data-value="${value}" class="${on ? 'on' : ''}">${label}</button>`).join('')}</div>`;
 function drawSettings(){
   const narratorOn = Narrator.isOn();
-  settings.innerHTML = `<h2>Inställningar</h2>
+  settings.innerHTML = `<h2 class="headline">Inställningar</h2>
     <div class="row"><span>Berättare</span>${pair('narrator', [['on', 'På', narratorOn], ['off', 'Av', !narratorOn]])}</div>
     <div class="row"><span>Språk</span>${pair('language', Narrator.languages().map(l => [l.code, l.name, Narrator.language() === l.code]))}</div>
     ${voicePicker()}
     <div class="row"><span>Ljudeffekter</span>${pair('effects', [['on', 'På', effectsOn], ['off', 'Av', !effectsOn]])}</div>
-    <button class="test" data-setting="test">🎙️ Testa rösten</button>
+    <button class="test" data-setting="test">Testa rösten</button>
     <div class="voice">${esc(Narrator.status().text)}</div>`;
 }
 /* every good voice of the narrator's language installed here, so a new premium voice can be tried at once */
@@ -1112,7 +1218,7 @@ Narrator.onChange(showVoiceStatus);
 showVoiceStatus();
 function toast(text){
   const note = document.createElement('div');
-  note.className = 'toast'; note.textContent = text;
+  note.className = 'toast narration lettering'; note.textContent = text;
   document.body.appendChild(note);
   note.addEventListener('animationend', () => note.remove());
 }
@@ -1121,7 +1227,7 @@ let savingMemento = false;
 async function saveMemento(){
   if (!view || view.phase !== 'ended' || savingMemento) return;
   savingMemento = true;
-  toast('📸 Skapar kvällens bild…');
+  toast('Skapar kvällens bild…');
   try {
     const blob = await Memento.asBlob(await Memento.make(view));
     const link = document.createElement('a');
@@ -1137,7 +1243,7 @@ document.addEventListener('keydown', e => {
   if (typingInAMenu) return;
   if (e.key === 'b' || e.key === 'B') saveMemento();
   if (e.key === 's' || e.key === 'S') toggleSettings();
-  if (e.key === 'r' || e.key === 'R') { Narrator.toggle(); toast((Narrator.status().on ? '🎙️ ' : '🔇 ') + Narrator.status().text); }
+  if (e.key === 'r' || e.key === 'R') { Narrator.toggle(); toast(Narrator.status().text); }
   if (e.key === 'f' || e.key === 'F') {
     const toggled = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
     toggled && toggled.catch && toggled.catch(() => {});
