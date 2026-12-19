@@ -23,9 +23,12 @@ Host key:    <key>
 ```
 
 1. Öppna **Big screen** på TV:n. Klicka en gång för att slå på ljudet och tryck F för helskärm.
-2. Alla skannar QR-koden, väljer vem de är (om `personas.json` finns), skriver ett smeknamn och tar en selfie. Efter
-   fotot går det att lägga på klistermärken och ett färgfilter.
+2. Alla skannar QR-koden, väljer vem de är (om `personas.json` finns), skriver ett smeknamn och tar en selfie. På
+   selfien går det att lägga klistermärken och ett färgfilter. Paketfotona skickas som de är.
 3. När alla är med trycker någon på **Starta spelet** på sin mobil.
+
+**Provspela med en mobil:** öppna `/play?seat=2`, `/play?seat=3` och så vidare i flikar på datorn. Varje flik blir
+en egen spelare, så en hel omgång går att prova med en dator och en mobil.
 
 **Host**-sidan behövs inte för att spela. Den är en nödutgång om något krånglar, till exempel en mobil som dör mitt i
 en duell, och nyckeln är bara din.
@@ -35,7 +38,7 @@ en duell, och nyckeln är bara din.
 Skapa `personas.json` bredvid `server.py`, med `personas.example.json` som mall. Filen committas aldrig (den står i
 `.gitignore`), eftersom den handlar om riktiga personer och forken är publik. Utan filen väljer alla sitt eget namn.
 
-- **`personas`**: en per person, med `job`, `good_at`, `bad_at` och en rolig `tagline`. Storskärmen visar dem när
+- **`personas`**: en per person, med `good_at`, `bad_at` och en rolig `tagline` (`job` går att fylla i men visas inte). Storskärmen visar dem när
   personen duellerar. `cant_pick` är ett handikapp: dueller personen inte får välja, eftersom de skulle vinna dem för
   lätt. Möjliga dueller: `trivia`, `about_us`, `maths`, `guesstimate`, `reaction`, `rps`, `fifty_fifty`, `stage`.
 - **`about_us`**: frågor till duellen **Känner du familjen?**, där svaret är en av er (`answer` är personens `id`).

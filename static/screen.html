@@ -39,9 +39,9 @@ body::after{background-size:260px 220px;opacity:.18;animation-duration:46s;filte
 @keyframes power-in{from{transform:translate(-50%,-50%) scale(.3) rotate(-8deg);opacity:0}}
 @keyframes power-spin{to{transform:rotate(12deg) scale(1.08)}}
 /* who the duelists are, from personas.json */
-.persona{margin-top:1vh;font-size:2vh;font-weight:700;line-height:1.35;color:var(--ink)}
-.persona .mono{font-size:1.4vh;color:var(--gold)}
-.persona .tagline{font-style:italic;color:var(--muted);margin-top:.4vh}
+.persona{margin-top:.8vh;line-height:1.3}
+.persona .tagline{font:700 3.1vh/1.15 'Mountains of Christmas',Georgia,serif;color:var(--gold)}
+.persona .sentence{font-size:1.9vh;font-weight:700;color:var(--muted);margin-top:.6vh}
 #root{height:100vh;display:flex;flex-direction:column;padding:2.2vh 2vw;gap:2vh}
 .display{font-family:Bungee,Impact,sans-serif;letter-spacing:.01em}
 .mono{font-family:'Space Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
@@ -339,14 +339,19 @@ const DUELS = {
 const RPS = {sten: '✊', sax: '✌️', 'påse': '✋'};
 
 /* the line under each duelist's name: the rounds won */
-/* Who they are, from personas.json: on the screen while the duel is being picked. */
+/* Who they are, from personas.json, while the duel is being picked: the tagline first, then a sentence the way
+   the family would say it. No job title: everyone in the room knows what everyone does. */
+const asWords = items => {
+  const lowered = items.map(item => item.charAt(0).toLowerCase() + item.slice(1));
+  return lowered.length > 1 ? `${lowered.slice(0, -1).join(', ')} och ${lowered[lowered.length - 1]}` : lowered.join('');
+};
 function personaCard(p){
   const persona = p && p.persona;
   if (!persona) return '';
-  const line = (label, items) => items && items.length ? `<div><span class="mono">${label}</span> ${items.map(esc).join(', ')}</div>` : '';
-  return `<div class="persona">${persona.job ? `<div><span class="mono">Jobbar som</span> ${esc(persona.job)}</div>` : ''}
-    ${line('Bra på', persona.good_at)}${line('Dålig på', persona.bad_at)}
-    ${persona.tagline ? `<div class="tagline">”${esc(persona.tagline)}”</div>` : ''}</div>`;
+  const strengths = persona.good_at && persona.good_at.length ? `Grym på ${esc(asWords(persona.good_at))}.` : '';
+  const weaknesses = persona.bad_at && persona.bad_at.length ? `Sämst på ${esc(asWords(persona.bad_at))}.` : '';
+  return `<div class="persona">${persona.tagline ? `<div class="tagline">”${esc(persona.tagline)}”</div>` : ''}
+    <div class="sentence">${[strengths, weaknesses].filter(Boolean).join(' ')}</div></div>`;
 }
 
 function mark(s, d, id){

@@ -97,7 +97,9 @@ li .mini{width:auto;margin:0;padding:8px 14px;font-size:15px}
 <script>
 (() => {
 const app = document.getElementById('app');
-const TOKEN_KEY = 'secret-santa-token';
+/* /play?seat=2 makes this tab a player of its own, so a whole game can be tried with one computer and one phone. */
+const SEAT = new URLSearchParams(location.search).get('seat');
+const TOKEN_KEY = SEAT ? `secret-santa-token-seat-${SEAT}` : 'secret-santa-token';
 
 /* The key to your player. If storage is blocked, it lives for this page only. */
 let memoryToken = null;
@@ -240,7 +242,7 @@ setInterval(() => {
 async function boot(){
   const rejoinCode = new URLSearchParams(location.search).get('rejoin');
   if (rejoinCode) {
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(null, '', location.pathname + (SEAT ? `?seat=${encodeURIComponent(SEAT)}` : ''));
     try { keyring.set((await post('/api/rejoin', {code: rejoinCode})).token); }
     catch (e) { notice = e.message; }
   }
@@ -743,10 +745,7 @@ app.addEventListener('change', async e => {
       const edited = await PhotoEditor.open(file, 640);
       if (edited) { joinSelfie = edited; notice = ''; render(); }
     }
-    if (e.target.id === 'giftphoto') {
-      const edited = await PhotoEditor.open(file, 1280);
-      if (edited) await move('/api/unwrap', {photo: edited});
-    }
+    if (e.target.id === 'giftphoto') await move('/api/unwrap', {photo: await PhotoEditor.shrink(file, 1280)});
   } catch (err) { notice = err.message; render(); }
 });
 

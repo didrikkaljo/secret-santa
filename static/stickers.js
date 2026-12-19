@@ -1,4 +1,4 @@
-/* The photo editor on the phone: a colour filter and Christmas stickers, before a selfie or a gift photo is sent.
+/* The photo editor on the phone: a colour filter and Christmas stickers, before a selfie is sent.
 
    PhotoEditor.open(file, longestSide) resolves to a JPEG data URL, or to null when the player cancels.
    Everything happens on the phone: the server only ever gets the finished picture.
@@ -213,5 +213,19 @@ function open(file, longestSide){
   });
 }
 
-window.PhotoEditor = {open};
+/* For a gift photo: no editor, only made small enough to upload in a second. */
+async function shrink(file, longestSide){
+  let photo;
+  try { photo = await loadImage(URL.createObjectURL(file)); }
+  catch (e) { throw new Error('Fotot gick inte att läsa. Försök igen.'); }
+  const scale = Math.min(1, longestSide / Math.max(photo.naturalWidth, photo.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(photo.naturalWidth * scale);
+  canvas.height = Math.round(photo.naturalHeight * scale);
+  canvas.getContext('2d').drawImage(photo, 0, 0, canvas.width, canvas.height);
+  URL.revokeObjectURL(photo.src);
+  return canvas.toDataURL('image/jpeg', 0.82);
+}
+
+window.PhotoEditor = {open, shrink};
 })();
