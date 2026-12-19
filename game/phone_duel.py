@@ -83,7 +83,7 @@ def _running_stage_duel(state: State) -> dict[str, Any]:
 def _vote_on_stage(state: State, voter_id: str, chosen_id: str) -> State:
     steal = _running_stage_duel(state)
     votes = steal["duel"]["votes"]
-    require(voter_id in rounds.voters(state, steal), "Snyggt försök, men duellanterna röstar inte på sig själva.")
+    require(voter_id in rounds.voters(state, steal), "Duellanterna röstar inte. Ni får heja högt i stället.")
     require(voter_id not in votes, "Du har redan röstat. En röst per person, även i den här familjen.")
     require(duel.is_duelist(steal, chosen_id), "Rösta på en av duellanterna.")
     new = copy.deepcopy(state)

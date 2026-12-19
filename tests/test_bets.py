@@ -46,7 +46,7 @@ def test_whom_the_room_backed_stays_hidden_until_the_first_round_is_over():
     state = rounds.submit_answer(state, ada, right, now=102.0)
     shown = public_view.public_view(state)["steal"]
     assert not shown["betting_open"] and shown["bets"] == {cy: bo}
-    with pytest.raises(RuleError, match="stängd"):
+    with pytest.raises(RuleError, match="För sent"):
         bets.place_bet(state, di, ada)
 
 
@@ -67,7 +67,7 @@ def test_a_duel_the_room_judges_takes_no_bets_and_pays_none_placed_before_the_pi
     state = bets.place_bet(steal(state, bo, 1), cy, bo)
     state = picked(state, ada, duel.STAGE)
     assert not public_view.public_view(state)["steal"]["bets_count"]
-    with pytest.raises(RuleError, match="dömer"):
+    with pytest.raises(RuleError, match="röstar ni fram"):
         bets.place_bet(state, di, ada)
     state = decide_steal(state, bo)
     assert awards.style(state)["points"][cy] == 0 and state["log"][-1]["bets"] == {}

@@ -53,11 +53,11 @@ def betting_is_open(steal: Steal) -> bool:
 def place_bet(state: State, player_id: str, backed_id: str) -> State:
     steal = duel.running_steal(state)
     require(player_id in state["players"], "Den spelaren finns inte.")
-    require(not duel.is_duelist(steal, player_id), "Du kan inte satsa på din egen duell. Snyggt försök.")
+    require(not duel.is_duelist(steal, player_id), "Du får inte satsa på din egen duell. Det kallas insiderhandel.")
     require(duel.is_duelist(steal, backed_id), "Satsa på en av de två i duellen.")
-    require(not the_room_is_judging(steal), "Ni dömer den här duellen själva, så den går inte att satsa på.")
-    require(betting_is_open(steal), "Satsningen är stängd. Första ronden är redan avgjord.")
-    require(player_id not in steal.get("bets", {}), "Du har redan satsat. Inga ångerknappar.")
+    require(not the_room_is_judging(steal), "Den här duellen röstar ni fram själva. Då blir det inget vadslagande.")
+    require(betting_is_open(steal), "För sent. Man satsar innan första ronden är avgjord, inte efter.")
+    require(player_id not in steal.get("bets", {}), "Du har redan satsat. Nu får du stå för det.")
     new = copy.deepcopy(state)
     new["steal"].setdefault("bets", {})[player_id] = backed_id
     return new

@@ -117,7 +117,7 @@ def begin_duel(state: State, banks: dict[str, Any], now: float) -> State:
     steal = running_steal(state)
     require(category_is_chosen(steal), "Välj först den duell försvararen valde.")
     require(duel_is_waiting_to_start(steal), "Duellen har redan börjat.")
-    require(takeover_has_ended(steal, now), "Animationen spelas fortfarande.")
+    require(takeover_has_ended(steal, now), "Vänta tills animationen är klar.")
     new = copy.deepcopy(state)
     started = new["steal"]["duel"]
     started["status"] = RUNNING

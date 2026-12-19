@@ -126,7 +126,7 @@ def test_guesses_are_two_numbers_for_the_two_duelists_in_a_guesstimate_round_onl
         with pytest.raises(RuleError, match="en gissning för var"):
             rounds.award_closest_guess(state, bad, 100.0)
     for not_a_guess in ("12", None, True, -1, float("nan")):
-        with pytest.raises(RuleError, match="En gissning är ett tal"):
+        with pytest.raises(RuleError, match="Skriv ett tal"):
             guessed(state, not_a_guess, 5)
     with pytest.raises(RuleError, match="Ingen rond är öppen"):
         guessed(guessed(state, 1, 2), 1, 2)

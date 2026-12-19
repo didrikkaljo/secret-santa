@@ -79,7 +79,7 @@ def use(
 ) -> State:
     player = rules.player_in(state, player_id)
     require(kind in POWERS, "Den superkraften finns inte.")
-    require(holds_unused(player, kind), "Du har inte den superkraften, eller så har du redan använt den. Snyggt försök.")
+    require(holds_unused(player, kind), "Den superkraften har du inte, eller så har du redan använt den.")
     used_on = {
         SHIELD: _shield,
         FREEZE: _freeze,
@@ -154,7 +154,7 @@ def _back_to_choosing(state: State) -> State:
 
 def _challengers_pick(state, player_id, args, banks, rng, now):
     steal = duel.running_steal(state)
-    require(steal["stealer"] == player_id, "Utmanarens val används när du själv stjäl.")
+    require(steal["stealer"] == player_id, "Utmanarens val fungerar bara när det är du som stjäl.")
     require(not duel.duel_has_started(steal), "Duellen har redan börjat.")
     new = copy.deepcopy(state)
     new["steal"]["picker"] = player_id
@@ -182,7 +182,7 @@ def _swap(state, player_id, args, banks, rng, now):
     require(nothing_is_being_stolen(state), "Vänta tills stölden är klar.")
     chosen = list(args.get("players") or [])
     require(len(chosen) == 2 and chosen[0] != chosen[1], "Välj två olika spelare.")
-    require(player_id not in chosen, "Byteshandel gäller två andra spelare, inte du.")
+    require(player_id not in chosen, "Byteshandeln är för två andra. Du får inte byta med dig själv.")
     first, second = (rules.player_in(state, chosen_id) for chosen_id in chosen)
     require(rules.holds_a_gift(first) and rules.holds_a_gift(second), "Båda måste ha ett paket.")
     first_gift, second_gift = state["gifts"][str(first["gift"])], state["gifts"][str(second["gift"])]

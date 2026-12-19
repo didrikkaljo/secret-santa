@@ -389,10 +389,10 @@ def _thaw_one_steal(state: State) -> None:
 def stop_stealing(state: State, player_id: str) -> State:
     """During last call a player says they are done. The game ends once everyone is."""
     player = player_in(state, player_id)
-    require(state["phase"] == LAST_CALL, "Du kan säga att du är klar när alla paket är öppnade.")
+    require(state["phase"] == LAST_CALL, "Vänta tills alla paket är öppnade. Sedan kan du säga att du är klar.")
     stealing_now = a_steal_is_running(state) and state["steal"]["stealer"] == player_id
     require(not stealing_now, "Gör klart din stöld först.")
-    require(has_steal_attempt_left(player), "Du är redan klar.")
+    require(has_steal_attempt_left(player), "Du är redan klar. Luta dig tillbaka och titta på de andra.")
     new = copy.deepcopy(state)
     new["players"][player_id]["steal_attempts_left"] = 0
     new["players"][player_id]["said_done"] = True

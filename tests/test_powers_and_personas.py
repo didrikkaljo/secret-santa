@@ -184,7 +184,7 @@ def test_a_power_is_used_once_and_then_announced():
 def test_you_cannot_use_a_power_you_do_not_hold():
     state, (ada, bo, cy) = all_unwrapped(3)
     state = give_power(state, ada, powers.FREEZE)
-    with pytest.raises(RuleError, match="inte den superkraften"):
+    with pytest.raises(RuleError, match="Den superkraften har du inte"):
         use(state, ada, powers.SHUFFLE)
 
 

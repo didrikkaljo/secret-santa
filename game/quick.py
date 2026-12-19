@@ -100,7 +100,7 @@ def answer(state: State, player_id: str, value: Any, now: float) -> State:
     require(is_open(state), "Ingen snabbfråga är öppen.")
     require(not time_is_up(state, now), "Tiden är ute.")
     asked = state["quick"]
-    require(player_id not in asked["answers"], "Du har redan svarat. Inga ångerknappar.")
+    require(player_id not in asked["answers"], "Du har redan svarat. Första svaret gäller.")
     require(value in asked["options"], "Välj ett av svaren.")
     new = copy.deepcopy(state)
     new["quick"]["answers"][player_id] = {"value": value, "at": now}

@@ -172,7 +172,7 @@ def submit_answer(state: State, player_id: str, value: Any, now: float, *, passi
     require(not time_is_up(steal, now), "Tiden är ute.")
     if the_room_may_answer(steal, player_id):
         return _answer_from_the_room(state, player_id, value, now)
-    require(duel.is_duelist(steal, player_id), "Bara duellanterna svarar. Du får rösta i andra dueller.")
+    require(duel.is_duelist(steal, player_id), "Den här ronden är bara för duellanterna. Luta dig tillbaka.")
     require(kind in duel.ANSWERED_ON_THE_PHONES, "Den här ronden avgörs av de andras röster.")
     require(player_id not in steal["duel"]["round"]["answers"], "Du har redan svarat i den här ronden. Inga ångerknappar.")
     require(not passing or kind == duel.QUIZ, "Det går bara att passa på frågor.")
@@ -243,10 +243,10 @@ def _checked_answer(kind: str, value: Any) -> Any:
         require(value is not None and str(value).strip() != "", "Skriv eller välj ett svar.")
         return str(value).strip()[:80]
     if kind == duel.GUESSTIMATE:
-        require(is_a_guess(value), "En gissning är ett tal, noll eller högre.")
+        require(is_a_guess(value), "Skriv ett tal. Noll går bra, minus går inte.")
         return value
     if kind == duel.REACTION:
-        require(is_a_reaction_time(value), "Det är ingen reaktionstid.")
+        require(is_a_reaction_time(value), "Det där ser inte ut som en reaktionstid.")
         return value
     require(value in BEATS, "Välj sten, sax eller påse.")
     return value
@@ -341,7 +341,7 @@ def count_round_votes(state: State) -> State:
 
 
 def _require_a_valid_vote(state: State, steal: Steal, votes: dict[str, str], voter_id: str, chosen_id: str) -> None:
-    require(voter_id in voters(state, steal), "Snyggt försök, men duellanterna röstar inte på sig själva.")
+    require(voter_id in voters(state, steal), "Duellanterna röstar inte. Ni får heja högt i stället.")
     require(voter_id not in votes, "Du har redan röstat. En röst per person, även i den här familjen.")
     require(duel.is_duelist(steal, chosen_id), "Rösta på en av duellanterna.")
 
@@ -369,7 +369,7 @@ def award_closest_guess(state: State, guesses: dict[str, float], now: float) -> 
     stealer, owner = steal["stealer"], steal["owner"]
     both_duelists_guessed = isinstance(guesses, dict) and set(guesses) == {stealer, owner}
     require(both_duelists_guessed, "Skriv in en gissning för var och en av duellanterna.")
-    require(all(is_a_guess(guess) for guess in guesses.values()), "En gissning är ett tal, noll eller högre.")
+    require(all(is_a_guess(guess) for guess in guesses.values()), "Skriv ett tal. Noll går bra, minus går inte.")
     new = copy.deepcopy(state)
     _judge_closest_guess(new["steal"], guesses, now)
     return new
