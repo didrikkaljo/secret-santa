@@ -95,7 +95,7 @@ function onInput(steering) {
   const isNewer = !(steering.player in lastSeq) || steering.seq > lastSeq[steering.player];
   if (!isNewer) return;
   lastSeq[steering.player] = steering.seq;
-  turns[steering.player] = steering.turn;
+  turns[steering.player] = steering.aim != null ? { aim: steering.aim } : steering.turn;
 }
 
 function render() {

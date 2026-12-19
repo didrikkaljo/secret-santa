@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import queue
 import random
 import secrets
@@ -511,6 +512,10 @@ class LiveGame:
         return json.dumps(view)
 
 
+def _is_a_finite_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
 class SideRoom:
     """Sidospelet beside the live game. It has its own state and lock, and never changes the game's state or record.
 
@@ -550,12 +555,20 @@ class SideRoom:
         with self.lock:
             self._change(side.go(self.side, player_id, self.live.clock()), players)
 
-    def steer(self, player_id: str, turn: object, seq: object) -> None:
-        """Passed straight on to the big screen: no state, no record, no copy. This is the hot path."""
+    def steer(self, player_id: str, turn: object, seq: object, aim: object = None) -> None:
+        """Passed straight on to the big screen: no state, no record, no copy. This is the hot path.
+
+        A thumb sends a turn; a tilted phone sends an aim instead, the direction on the screen the pen should head.
+        """
         side.member_in(self.side, player_id)
-        is_a_number = isinstance(turn, (int, float)) and not isinstance(turn, bool)
-        require(is_a_number and isinstance(seq, int), "Ogiltig styrning.")
-        steering = json.dumps({"kind": "input", "player": player_id, "turn": max(-1.0, min(1.0, float(turn))), "seq": seq})
+        require(isinstance(seq, int) and not isinstance(seq, bool), "Ogiltig styrning.")
+        if aim is not None:
+            require(_is_a_finite_number(aim), "Ogiltig styrning.")
+            wrapped = math.remainder(float(aim), math.tau)
+            steering = json.dumps({"kind": "input", "player": player_id, "aim": wrapped, "seq": seq})
+        else:
+            require(_is_a_finite_number(turn), "Ogiltig styrning.")
+            steering = json.dumps({"kind": "input", "player": player_id, "turn": max(-1.0, min(1.0, float(turn))), "seq": seq})
         for subscriber in list(self.live.subscribers):
             if subscriber.kind == PUBLIC:
                 subscriber.events.put((SIDE_EVENT, steering))

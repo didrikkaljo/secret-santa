@@ -183,7 +183,7 @@ class Handler(BaseHTTPRequestHandler):
         """Sidospelet. Kept out of the game: these moves never touch its state or its record."""
         room = self.live.side
         if move == "input":
-            room.steer(player_id, body.get("turn"), body.get("seq"))
+            room.steer(player_id, body.get("turn"), body.get("seq"), body.get("aim"))
             return {}
         if move == "join":
             room.join(player_id)

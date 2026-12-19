@@ -185,6 +185,22 @@ def test_a_whole_round_over_http_leaves_secret_santa_untouched(table, tmp_path):
     assert json.dumps(table.state, sort_keys=True) == state_before and table.live.version() == version_before
 
 
+def test_a_tilted_phone_sends_an_aim_which_reaches_the_big_screen_as_it_is(table):
+    tokens = seated(table, 2)
+    ada, _ = tokens
+    table.must(tokens[ada], "side/join")
+    big_screen = table.live.subscribe(live_game.PUBLIC)
+    everything_sent_to(big_screen)
+    table.must(tokens[ada], "side/input", aim=-1.5, seq=2)
+    table.must(tokens[ada], "side/input", aim=7.0, seq=3)  # a full circle and a bit is the same direction
+    sent = side_events(big_screen)
+    assert sent[0] == {"kind": "input", "player": ada, "aim": -1.5, "seq": 2}
+    assert abs(sent[1]["aim"] - (7.0 - 2 * 3.141592653589793)) < 1e-9 and "turn" not in sent[1]
+    for nonsense in ("left", True, [1]):
+        status, _ = table.play(tokens[ada], "side/input", aim=nonsense, seq=4)
+        assert status == 400
+
+
 def test_steering_is_refused_from_someone_who_has_not_opened_sidospelet(table):
     tokens = seated(table, 2)
     ada, _ = tokens
@@ -342,6 +358,15 @@ round = sim.newRound(['a', 'b'], 3);
 for (let i = 0; i < 120; i++) sim.tick(round, {});
 results.inkEarly = Array.from(round.inkOwner).some(owner => owner >= 0);
 
+// A pen given an aim turns towards it, no faster than a full turn, and then holds that heading.
+round = sim.newRound(['a', 'b'], 5);
+round.pens[0].x = 800; round.pens[0].y = 450; round.pens[0].angle = 0;   // heading right
+round.pens[1].x = 200; round.pens[1].y = 200; round.pens[1].angle = 0;
+sim.tick(round, { a: { aim: Math.PI / 2 } });                            // aim down the screen
+results.aimFirstStep = round.pens[0].angle;
+for (let i = 0; i < 120; i++) sim.tick(round, { a: { aim: Math.PI / 2 } });
+results.aimAfterASecond = round.pens[0].angle;
+
 console.log(JSON.stringify(results));
 """
 
@@ -364,3 +389,6 @@ def test_the_pens_crash_into_edges_and_ink_and_a_seed_replays_a_round(tmp_path):
     assert results["sameSeed"]
     assert results["circleOut"] is not None and results["circleOut"] > 1.5
     assert results["inkEarly"] is False
+    full_turn_in_one_step = 2.6 / 120
+    assert abs(results["aimFirstStep"] - full_turn_in_one_step) < 1e-9
+    assert abs(results["aimAfterASecond"] - 3.141592653589793 / 2) < 0.01

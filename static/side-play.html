@@ -161,30 +161,36 @@ async function leave() { await send('leave'); toTheGame(); }
 
 const thumbs = new Map();   // pointer id -> -1 or 1
 // Counted from the clock, so a reloaded phone never starts below what the big screen has already seen.
-let seq = Date.now(), sentTurn = null, sentAt = 0, resend = null;
-const SMALLEST_CHANGE = 0.05, FEWEST_MS_BETWEEN_TILTS = 50;
+let seq = Date.now(), sent = null, sentAt = 0, resend = null;
+const SMALLEST_AIM_CHANGE = 0.08, FEWEST_MS_BETWEEN_TILTS = 50;   // radians; at most 20 aims a second
 function thumbsTurn() {
   const sides = new Set(thumbs.values());
   if (sides.size !== 1) return 0;
   return [...sides][0];
 }
-// A thumb on the screen goes before the tilt, so the halves always work.
-function currentTurn() {
-  if (thumbs.size || !tilt.on) return thumbsTurn();
-  return tilt.turn;
+// A thumb on the screen goes before the tilt, so the halves always work. Thumbs turn the pen like a wheel; the
+// tilt points it, like a ball in a labyrinth: {aim} is the direction on the big screen, and inside the dead zone
+// the pen goes straight on.
+function currentSteering() {
+  const tiltIsSteering = tilt.on && !thumbs.size;
+  if (!tiltIsSteering) return { turn: thumbsTurn() };
+  return tilt.aim === null ? { turn: 0 } : { aim: tilt.aim };
+}
+function changedEnough(now, before) {
+  if (!before || ('aim' in now) !== ('aim' in before)) return true;
+  if ('turn' in now) return now.turn !== before.turn;
+  return Math.abs(Math.atan2(Math.sin(now.aim - before.aim), Math.cos(now.aim - before.aim))) > SMALLEST_AIM_CHANGE;
 }
 function steer(force) {
-  const turn = currentTurn();
+  const steering = currentSteering();
   for (const half of $('halves').children) half.classList.toggle('on', [...thumbs.values()].includes(Number(half.dataset.turn)));
-  const changedEnough = sentTurn === null || Math.abs(turn - sentTurn) > SMALLEST_CHANGE || (turn === 0) !== (sentTurn === 0);
-  if (!changedEnough && !force) return;
-  const tiltIsSteering = tilt.on && !thumbs.size;
-  const tooSoon = tiltIsSteering && performance.now() - sentAt < FEWEST_MS_BETWEEN_TILTS;
+  if (!changedEnough(steering, sent) && !force) return;
+  const tooSoon = 'aim' in steering && performance.now() - sentAt < FEWEST_MS_BETWEEN_TILTS;
   if (tooSoon && !force) return;
-  sentTurn = turn;
+  sent = steering;
   sentAt = performance.now();
   seq += 1;
-  send('input', { turn, seq });
+  send('input', { ...steering, seq });
 }
 for (const half of $('halves').children) {
   half.addEventListener('pointerdown', event => {
@@ -203,7 +209,8 @@ for (const ending of ['pointerup', 'pointercancel']) {
 }
 function startSteering() {
   if (resend) return;
-  sentTurn = null;
+  sent = null;
+  tilt.level = null;   // however the phone is held when the round starts counts as level
   resend = setInterval(() => { if (thumbs.size || tilt.on) steer(true); }, 250);
 }
 function stopSteering() {
@@ -214,20 +221,19 @@ function stopSteering() {
 
 // --- tilt: only on the https page, and only after a tap asks for the sensor -------------
 
-const DEAD_ZONE = 4, FULL_TURN_AT = 25;   // degrees; from the trial on Didrik's iPhone, to be trimmed in the game
-const tilt = { on: false, turn: 0, listening: false };
+const DEAD_ZONE = 6;   // degrees from level before the pen is pointed anywhere; to be trimmed in the game
+const tilt = { on: false, aim: null, level: null, listening: false };
 let tiltUrl = null;
-function sidewaysTilt(event) {
-  const angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
-  if (angle === 90) return event.beta;
-  if (angle === -90 || angle === 270) return -event.beta;
-  return event.gamma;
-}
+// Tipping the phone's right edge down points the pen right on the big screen, its top edge down points it up,
+// whichever way the phone is turned in the hand.
 function onTilt(event) {
-  if (event.gamma === null) return;
-  const degrees = sidewaysTilt(event);
-  const pastDeadZone = Math.max(0, Math.abs(degrees) - DEAD_ZONE);
-  tilt.turn = Math.sign(degrees) * Math.min(1, pastDeadZone / (FULL_TURN_AT - DEAD_ZONE));
+  if (event.gamma === null || event.beta === null) return;
+  if (!tilt.level) tilt.level = { beta: event.beta, gamma: event.gamma };
+  const right = event.gamma - tilt.level.gamma, down = event.beta - tilt.level.beta;
+  const turned = (((screen.orientation && screen.orientation.angle) || window.orientation || 0) * Math.PI) / 180;
+  const x = right * Math.cos(turned) + down * Math.sin(turned);
+  const y = -right * Math.sin(turned) + down * Math.cos(turned);
+  tilt.aim = Math.hypot(x, y) < DEAD_ZONE ? null : Math.atan2(y, x);
   if (tilt.on && resend) steer();
 }
 async function switchTiltOn() {
@@ -239,6 +245,7 @@ async function switchTiltOn() {
   if (answer !== 'granted') { say('Lutningen fick inte slås på. Styr med tummarna.'); return; }
   if (!tilt.listening) { window.addEventListener('deviceorientation', onTilt); tilt.listening = true; }
   tilt.on = true;
+  tilt.level = null;
   showMode();
 }
 function goToTiltPage() {
@@ -253,7 +260,7 @@ function showMode() {
     $('modeText').textContent = 'Styr med tummarna';
     $('modeButton').textContent = 'Luta i stället';
   } else if (tilt.on) {
-    $('modeText').textContent = 'Styr genom att luta';
+    $('modeText').textContent = 'Luta mobilen dit pennan ska';
     $('modeButton').textContent = 'Tummar i stället';
   } else {
     $('modeText').textContent = 'Lutningen är av';

@@ -11,6 +11,7 @@
     speedUpEvery: 5,        // seconds
     speedUp: 1.03,
     turnRate: 2.6,          // radians a second at full turn
+    aimGain: 2.5,           // a tilted phone: full turn while the pen is more than 0.4 radians off its aim
     ink: 8,                 // the line's width
     penUpAtStart: 1.5,      // seconds before any ink and any crash into ink
     gapEvery: [2.5, 4],     // seconds between lifts of the pen
@@ -101,7 +102,15 @@
     return !isOwnFreshInk;
   }
 
-  // One fixed step. `turns` is {id: -1..1}; a pen with no entry goes straight. Returns the ids that went out.
+  // A tilted phone gives an aim, the direction it wants; the pen turns towards it no faster than a thumb could.
+  function turnFor(pen, steering) {
+    const isAnAim = steering !== null && typeof steering === 'object' && Number.isFinite(steering.aim);
+    if (!isAnAim) return steering || 0;
+    const offBy = Math.atan2(Math.sin(steering.aim - pen.angle), Math.cos(steering.aim - pen.angle));
+    return Math.max(-1, Math.min(1, offBy * RULES.aimGain));
+  }
+
+  // One fixed step. `turns` is {id: -1..1, or {aim: radians}}; a pen with no entry goes straight. Returns the ids that went out.
   function tick(state, turns) {
     if (state.over) return [];
     state.t += STEP;
@@ -109,7 +118,7 @@
     const outNow = [];
     const alive = state.pens.filter(pen => pen.alive);
     for (const pen of alive) {
-      pen.angle += (turns[pen.id] || 0) * RULES.turnRate * STEP;
+      pen.angle += turnFor(pen, turns[pen.id]) * RULES.turnRate * STEP;
       pen.x += Math.cos(pen.angle) * distance;
       pen.y += Math.sin(pen.angle) * distance;
       if (state.t >= pen.nextGapAt) {
