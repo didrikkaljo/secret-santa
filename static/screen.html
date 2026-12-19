@@ -189,11 +189,12 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 #unlock .display{font-size:8vh}
 #unlock p{font-size:3vh;color:var(--muted)}
 #unlock.gone{display:none}
+#unlock #awakeHint{color:var(--gold)}
 </style>
 </head>
 <body>
 <div id="root"></div>
-<div id="unlock"><div class="display">Kör igång showen</div><p>Klicka var som helst för att slå på ljudet. Tryck F för helskärm.</p></div>
+<div id="unlock"><div class="display">Kör igång showen</div><p>Klicka var som helst för att slå på ljudet. Tryck F för helskärm.</p><p id="awakeHint" hidden></p></div>
 <div id="stage"></div>
 <script src="/static/challenger.js"></script>
 <script>
@@ -711,7 +712,24 @@ function connect(){
 fetch('/api/info').then(r => r.json()).then(info => { if (info.play_url) playUrl = info.play_url; render(); }).catch(() => {});
 
 const unlock = document.getElementById('unlock');
-unlock.addEventListener('click', () => { Challenger.unlock(); unlock.classList.add('gone'); });
+/* the screen must not go dark mid-game. Browsers give the lock only on https or localhost, and drop it when the tab
+   is hidden, so it is taken again whenever the page comes back */
+let screenLock = null;
+const browserCanKeepScreenAwake = 'wakeLock' in navigator;
+async function keepScreenAwake(){
+  const pageIsVisible = document.visibilityState === 'visible';
+  const alreadyHeld = screenLock && !screenLock.released;
+  if (!browserCanKeepScreenAwake || !pageIsVisible || alreadyHeld) return;
+  try { screenLock = await navigator.wakeLock.request('screen'); } catch (e) { /* battery saver or no permission */ }
+}
+if (!browserCanKeepScreenAwake) {
+  const hint = document.getElementById('awakeHint');
+  hint.textContent = `Den här adressen kan inte hålla skärmen vaken. Öppna http://localhost:${location.port || 80}/screen på datorn i stället.`;
+  hint.hidden = false;
+}
+document.addEventListener('visibilitychange', keepScreenAwake);
+keepScreenAwake();
+unlock.addEventListener('click', () => { Challenger.unlock(); keepScreenAwake(); unlock.classList.add('gone'); });
 document.addEventListener('keydown', e => {
   if (e.key === 'f' || e.key === 'F') {
     const toggled = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();

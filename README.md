@@ -17,12 +17,14 @@ The terminal prints four lines:
 
 ```
 Phones:      http://192.168.1.20:8080/play
-Big screen:  http://192.168.1.20:8080/screen
+Big screen:  http://localhost:8080/screen  (on this computer, so it stays awake; elsewhere http://192.168.1.20:8080/screen)
 Host:        http://192.168.1.20:8080/host#<key>
 Host key:    <key>
 ```
 
-1. Öppna **Big screen** på TV:n. Klicka en gång för att slå på ljudet och tryck F för helskärm.
+1. Öppna **Big screen** på datorn som är kopplad till TV:n. Klicka en gång för att slå på ljudet och tryck F för
+   helskärm. På `localhost` håller sidan skärmen vaken under hela spelet. Webbläsare tillåter det bara där eller på
+   https, så på en annan adress kan skärmen somna.
 2. Alla skannar QR-koden, väljer vem de är (om `personas.json` finns), skriver ett smeknamn och tar en selfie. På
    selfien går det att lägga klistermärken och ett färgfilter. Paketfotona skickas som de är.
 3. När alla är med trycker någon på **Starta spelet** på sin mobil.

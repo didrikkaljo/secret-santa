@@ -305,7 +305,7 @@ def main() -> None:
     live.run_clock()
     server = make_server(live, host_key, port=port)
     print(f"Phones:      {base}/play")
-    print(f"Big screen:  {base}/screen")
+    print(f"Big screen:  http://localhost:{port}/screen  (on this computer, so it stays awake; elsewhere {base}/screen)")
     print(f"Host:        {base}/host#{host_key}")
     print(f"Host key:    {host_key}")
     if set_up["personas"]:
