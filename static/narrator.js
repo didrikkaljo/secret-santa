@@ -229,16 +229,16 @@ const ENGLISH = {
 
 /* How each duel is said, and a remark on it */
 const SWEDISH_DUELS = {
-  trivia: ['trivia', ['Gissa med självförtroende, det brukar funka.', 'Lycka till. Det behöver ni.']],
-  nintendo: ['Nintendo', ['Här står mycket prestige på spel.', 'Någon har tränat inför det här hela livet.']],
-  makeup_and_series: ['smink och serier', ['Alla timmar framför Netflix lönar sig äntligen.', 'Nu blir det vetenskap på hög nivå.']],
-  about_us: ['känner du familjen', ['Det här kan bli pinsamt.', 'Nu får vi se vem som faktiskt lyssnar vid middagarna.']],
-  maths: ['matte', ['Fram med fingrarna.', 'Huvudräkning. Det här kommer att göra ont.']],
-  guesstimate: ['gissa siffran', ['Ingen vet, men alla låtsas.', 'Gissa friskt!']],
-  reaction: ['reaktionstest', ['Ställ ifrån er glöggen.', 'Snabbast vinner. Glöggen kan vänta.']],
-  rps: ['sten, sax, påse', ['Ren skicklighet. Ingen tur alls.', 'Strategi på högsta nivå.']],
-  fifty_fifty: ['femtio femtio', ['Nu blir det personligt.', 'Ni andra dömer. Helt opartiskt, förstås.']],
-  stage: ['scenduell', ['Här ryker all värdighet.', 'Fram med mobilerna, det här måste filmas.']],
+  trivia: ['trivia', ['Gissa med självförtroende, det brukar funka.', 'Lycka till. Det behöver ni.', 'Allt ni har läst på muggen betalar sig nu.', 'Den som vet säger det. Den som inte vet säger det ännu högre.', 'Ett av svaren är rätt. De andra tre ser också ganska rätt ut.']],
+  nintendo: ['Nintendo', ['Här står mycket prestige på spel.', 'Någon har tränat inför det här hela livet.', 'Nu får vi veta vem som faktiskt fick hålla i handkontrollen.', 'Gamla bråk om vems tur det var avgörs nu, en gång för alla.', 'Ingen blåser i kassetten. Det hjälpte aldrig ändå.']],
+  makeup_and_series: ['smink och serier', ['Alla timmar framför Netflix lönar sig äntligen.', 'Nu blir det vetenskap på hög nivå.', 'Den som har sett alla säsonger två gånger har ett försprång. Och ett problem.', 'Nu räknas varje ”ett avsnitt till” som träning.', 'Concealer eller cliffhanger. Båda döljer något.']],
+  about_us: ['känner du familjen', ['Det här kan bli pinsamt.', 'Nu får vi se vem som faktiskt lyssnar vid middagarna.', 'Allt ni har hört vid julbordet får nu användas som bevis.', 'Den som har lyssnat vinner. Den som har pratat förlorar.', 'Det är farligt att veta för mycket om sina syskon. I kväll ger det poäng.']],
+  maths: ['matte', ['Fram med fingrarna.', 'Huvudräkning. Det här kommer att göra ont.', 'Det här är som skolan, fast med glögg och utan lärare.', 'Snabbt eller rätt. Helst båda, men det brukar bli det ena.', 'Ingen miniräknare. Mobilen är till för att svara, inte för att fuska.']],
+  guesstimate: ['gissa siffran', ['Ingen vet, men alla låtsas.', 'Gissa friskt!', 'Den som kommer närmast vinner. Den som säger en miljon förlorar med stil.', 'Säg ett tal och se ut som om ni har räknat på det.', 'Det här är ingen kunskap. Det är magkänsla med siffror.']],
+  reaction: ['reaktionstest', ['Ställ ifrån er glöggen.', 'Snabbast vinner. Glöggen kan vänta.', 'Vänta på signalen. Den som trycker för tidigt får leva med det.', 'Tummen på skärmen och blicken framåt.', 'Här hjälper inga kunskaper. Bara reflexer och lite tur.']],
+  rps: ['sten, sax, påse', ['Ren skicklighet. Ingen tur alls.', 'Strategi på högsta nivå.', 'Så avgjordes vem som fick sitta fram i bilen. Nu avgör det ett paket.', 'Ingen börjar med sten. Utom alla.', 'Psykologi på högsta nivå. Eller slump. Det vet ingen.']],
+  fifty_fifty: ['femtio femtio', ['Nu blir det personligt.', 'Ni andra dömer. Helt opartiskt, förstås.', 'Ni känner dem båda. Rösta som om ingen ser er.', 'Ingen kan plugga på det här. Man är som man är.', 'Ni andra röstar. Det här är inte rätt kväll att vara snäll.']],
+  stage: ['scenduell', ['Här ryker all värdighet.', 'Fram med mobilerna, det här måste filmas.', 'Publiken röstar. Publiken är er familj. Lycka till.', 'Det finns ingen ribba. Den ligger redan på golvet.', 'Det som händer nu kommer att nämnas varje jul.']],
 };
 const ENGLISH_DUELS = {
   trivia: ['trivia', ['Guess with confidence. It usually works.', "Good luck. You'll need it."]],
