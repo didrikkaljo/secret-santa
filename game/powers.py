@@ -79,7 +79,7 @@ def use(
 ) -> State:
     player = rules.player_in(state, player_id)
     require(kind in POWERS, "Den superkraften finns inte.")
-    require(holds_unused(player, kind), "Du har inte den superkraften, eller så har du redan använt den.")
+    require(holds_unused(player, kind), "Du har inte den superkraften, eller så har du redan använt den. Snyggt försök.")
     used_on = {
         SHIELD: _shield,
         FREEZE: _freeze,
@@ -136,7 +136,7 @@ def _rematch(state, player_id, args, banks, rng, now):
     steal = duel.running_steal(state)
     require(duel.is_duelist(steal, player_id), "Revansch gäller bara din egen duell.")
     require(duel.duel_is_finished(steal), "Revansch kan bara krävas när duellen är avgjord.")
-    require(steal["duel"]["winner"] != player_id, "Du vann ju!")
+    require(steal["duel"]["winner"] != player_id, "Du vann ju! Revansch mot dig själv?")
     require(not steal.get("rematched"), "Den här duellen har redan spelats om.")
     category = duel.category_of(steal["duel"])
     restarted = copy.deepcopy(state)

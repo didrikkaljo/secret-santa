@@ -252,7 +252,7 @@ const ANIMS = {
       `<div class="vs-inner"><div class="vs-role">FÖRSVARARE</div>${portrait(d.victimPhoto,'big')}<div class="name" style="font-size:${size(v,11,70,d.victimPhoto?18:26)}">${esc(v)}</div></div>`);
     const seam = el('div','vs-seam',w);
     const vs = el('div','vs-mark',w,'VS');
-    const banner = el('div','vs-banner',w, d.gift ? `Det gäller: ${chip(d.giftPhoto,'gift')}<b>${esc(d.gift)}</b>` : 'Ett paket står på spel');
+    const banner = el('div','vs-banner',w, d.gift ? `Insats: ${chip(d.giftPhoto,'gift')}<b>${esc(d.gift)}</b>` : 'Ett paket står på spel');
     A.whoosh(0,.4); A.whoosh(.18,.4);
     at(650, () => { seam.animate([{opacity:1},{opacity:0}], {duration:600, fill:'forwards'}); });
     at(720, () => { go(vs,'vsSlam .45s cubic-bezier(.2,.8,.2,1) forwards'); flash(w); shake(w); A.impact(0,1.2); A.sting(0,98); });

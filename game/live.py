@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from game import (
+    asked,
     duel,
     host_actions,
     identity,
@@ -92,6 +93,7 @@ class LiveGame:
         result_pause: float = 8.0,
         data_folder: Path | None = None,
         play_url: str | None = None,
+        asked_file: Path | None = None,
     ) -> None:
         self.banks = banks
         self.photos_folder = photos_folder
@@ -107,8 +109,12 @@ class LiveGame:
         # Every change so far, oldest first: {id, label, at, minor}. The state after each one is on disk.
         self.history: list[dict[str, Any]] = []
         self._states_in_memory: dict[int, dict[str, Any]] = {}  # used only when there is no data folder
+        # What earlier games asked, so this one does not ask it again. None keeps no memory (tests).
+        self.asked_file = asked_file
+        self.asked = self._load_what_was_asked()
         self._load_saved_game()
         if not self.history:
+            self.state = asked.seeded(self.state, self.asked)
             self._record("new game")
         self._first_seen: dict[tuple, float] = {}
 
@@ -262,7 +268,7 @@ class LiveGame:
             self.subscribers.remove(subscriber)
         self.identity = identity.new_identity()
         self._first_seen.clear()
-        self._commit(rules.new_game(), "host: reset to a new game")
+        self._commit(asked.seeded(rules.new_game(), self.asked), "host: reset to a new game")
 
     # --- the referee's clock ------------------------------------------------
 
@@ -328,7 +334,33 @@ class LiveGame:
         self.state = new_state
         self._record(label, minor)
         self._save_identity()
+        self._remember_what_was_asked()
         self._broadcast()
+
+    # --- what earlier games asked ---------------------------------------------
+
+    def _load_what_was_asked(self) -> asked.Asked:
+        """The first time, the memory is built from the games already saved here, rehearsals included."""
+        if self.asked_file is None:
+            return {}
+        remembered = asked.load(self.asked_file)
+        if remembered is not None:
+            return remembered
+        saved_games = []
+        if self.data_folder is not None:
+            moved_aside = sorted(self.data_folder.parent.glob("backup-*-data"))
+            saved_games = [folder / "states" for folder in [*moved_aside, self.data_folder]]
+        remembered = asked.from_saved_games(saved_games, self.banks)
+        asked.save(self.asked_file, remembered)
+        return remembered
+
+    def _remember_what_was_asked(self) -> None:
+        if self.asked_file is None:
+            return
+        remembered = asked.remember(self.asked, self.state, self.banks)
+        if remembered != self.asked:
+            self.asked = remembered
+            asked.save(self.asked_file, remembered)
 
     def _name(self, player_id: str) -> str:
         return self.state["players"][player_id]["name"]

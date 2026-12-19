@@ -30,6 +30,10 @@ Host key:    <key>
 **Provspela med en mobil:** öppna `/play?seat=2`, `/play?seat=3` och så vidare i flikar på datorn. Varje flik blir
 en egen spelare, så en hel omgång går att prova med en dator och en mobil.
 
+**Inga frågor två gånger:** spelet minns varje fråga, scenuppgift och djur som har ställts, även i provomgångar, i
+`asked-questions.json` bredvid `server.py`. Nya omgångar hoppar över dem tills en bank är slut, och då börjar den
+om. Vill du att spelet glömmer allt tar du bort filen. Den committas aldrig.
+
 **Host**-sidan behövs inte för att spela. Den är en nödutgång om något krånglar, till exempel en mobil som dör mitt i
 en duell, och nyckeln är bara din.
 

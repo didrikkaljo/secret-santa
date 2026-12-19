@@ -147,7 +147,7 @@ def submit_answer(state: State, player_id: str, value: Any, now: float, *, passi
     kind = steal["duel"]["kind"]
     require(duel.is_duelist(steal, player_id), "Bara duellanterna svarar. Du får rösta i andra dueller.")
     require(kind in duel.ANSWERED_ON_THE_PHONES, "Den här ronden avgörs av de andras röster.")
-    require(player_id not in steal["duel"]["round"]["answers"], "Du har redan svarat i den här ronden.")
+    require(player_id not in steal["duel"]["round"]["answers"], "Du har redan svarat i den här ronden. Inga ångerknappar.")
     require(not passing or kind == duel.QUIZ, "Det går bara att passa på frågor.")
     value = None if passing else _checked_answer(kind, value)
 
@@ -262,8 +262,8 @@ def count_round_votes(state: State) -> State:
 
 
 def _require_a_valid_vote(state: State, steal: Steal, votes: dict[str, str], voter_id: str, chosen_id: str) -> None:
-    require(voter_id in voters(state, steal), "Duellanterna röstar inte på sig själva.")
-    require(voter_id not in votes, "Du har redan röstat.")
+    require(voter_id in voters(state, steal), "Snyggt försök, men duellanterna röstar inte på sig själva.")
+    require(voter_id not in votes, "Du har redan röstat. En röst per person, även i den här familjen.")
     require(duel.is_duelist(steal, chosen_id), "Rösta på en av duellanterna.")
 
 

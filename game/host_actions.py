@@ -122,7 +122,7 @@ def delete_gift(state: State, gift_number: int) -> State:
 def skip_turn(state: State) -> State:
     """The skipped player goes last in line."""
     require(rules.who_is_up(state) is not None, "Det är ingens tur.")
-    require(not rules.a_steal_is_running(state), "Turerna pausas medan en stöld pågår.")
+    require(not rules.a_steal_is_running(state), "Turerna pausas medan en stöld pågår. Ta en pepparkaka så länge.")
     new = copy.deepcopy(state)
     skipped = new["line"].pop(0)
     new["line"].append(skipped)

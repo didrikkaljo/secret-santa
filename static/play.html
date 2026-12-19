@@ -125,20 +125,45 @@ let typed = {key: null, text: ''};   // what is typed in a maths or guesstimate 
 const myPicks = {};       // round key -> what this phone answered, to show it until the round closes
 
 const DUELS = {
-  trivia:      {title: 'Trivia',          how: 'Flerval. Snabbast rätt svar tar ronden.'},
-  about_us:    {title: 'Känner du familjen?', how: 'Vem av oss…? Flerval, snabbast rätt svar tar ronden.'},
-  maths:       {title: 'Matte',           how: 'Enkel huvudräkning. Snabbast rätt svar tar ronden.'},
-  guesstimate: {title: 'Gissa siffran',   how: 'Skriv en gissning. Närmast tar ronden.'},
-  reaction:    {title: 'Reaktionstest',   how: 'Tryck när skärmen blir grön. Snabbast tar ronden, tjuvstart förlorar.'},
-  rps:         {title: 'Sten, sax, påse', how: 'Välj i hemlighet. Först till två vinster, oavgjort spelas om.'},
-  fifty_fifty: {title: '50/50',           how: 'Ett påstående om er två. De andra röstar om vem som stämmer.'},
-  stage:       {title: 'Scen',            how: 'Båda gör samma uppgift. De andra röstar på bästa insatsen.'}
+  trivia:      {title: 'Trivia',          how: 'Flervalsfrågor. Först med rätt svar tar ronden.'},
+  about_us:    {title: 'Känner du familjen?', how: 'Frågor om oss. Först med rätt svar tar ronden.'},
+  maths:       {title: 'Matte',           how: 'Enkel huvudräkning. Först med rätt svar tar ronden.'},
+  guesstimate: {title: 'Gissa siffran',   how: 'Gissa ett tal. Den som kommer närmast tar ronden.'},
+  reaction:    {title: 'Reaktionstest',   how: 'Tryck så fort skärmen blir grön. Snabbast tar ronden. Tjuvstartar du förlorar du.'},
+  rps:         {title: 'Sten, sax, påse', how: 'Välj i hemlighet. Först till två vinner. Blir det lika kör ni igen.'},
+  fifty_fifty: {title: '50/50',           how: 'Ett påstående om er två. De andra röstar om vem det stämmer på.'},
+  stage:       {title: 'Scen',            how: 'Båda gör samma uppgift. De andra röstar på den som gjorde det bäst.'}
 };
 const DUEL_ORDER = ['trivia', 'about_us', 'maths', 'guesstimate', 'reaction', 'rps', 'fifty_fifty', 'stage'];
 const RPS = [['sten', '✊', 'Sten'], ['sax', '✌️', 'Sax'], ['påse', '✋', 'Påse']];
 const rpsLabel = v => { const found = RPS.find(([key]) => key === v); return found ? `${found[1]} ${found[2]}` : esc(v); };
 
 const fmt = n => Number(n).toLocaleString('sv-SE');
+/* A year is written 1492, not "1 492 år": a guesstimate asked in years with an answer that is a year. */
+const isAYear = r => Boolean(r) && ['år', 'årtal'].includes(r.unit);  // the banks ask years only as "Vilket år…?"
+const yearRound = () => { const s = view && view.steal, d = s && s.duel; return d && d.round && isAYear(d.round) ? d.round : null; };
+const numberFor = (r, n) => isAYear(r) ? String(Math.round(n)) : fmt(n);
+
+/* The jokes. The instructions stay plain; only the remarks around them get the sarcastic twist.
+   A remark is picked by a stable seed, so it does not change every time the page redraws. */
+const pickOne = (lines, seed) => lines[Math.abs([...String(seed)].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 7)) % lines.length];
+const QUIPS = {
+  stealing: ['Snyggt. Väldigt julig stämning.', 'Där for julandan.', 'Tomten ser dig. Och han är besviken.'],
+  stolenFrom: ['Så mycket för julfriden.', 'Familj, alltså.', 'Det är ju det julen handlar om. Typ.'],
+  won: ['Försök se ödmjuk ut.', 'Det här kommer du att tjata om i flera år.', 'Rättvisan segrade. Eller bara du.'],
+  lost: ['Det var säkert paketets fel.', 'Det viktigaste är att vara med, sägs det.', 'Se det som karaktärsdanande.'],
+  watching: ['Spänningen är olidlig. Nästan.', 'Bättre än Kalle Anka. Nästan.', 'Le och se intresserad ut.'],
+  waiting: ['som funderar. Ge hen en stund.', 'Det är inget prov. Eller jo.', 'Tick tack.'],
+  ended: ['Precis vad du alltid har önskat dig. Säkert.', 'Det var värt allt bråk.', 'Byten görs inte. Det finns inget kvitto.'],
+  noGift: ['Det är saligare att ge än att få, sägs det.', 'Du har i alla fall kvar dina vänner. Kanske.', 'Nästa år, kanske.'],
+  lobby: ['Ja, även den som alltid kommer sist.', 'Ingen stress. Jo, lite.', 'Tomten väntar inte. Eller jo, han väntar.', 'Ta en pepparkaka medan ni väntar.'],
+  onStage: ['Le. Alla tittar. Ingen press.', 'Låtsas att du blir glad, oavsett vad det är.', 'Försiktigt med papperet. Eller inte.', 'Säg "åh, vad fint" oavsett vad det är.'],
+  pickGift: ['Välj klokt, det blir ändå stulet.', 'Ta det största. Eller det minsta. Ingen vet.', 'Klämma är tillåtet. Skaka också.', 'Lita på magkänslan. Den har aldrig haft fel. Typ.'],
+  lastCall: ['Kom ihåg vad julen handlar om. Nej, inte det. Paketen.', 'Nu visar vi vilka vi verkligen är.', 'Sista chansen att bli familjens skurk.', 'Gör det för julandan. Eller emot den.'],
+  doneStealing: ['Se nöjd ut med det du har.', 'Så ädelt av dig.', 'Luta dig tillbaka och njut av kaoset.'],
+  locked: ['Inga ångerknappar här.', 'Nu är det för sent att ångra sig.', 'Spikat.'],
+  voted: ['Helt opartiskt, förstås.', 'Ingen behöver veta vem du röstade på. Utom alla.', 'Demokrati, fast i en familj.'],
+};
 let lastHeard = 0;        // when the server last sent anything; it pings every 5 seconds
 let checking = false;
 
@@ -402,7 +427,7 @@ function lobby(){
   const start = confirming === 'start'
     ? `<button class="btn red" data-do="start" ${busy ? 'disabled' : ''}>Säker? Alla är med?</button>`
     : `<button class="btn" data-do="confirm" data-what="start" ${enough ? '' : 'disabled'}>Starta spelet</button>`;
-  return `<div class="card hot"><h2>Du är med</h2><p class="big">Starta när alla har gått med.</p>
+  return `<div class="card hot"><h2>Du är med</h2><p class="big">Starta när alla har gått med.</p><p>${pickOne(QUIPS.lobby, view.players.length)}</p>
       <p>Alla kan trycka på start. Turordningen lottas.</p>${start}</div>
     <div class="card"><h2>${view.players.length} med i spelet</h2><ul>${view.players.map(p =>
       `<li>${face(p, 'small')}<span class="grow"><b>${esc(p.name)}</b>${p.persona ? ` <span style="color:var(--muted)">(${esc(p.persona.name)})</span>` : ''}</span></li>`).join('')}</ul></div>`;
@@ -411,6 +436,7 @@ function lobby(){
 function ended(me){
   const mine = me.gift !== null ? gift(me.gift) : null;
   return `<div class="card hot"><h2>Spelet är slut</h2><p class="big">${mine ? `Du går hem med paket ${mine.number}.` : 'Du har inget paket.'}</p>
+    <p>${mine ? pickOne(QUIPS.ended, me.id) : pickOne(QUIPS.noGift, me.id)}</p>
     ${mine ? `<img class="thumb" style="width:100%;height:auto;margin-top:12px" src="/photos/${esc(mine.photo)}" alt="">` : ''}</div>`;
 }
 
@@ -422,12 +448,13 @@ function turnCard(me){
   const nowUnwrapping = `<p style="margin-top:10px">Öppnar nu: <b>${name(view.turn)}</b></p>`;
   if (isOnStage) return `<div class="card hot step"><h2>Din tur</h2>
     <p class="huge">Öppna ditt paket inför alla</p>
+    <p>${pickOne(QUIPS.onStage, view.gifts.length)}</p>
     <p>Ta sedan ett foto av det. Turen går vidare när fotot är uppladdat.</p>
     <label class="btn">${busy ? 'Laddar upp…' : 'Ta fotot'}
       <input id="giftphoto" type="file" accept="image/*" capture="environment" ${busy ? 'disabled' : ''}></label></div>`;
   if (isNext) return `<div class="card hot step"><h2>Du är näst på tur</h2>
     <p class="huge">Välj ett paket under granen</p>
-    <p>Låt det vara inslaget. Du öppnar det när det är din tur.</p>${nowUnwrapping}</div>`;
+    <p>Låt det vara inslaget. Du öppnar det när det är din tur. ${pickOne(QUIPS.pickGift, view.gifts.length)}</p>${nowUnwrapping}</div>`;
   if (isNextButOne) return `<div class="card step"><h2>Gör dig redo</h2>
     <p class="huge">Du väljer paket om en tur</p>
     <p>Håll dig nära granen.</p>${nowUnwrapping}</div>`;
@@ -440,10 +467,10 @@ function turnCard(me){
 function lastCallCard(me){
   const stillIn = view.players.filter(p => stealsLeft(p) > 0);
   const waitingFor = stillIn.length ? `<p style="margin-top:10px">Kan fortfarande stjäla: ${stillIn.map(p => `<b>${esc(p.name)}</b>`).join(', ')}</p>` : '';
-  const done = !stealsLeft(me) ? '<p style="margin-top:10px">Du är klar. Spelet slutar när alla är klara.</p>'
+  const done = !stealsLeft(me) ? '<p style="margin-top:10px">Du är klar. Spelet slutar när alla är klara. ' + pickOne(QUIPS.doneStealing, me.id) + '</p>'
     : confirming === 'done' ? `<button class="btn red" data-do="done" ${busy ? 'disabled' : ''}>Säker? Dina stölder försvinner</button>`
     : `<button class="btn ghost" data-do="confirm" data-what="done">Jag är klar, stjäl inte mer</button>`;
-  return `<div class="card hot"><h2>Sista chansen</h2><p class="big">Alla paket är öppnade. Sista chansen att stjäla!</p>${waitingFor}${done}</div>`;
+  return `<div class="card hot"><h2>Sista chansen</h2><p class="big">Alla paket är öppnade. Sista chansen att stjäla!</p><p>${pickOne(QUIPS.lastCall, view.version >> 3)}</p>${waitingFor}${done}</div>`;
 }
 
 /* turns pause during a steal, but the next players should still know what is coming for them */
@@ -459,7 +486,7 @@ function lastStealCard(){
   const last = view.last_steal;
   if (!last) return '';
   const what = last.shielded ? `studsade på <b>${name(last.owner)}</b>s sköld 🛡️ och fick inte paket ${last.gift}.`
-    : last.stealer_won ? `tog paket ${last.gift} från <b>${name(last.owner)}</b>.` : `misslyckades med att ta paket ${last.gift} från <b>${name(last.owner)}</b>.`;
+    : last.stealer_won ? `tog paket ${last.gift} från <b>${name(last.owner)}</b>. God jul på dig, ${name(last.owner)}.` : `försökte ta paket ${last.gift} från <b>${name(last.owner)}</b>. Försökte.`;
   return `<div class="card"><h2>Senaste stölden</h2><p><b>${name(last.stealer)}</b> ${what}</p></div>`;
 }
 
@@ -486,12 +513,12 @@ function stealList(me){
 function stealScreen(me){
   const s = view.steal, d = s.duel;
   const iAmStealer = s.stealer === me.id, iAmOwner = s.owner === me.id, iDuel = iAmStealer || iAmOwner;
-  const headline = iAmStealer ? `Du försöker stjäla paket ${s.gift} från ${name(s.owner)}`
-    : iAmOwner ? `${name(s.stealer)} vill ha ditt paket ${s.gift}!`
+  const headline = iAmStealer ? `Du försöker stjäla paket ${s.gift} från ${name(s.owner)}. ${pickOne(QUIPS.stealing, s.id)}`
+    : iAmOwner ? `${name(s.stealer)} vill ha ditt paket ${s.gift}! ${pickOne(QUIPS.stolenFrom, s.id)}`
     : `${name(s.stealer)} försöker stjäla paket ${s.gift} från ${name(s.owner)}`;
   let inner;
   if (!d) inner = beforeTheDuel(s, me);
-  else if (duelIsShownAsFinished(d)) inner = `<p class="big">${name(d.winner)} vinner duellen!</p>${d.kind === 'stage' ? stageVotes(s, d) : score(s, d) + earlierRounds(s, d)}`;
+  else if (duelIsShownAsFinished(d)) inner = `<p class="big">${name(d.winner)} vinner duellen!</p>${!iDuel ? '' : `<p>${d.winner === me.id ? pickOne(QUIPS.won, s.id) : pickOne(QUIPS.lost, s.id)}</p>`}${d.kind === 'stage' ? stageVotes(s, d) : score(s, d) + earlierRounds(s, d)}`;
   else if (d.kind === 'stage') inner = stage(s, d, me, iDuel);
   else inner = rounds(s, d, me, iDuel);
   return `<div class="card alarm"><h2>Stöld</h2><p class="big">${headline}</p></div><div class="card hot">${inner}</div>`;
@@ -527,6 +554,7 @@ function showTheResultWhenTheCountUpIsOver(d){
 function answerOf(r){
   const hasAnAnswer = r.answer !== null && r.answer !== undefined;
   if (!hasAnAnswer) return '';
+  if (isAYear(r)) return String(r.answer);
   return r.unit && r.unit !== 'ms' ? `${fmt(r.answer)} ${esc(r.unit)}` : esc(r.answer);
 }
 
@@ -534,7 +562,7 @@ function answerOf(r){
 function givenAnswer(kind, value){
   if (kind === 'reaction') return value === null || value < 100 ? 'tjuvstart' : `${fmt(Math.round(value))} ms`;
   if (kind === 'rps') return rpsLabel(value);
-  if (kind === 'guesstimate') return fmt(value);
+  if (kind === 'guesstimate') return numberFor(yearRound(), value);
   return esc(value);
 }
 function whatTheyAnswered(s, d, r){
@@ -562,7 +590,7 @@ const roundKey = (s, r) => `${s.id}-${r.number}`;
 function rounds(s, d, me, iDuel){
   const {title, how} = DUELS[duelKey(d)];
   const r = d.round;
-  const bestOf = d.kind === 'rps' ? 'först till 2' : 'bäst av 3';
+  const bestOf = d.kind === 'rps' ? 'först till två' : 'bäst av tre';
   if (!r) return `<h2>${title} · ${bestOf}</h2><p class="big">Gör er redo…</p>${score(s, d)}`;
   const heading = `<h2>${title} · rond ${r.number} · ${bestOf}</h2>`;
   if (countUpIsRunning(d)) {
@@ -587,7 +615,7 @@ function rounds(s, d, me, iDuel){
 
 function waitingForTheOther(s, r, me){
   const other = s.stealer === me.id ? s.owner : s.stealer;
-  return r.answered.includes(other) ? '' : `<p style="margin-top:10px">Väntar på ${name(other)}…</p>`;
+  return r.answered.includes(other) ? '' : `<p style="margin-top:10px">Väntar på ${name(other)}… ${pickOne(QUIPS.waiting, roundKey(s, r))}</p>`;
 }
 
 function answerControls(s, d, r, me){
@@ -597,7 +625,7 @@ function answerControls(s, d, r, me){
   if (d.kind === 'reaction') return reactionPad(s, r, me, iHaveAnswered);
   if (iHaveAnswered) {
     const mine = myPicks[key] !== undefined ? `<p class="big" style="margin-top:10px">Ditt svar: ${d.kind === 'rps' ? rpsLabel(myPicks[key]) : esc(myPicks[key])}</p>` : '';
-    return `${d.kind === 'rps' ? '' : question}${mine}<p>Låst!</p>${waitingForTheOther(s, r, me)}`;
+    return `${d.kind === 'rps' ? '' : question}${mine}<p>Låst! ${pickOne(QUIPS.locked, key)}</p>${waitingForTheOther(s, r, me)}`;
   }
   if (d.kind === 'rps') return `<p class="big">Välj i hemlighet</p><div class="rps">${RPS.map(([value, emoji, label]) =>
     `<button class="btn ghost" data-do="answer" data-value="${value}" ${busy ? 'disabled' : ''}>${emoji}<small>${label}</small></button>`).join('')}</div>`;
@@ -607,7 +635,7 @@ function answerControls(s, d, r, me){
   }).join('')}${passButton(d)}`;
   if (typed.key !== key) typed = {key, text: ''};
   const isGuess = d.kind === 'guesstimate';
-  const unit = r.unit ? `<p>Svara i <b>${esc(r.unit)}</b>.</p>` : '';
+  const unit = isAYear(r) ? '<p>Svara med ett årtal.</p>' : r.unit ? `<p>Svara i <b>${esc(r.unit)}</b>.</p>` : '';
   return `${question}${unit}<input id="typed" type="text" inputmode="${isGuess ? 'decimal' : 'numeric'}" autocomplete="off"
       placeholder="${isGuess ? 'Din gissning' : 'Ditt svar'}" value="${esc(typed.text)}">
     <button class="btn" data-do="send_typed" data-guess="${isGuess ? 1 : ''}" ${busy ? 'disabled' : ''}>Skicka</button>${passButton(d)}`;
@@ -622,7 +650,7 @@ function watching(s, d, r){
   const shown = d.kind === 'reaction' || d.kind === 'rps' ? `<p class="big">${DUELS[duelKey(d)].title}</p>` : `<p class="q">${esc(r.question)}</p>`;
   const options = r.options ? `<p>${r.options.map(esc).join(' · ')}</p>` : '';
   const answered = r.answered.length ? `<p style="margin-top:10px">Har svarat: ${r.answered.map(name).join(', ')}</p>` : '';
-  return `${shown}${options}<p style="margin-top:10px">Titta på duellen!</p>${answered}`;
+  return `${shown}${options}<p style="margin-top:10px">Titta på duellen! ${pickOne(QUIPS.watching, roundKey(s, r))}</p>${answered}`;
 }
 
 /* The room votes on a 50/50 round and on a stage duel. Anyone can count the votes when someone has put their phone away. */
@@ -634,7 +662,7 @@ function voting(s, voted, me, iDuel){
   const waiting = missing.length ? `<p style="margin-top:10px">Väntar på röster från: ${missing.map(p => esc(p.name)).join(', ')}</p>` : '';
   const countNow = voted.length ? `<button class="btn ghost" data-do="count_votes" ${busy ? 'disabled' : ''}>Räkna rösterna nu (${voted.length})</button>` : '';
   if (!iVote) return `<p style="margin-top:10px">De andra röstar.</p>${waiting}${countNow}`;
-  if (iHaveVoted) return `<p class="big" style="margin-top:10px">Du har röstat!</p>${waiting}${countNow}`;
+  if (iHaveVoted) return `<p class="big" style="margin-top:10px">Du har röstat! ${pickOne(QUIPS.voted, view.version >> 4)}</p>${waiting}${countNow}`;
   return `<p style="margin-top:10px">Vem vinner?</p>${[s.stealer, s.owner].map(id =>
     `<button class="btn ghost vote" data-do="vote" data-for="${id}" ${busy ? 'disabled' : ''}>${face(player(id), 'small')} ${name(id)}</button>`).join('')}${waiting}`;
 }
@@ -727,7 +755,7 @@ app.addEventListener('click', e => {
     if (!text) { notice = 'Skriv ett svar först.'; return render(); }
     const value = isGuess ? Number(text.replace(/\s/g, '').replace(',', '.')) : text;
     if (isGuess && !Number.isFinite(value)) { notice = 'Skriv en siffra.'; return render(); }
-    rememberMyPick(isGuess ? fmt(value) : text);
+    rememberMyPick(isGuess ? numberFor(yearRound(), value) : text);
     return move('/api/answer', {value});
   }
 });

@@ -34,7 +34,7 @@ def pick_duel(state: State, player_id: str, category: str, banks: dict[str, Any]
     require(not duel.duel_has_started(steal), "Duellen har redan börjat.")
     require(duel.takeover_has_ended(steal, now), "Vänta tills animationen är klar.")
     too_easy_for_them = category in (picker.get("persona") or {}).get("cant_pick", [])
-    require(not too_easy_for_them, "Den duellen är för lätt för dig. Välj en annan!")
+    require(not too_easy_for_them, "Den duellen är för lätt för dig. Välj en annan, du kan ju allt ändå.")
     chosen = duel.choose_category(state, category, banks, rng)
     started = duel.begin_duel(chosen, banks, now)
     is_played_in_rounds = started["steal"]["duel"]["kind"] in duel.ROUND_KINDS
@@ -83,8 +83,8 @@ def _running_stage_duel(state: State) -> dict[str, Any]:
 def _vote_on_stage(state: State, voter_id: str, chosen_id: str) -> State:
     steal = _running_stage_duel(state)
     votes = steal["duel"]["votes"]
-    require(voter_id in rounds.voters(state, steal), "Duellanterna röstar inte på sig själva.")
-    require(voter_id not in votes, "Du har redan röstat.")
+    require(voter_id in rounds.voters(state, steal), "Snyggt försök, men duellanterna röstar inte på sig själva.")
+    require(voter_id not in votes, "Du har redan röstat. En röst per person, även i den här familjen.")
     require(duel.is_duelist(steal, chosen_id), "Rösta på en av duellanterna.")
     new = copy.deepcopy(state)
     new["steal"]["duel"]["votes"][voter_id] = chosen_id

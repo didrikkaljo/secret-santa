@@ -224,8 +224,8 @@ def unwrap_gift(state: State, player_id: str, photo: str) -> State:
     """Rule 2. The gift exists from the moment its photo is uploaded."""
     player_in(state, player_id)
     require(game_is_in_play(state), "Spelet är inte igång.")
-    require(not a_steal_is_running(state), "Turerna pausas medan en stöld pågår.")
-    require(is_players_turn(state, player_id), "Det är inte din tur.")
+    require(not a_steal_is_running(state), "Turerna pausas medan en stöld pågår. Ta en pepparkaka så länge.")
+    require(is_players_turn(state, player_id), "Det är inte din tur. Tålamod är också en julklapp.")
     require(bool(photo), "Ta ett foto av paketet.")
     new = copy.deepcopy(state)
     number = next_free_gift_number(new)
@@ -246,12 +246,12 @@ def start_steal(
     """Rule 3. The attempt is spent here, whatever the duel brings. The defender picks the duel next."""
     stealer = player_in(state, stealer_id)
     require(game_is_in_play(state), "Det går inte att stjäla just nu.")
-    require(not a_steal_is_running(state), "En annan stöld pågår. En i taget.")
-    require(has_steal_attempt_left(stealer), "Du har inga stöldförsök kvar.")
+    require(not a_steal_is_running(state), "En annan stöld pågår. En i taget, det här är ingen auktion.")
+    require(has_steal_attempt_left(stealer), "Du har inga stöldförsök kvar. Girighet har sina gränser.")
     gift = gift_in(state, gift_number)
-    require(gift["holder"] != stealer_id, "Du har redan det paketet.")
-    require(not gift_is_locked(gift), f"Det paketet har stulits {STEALS_BEFORE_A_GIFT_LOCKS} gånger och är låst.")
-    require(not gift_is_frozen(gift), "Det paketet är fryst. Vänta tills fler stölder är avgjorda.")
+    require(gift["holder"] != stealer_id, "Du har redan det paketet. Att stjäla från sig själv är ett nytt bottenrekord.")
+    require(not gift_is_locked(gift), f"Det paketet har stulits {STEALS_BEFORE_A_GIFT_LOCKS} gånger och är låst. Låt det vila i frid.")
+    require(not gift_is_frozen(gift), "Det paketet är fryst. Försök igen när det har tinat.")
 
     new = copy.deepcopy(state)
     new["players"][stealer_id]["steal_attempts_left"] -= 1

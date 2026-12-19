@@ -13,6 +13,7 @@ A phone-and-big-screen Christmas game. `README.md` has the game rules as players
 | `game/phone_duel.py` | The duel moves a phone may make: the pick (with the handicap), answers, votes, next round |
 | `game/powers.py` | The superpowers: dealt one each at the start, used once, announced when used |
 | `game/personas.py` | Loads `personas.json`: who plays, their handicaps, and the family questions |
+| `game/asked.py` | What earlier games asked, kept in `asked-questions.json`, so a new game does not repeat it |
 | `game/questions.py` | Draws a question from a bank, without repeats until the bank is used up |
 | `game/tasks.py` | Loads the banks and draws stage tasks |
 | `game/host_actions.py` | The host's fixes: rename, move a gift, give back a steal, declare a winner |

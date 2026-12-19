@@ -1,16 +1,16 @@
 {
   "tasks": [
-    {"id": "dance_off", "title": "Dansbattle", "text": "Dansa vilken dans du vill."},
-    {"id": "song", "title": "Sång", "text": "Sjung vad du vill, så länge du vill."},
+    {"id": "dance_off", "title": "Dansbattle", "text": "Dansa loss – vilken dans som helst."},
+    {"id": "song", "title": "Sång", "text": "Sjung vad du vill, hur länge du vill."},
     {"id": "catwalk", "title": "Catwalk", "text": "Gå catwalk genom rummet som en fotomodell och visa upp paketet."},
-    {"id": "animal", "title": "Djur", "text": "Spela det här djuret: {animal}.", "needs_animal": true},
-    {"id": "christmas_speech", "title": "Jultal", "text": "Håll ett högtidligt jultal till nationen på max en minut."},
-    {"id": "family_dinner", "title": "Julbordet", "text": "Härma en släkting vid julbordet – med kärlek. Vi andra gissar vem det kan vara."},
-    {"id": "hum_song", "title": "Nynna julen", "text": "Nynna en julsång utan ord. De andra ska gissa vilken det är."},
+    {"id": "animal", "title": "Djur", "text": "Spela {animal}, med ljud och allt.", "needs_animal": true},
+    {"id": "christmas_speech", "title": "Jultal", "text": "Håll ett högtidligt jultal till nationen. Max en minut!"},
+    {"id": "family_dinner", "title": "Julbordet", "text": "Härma en släkting vid julbordet (snällt!). Vi andra gissar vem det är."},
+    {"id": "hum_song", "title": "Gissa julsången", "text": "Nynna en julsång utan att sjunga orden. De andra gissar vilken det är."},
     {"id": "tv_shop", "title": "TV-shop", "text": "Sälj paketet som en programledare i TV-shop. Ring nu!"},
     {"id": "slow_motion", "title": "Slow motion", "text": "Spela upp en actionscen i extrem slow motion, med ljudeffekter."},
     {"id": "toast", "title": "Skål för värden", "text": "Höj glaset och håll ett kort tal till kvällens värd."},
-    {"id": "nature_doc", "title": "Naturfilm", "text": "Berätta om någon i rummet som om det vore en naturfilm – på Attenborough-vis och snällt."}
+    {"id": "nature_doc", "title": "Naturfilm", "text": "Beskriv någon i rummet som i en naturfilm med David Attenborough. Var snäll!"}
   ],
   "animals": [
     "pingvin", "giraff", "krabba", "gorilla", "flamingo", "känguru", "sengångare", "höna",

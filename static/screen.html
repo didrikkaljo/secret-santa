@@ -105,45 +105,45 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 @keyframes blinky{50%{opacity:.35}}
 
 /* duel */
-.duel{flex:1;display:flex;flex-direction:column;gap:2vh;min-height:0}
+.duel{flex:1;display:flex;flex-direction:column;gap:1.4vh;min-height:0}
 .versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:2vw;flex:none}
 .side{display:flex;align-items:center;gap:2vh;background:var(--panel);border:.3vh solid var(--line);border-radius:2vh;padding:2vh;position:relative;min-width:0}
 .side.owner{flex-direction:row-reverse;text-align:right}
 .side.stealer{border-color:var(--red)} .side.owner{border-color:var(--blue)}
 .side.won{box-shadow:0 0 0 .5vh var(--gold),0 0 6vh rgba(255,210,63,.45);border-color:var(--gold)}
 .side.out{opacity:.4}
-.side .face{width:16vh;border-color:#fff}
+.side .face{width:13vh;border-color:#fff}
 .side .who{min-width:0;flex:1}
 .side .role{font-size:1.6vh}
 .side .nm{font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:6vh;line-height:1;overflow-wrap:anywhere}
 .side .mark{font-size:2.6vh;font-weight:900;margin-top:.6vh;color:var(--gold);min-height:3.2vh}
 .prize{text-align:center}
-.prize img{width:20vh;height:20vh;object-fit:cover;border-radius:1.6vh;border:.4vh solid var(--gold);display:block;margin:0 auto .6vh}
+.prize img{width:15vh;height:15vh;object-fit:cover;border-radius:1.6vh;border:.4vh solid var(--gold);display:block;margin:0 auto .6vh}
 .prize .display{font-size:2.6vh}
-.board{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:2vh;padding:3vh 3vw;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2vh;min-height:0}
+.board{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:2vh;padding:2.4vh 3vw;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;text-align:center;gap:1.4vh;min-height:0}
 .board .kind{font-size:2vh}
-.board .headline{font-size:7vh;line-height:1.05}
-.board .text{font-size:3.6vh;font-weight:700;color:var(--muted);max-width:70vw}
+.board .headline{font-size:6.2vh;line-height:1.05}
+.board .text{font-size:3.1vh;font-weight:700;color:var(--muted);max-width:76vw}
 .board .text b{color:var(--ink)}
 .gold{color:var(--gold)}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:1.6vh;width:min(80vw,140vh)}
-.choice{background:#173d28;border:.3vh solid var(--line);border-radius:1.4vh;padding:1.8vh;font-size:3.4vh;font-weight:900}
+.choice{background:#173d28;border:.3vh solid var(--line);border-radius:1.4vh;padding:1.1vh;font-size:3vh;font-weight:900}
 .choice.right{background:var(--green);border-color:var(--green);color:#03170b}
-.question{font-size:5.4vh;font-weight:900;line-height:1.1}
+.question{font-size:4.6vh;font-weight:900;line-height:1.1}
 .pips{display:inline-flex;gap:.8vh;vertical-align:middle}
 .pip{width:2.4vh;height:2.4vh;border-radius:50%;border:.3vh solid var(--gold)}
 .pip.on{background:var(--gold)}
-.votes{font-family:Anton,Impact,sans-serif;font-size:12vh;line-height:1}
+.votes{font-family:Anton,Impact,sans-serif;font-size:9vh;line-height:1}
 .votes.is{color:var(--gold)}
-.past{flex:none;width:100%;border-top:1px solid var(--line);padding-top:1.4vh;display:flex;flex-direction:column;gap:.6vh;font-size:2.2vh;font-weight:700;color:var(--muted);text-align:left}
+.past{flex:none;width:100%;border-top:1px solid var(--line);padding-top:1.4vh;display:flex;flex-direction:column;gap:.4vh;font-size:1.9vh;font-weight:700;color:var(--muted);text-align:left}
 .past b{color:var(--ink)} .past b.is{color:var(--gold)}
 
 /* guesstimate count-up: the counter climbs a track from zero and passes the two guesses on its way to the answer */
 .countup{width:100%;display:flex;flex-direction:column;align-items:center;gap:1vh}
-.countup .number{font-family:Anton,Impact,sans-serif;font-size:10vh;line-height:1;font-variant-numeric:tabular-nums}
+.countup .number{font-family:Anton,Impact,sans-serif;font-size:8vh;line-height:1;font-variant-numeric:tabular-nums}
 .countup .number small{font-size:4vh;color:var(--muted);margin-left:1vh}
 .countup.stopped .number{color:var(--gold);animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
-.track{position:relative;width:76%;height:3vh;margin:9.4vh 0;background:#173d28;border:.3vh solid var(--line);border-radius:99px}
+.track{position:relative;width:76%;height:2.6vh;margin:8.8vh 0;background:#173d28;border:.3vh solid var(--line);border-radius:99px}
 .track .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:linear-gradient(90deg,#e0233f,var(--gold))}
 .track .zero{position:absolute;left:0;top:calc(100% + 1vh);font-size:1.6vh}
 .flag{position:absolute;left:0;transform:translateX(-50%);display:flex;align-items:center;gap:1vh;white-space:nowrap;background:var(--panel);border:.3vh solid var(--line);border-radius:1.4vh;padding:.7vh 1.4vh .7vh .7vh;font-weight:900;font-size:2.6vh;transition:box-shadow .3s,opacity .5s,transform .3s}
@@ -157,7 +157,7 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .flag.passed{box-shadow:0 0 3vh currentColor}
 .flag.closest{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 .4vh var(--gold),0 0 5vh rgba(255,210,63,.55);transform:translateX(-50%) scale(1.12);z-index:2}
 .flag.beaten{opacity:.4}
-.countup .outcome{min-height:5vh}
+.countup .outcome{min-height:4vh}
 .board:has(.countup){gap:1vh;padding-top:2vh;padding-bottom:2vh}
 
 /* final */
@@ -188,6 +188,23 @@ const player = id => view.players.find(p => p.id === id);
 const nameOf = id => player(id)?.name ?? 'någon';
 const giftN = n => view.gifts.find(g => g.number === n);
 const fmt = n => Number(n).toLocaleString('sv-SE');
+/* The jokes, picked by a stable seed so a line stays put until the situation changes. */
+const pickOne = (lines, seed) => lines[Math.abs([...String(seed)].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 7)) % lines.length];
+const QUIPS = {
+  waitingForStart: ['Vem som helst. Ingen? Okej, vi väntar.', 'Ingen stress. Jo, lite.', 'Tomten har inte hela natten.', 'Den som trycker först får äran.'],
+  allOpened: ['Nu börjar det roliga.', 'Nu ser vi vem som är snäll på riktigt.', 'Inga fler hemligheter. Bara girighet.'],
+  noGifts: ['Spänningen är olidlig.', 'Allt är fortfarande möjligt.', 'Det doftar förväntan. Och glögg.'],
+  pickHint: ['Ingen stress. Jo, lite.', 'Välj klokt. Hela familjen tittar.', 'Tänk efter. Fast inte för länge.'],
+  finale: ['Inga vänskaper förstördes. Tror vi.', 'Vi ses nästa år. Kanske.', 'Byten görs inte. Det finns inga kvitton.', 'Familjen är fortfarande intakt. Typ.'],
+  stealWon: ['Julandan har lämnat rummet.', 'Så går det när man litar på familjen.', 'Tomten antecknar.'],
+  stealDefended: ['Den här gången.', 'Paketet stannar hemma.', 'Försvaret håller. För nu.'],
+  triedSteal: ['Försökte.', 'Snyggt försök.', 'Nästan.'],
+};
+/* A year is written 1492, not "1 492 år": a guesstimate asked in years with an answer that is a year. */
+const isAYear = r => Boolean(r) && ['år', 'årtal'].includes(r.unit);  // the banks ask years only as "Vilket år…?"
+const yearRound = () => { const s = view && view.steal, d = s && s.duel; return d && d.round && isAYear(d.round) ? d.round : null; };
+const numberFor = (r, n) => isAYear(r) ? String(Math.round(n)) : fmt(n);
+
 const face = (p, style = '') => p && p.selfie
   ? `<img class="face" style="${style}" src="${photo(esc(p.selfie))}" alt="">`
   : `<span class="face" style="${style}">${esc((p?.name ?? '?').slice(0, 1).toUpperCase())}</span>`;
@@ -216,12 +233,12 @@ function powerBanner(){
   clearTimeout(powerBannerEnd);
   powerBannerEnd = setTimeout(render, (used.at + POWER_BANNER_SECONDS - serverNow()) * 1000 + 100);
   const detail = used.kind === 'freeze' ? `Paket ${used.target} är fryst i två stölder`
-    : used.kind === 'swap' && used.target ? `${used.target.map(id => esc(nameOf(id))).join(' och ')} byter paket`
-    : used.kind === 'shuffle' ? 'Alla paket byter ägare!'
-    : used.kind === 'shield' ? 'Stölden studsar!'
-    : used.kind === 'rematch' ? 'Duellen spelas om!'
-    : used.kind === 'challengers_pick' ? 'Utmanaren väljer duell'
-    : used.kind === 'cheat_sheet' ? 'Två fel svar försvinner' : '';
+    : used.kind === 'swap' && used.target ? `${used.target.map(id => esc(nameOf(id))).join(' och ')} byter paket. Ingen frågade dem.`
+    : used.kind === 'shuffle' ? 'Alla paket byter ägare! Precis som en vanlig julafton.'
+    : used.kind === 'shield' ? 'Stölden studsar! Pinsamt.'
+    : used.kind === 'rematch' ? 'Duellen spelas om! Någon är en dålig förlorare.'
+    : used.kind === 'challengers_pick' ? 'Utmanaren väljer duell. Väldigt sportsligt.'
+    : used.kind === 'cheat_sheet' ? 'Två fel svar försvinner. Fusk? Nej då, en superkraft.' : '';
   return `<div class="power-banner"><div class="power-icon">${POWER_ICONS[used.kind] || '⚡'}</div>
     <div><div class="mono">Superkraft</div><div class="display power-title">${esc(nameOf(used.player))} använder ${esc(used.title)}!</div>
     <div class="power-detail">${detail}</div></div></div>`;
@@ -230,7 +247,7 @@ function powerBanner(){
 function header(){
   let status = '';
   if (view.phase === 'lobby') status = `<b>${view.players.length}</b> med i spelet`;
-  else if (view.phase === 'ended') status = 'Tack för att ni spelade!';
+  else if (view.phase === 'ended') status = `Tack för att ni spelade! ${pickOne(QUIPS.finale, view.gifts.length)}`;
   else if (view.steal) status = `<b>STÖLD</b> · paket ${view.steal.gift}`;
   else if (view.phase === 'last_call') status = `<span class="lastcall">SISTA CHANSEN ATT STJÄLA</span><br><span style="font-size:2vh">${stillStealing()}</span>`;
   else if (view.turn === null) status = 'Alla paket är öppnade';
@@ -258,7 +275,7 @@ function lobby(){
     <div class="crowd">${view.players.map(p =>
       `<div class="p">${face(p, 'width:13vh')}<div>${esc(p.name)}</div></div>`).join('')
       || '<div class="mono" style="font-size:2.4vh">Väntar på första spelaren…</div>'}
-      ${view.players.length >= 2 ? '<div class="mono" style="font-size:2.4vh;grid-column:1/-1">Alla med? Tryck Starta spelet på någon mobil.</div>' : ''}</div>
+      ${view.players.length >= 2 ? '<div class="mono" style="font-size:2.4vh;grid-column:1/-1">Alla med? Tryck Starta spelet på någon mobil. ${pickOne(QUIPS.waitingForStart, view.players.length)}</div>' : ''}</div>
   </div>`;
 }
 
@@ -274,7 +291,7 @@ function table(){
   const afterThose = view.line.slice(3).map(player);
   const line = `<div class="line">
     <h2 class="mono">Kön</h2>
-    ${view.line.length ? steps : `<div class="empty" style="flex:none;padding:3vh;font-size:2.4vh">Alla har öppnat</div>`}
+    ${view.line.length ? steps : `<div class="empty" style="flex:none;padding:3vh;font-size:2.4vh">Alla har öppnat. ${pickOne(QUIPS.allOpened, view.gifts.length)}</div>`}
     ${afterThose.length ? `<h2 class="mono" style="margin-top:1vh">Sedan</h2>` : ''}
     <div class="queue">${afterThose.slice(0, 9).map((p, i) => `<div class="q">${face(p, 'width:4.6vh')}<span>${esc(p.name)}</span><span class="num">${i + 4}</span></div>`).join('')}</div>
   </div>`;
@@ -285,7 +302,7 @@ function table(){
       <div class="holder">${face(holder, 'width:5.4vh')}<span>${esc(holder?.name ?? '')}</span></div></div>`;
   }).join('');
   const wall = `<div class="wall"><h2 class="mono">Paketen på bordet · 2 stölder och paketet är låst</h2>
-    ${view.gifts.length ? `<div class="gifts" style="--cols:${columnsFor(view.gifts.length)}">${cards}</div>` : '<div class="empty">Inga paket öppnade än</div>'}
+    ${view.gifts.length ? `<div class="gifts" style="--cols:${columnsFor(view.gifts.length)}">${cards}</div>` : `<div class="empty">Inga paket öppnade än. ${pickOne(QUIPS.noGifts, view.players.length)}</div>`}
     ${lastSteal()}</div>`;
   return `<div class="play">${line}${wall}</div>`;
 }
@@ -294,7 +311,7 @@ function lastSteal(){
   const last = view.last_steal;
   if (!last) return '';
   const what = last.shielded ? `studsade på <b>${esc(nameOf(last.owner))}</b>s sköld 🛡️`
-    : last.stealer_won ? `tog paket ${last.gift} från <b>${esc(nameOf(last.owner))}</b>` : `misslyckades med att ta paket ${last.gift} från <b>${esc(nameOf(last.owner))}</b>`;
+    : last.stealer_won ? `tog paket ${last.gift} från <b>${esc(nameOf(last.owner))}</b>. God jul på dig, ${esc(nameOf(last.owner))}` : `försökte ta paket ${last.gift} från <b>${esc(nameOf(last.owner))}</b>. ${pickOne(QUIPS.triedSteal, last.id)}`;
   return `<div class="ticker">Senaste stölden: <b>${esc(nameOf(last.stealer))}</b> ${what}</div>`;
 }
 
@@ -304,7 +321,7 @@ function finale(){
     return `<div class="gift"><img src="${photo(esc(g.photo))}" alt=""><div class="tagn display">${g.number}</div>
       <div class="holder">${face(p, 'width:5.4vh')}<span>${esc(p.name)}</span></div></div>`;
   }).join('');
-  return `<div class="wall" style="flex:1"><h2 class="mono">Vem går hem med vad</h2>
+  return `<div class="wall" style="flex:1"><h2 class="mono">Vem går hem med vad · byten görs inte, det finns inga kvitton</h2>
     <div class="final" style="--cols:${columnsFor(view.gifts.length)}">${cards}</div></div>`;
 }
 
@@ -327,13 +344,13 @@ function duel(){
 }
 
 const DUELS = {
-  maths: ['Matteduell', 'Svara på mobilen · snabbast rätt svar tar ronden'],
-  trivia: ['Triviaduell', 'Svara på mobilen · snabbast rätt svar tar ronden'],
-  about_us: ['Känner du familjen?', 'Vem av oss…? Svara på mobilen · snabbast rätt svar tar ronden'],
+  maths: ['Matteduell', 'Svara på mobilen · först med rätt svar tar ronden'],
+  trivia: ['Triviaduell', 'Svara på mobilen · först med rätt svar tar ronden'],
+  about_us: ['Känner du familjen?', 'Svara på mobilen · först med rätt svar tar ronden'],
   guesstimate: ['Gissa siffran', 'Gissa på mobilen · närmast tar ronden · lika nära går till försvararen'],
-  reaction: ['Reaktionstest', 'Tryck när mobilen blir grön · snabbast tar ronden · tjuvstart förlorar'],
-  rps: ['Sten, sax, påse', 'Välj i hemlighet på mobilen · oavgjort spelas om'],
-  fifty_fifty: ['50/50', 'Ni andra röstar på mobilen om vem som stämmer'],
+  reaction: ['Reaktionstest', 'Tryck så fort mobilen blir grön · snabbast tar ronden · tjuvstart förlorar'],
+  rps: ['Sten, sax, påse', 'Välj i hemlighet på mobilen · blir det lika kör ni igen'],
+  fifty_fifty: ['50/50', 'Ni andra röstar på mobilen om vem det stämmer på'],
   stage: ['Scenduell', 'Båda kör, sedan röstar ni andra på mobilen']
 };
 const RPS = {sten: '✊', sax: '✌️', 'påse': '✋'};
@@ -368,6 +385,7 @@ function mark(s, d, id){
 function answerOf(r){
   const hasAnAnswer = r.answer !== null && r.answer !== undefined;
   if (!hasAnAnswer) return '';
+  if (isAYear(r)) return String(r.answer);
   return r.unit && r.unit !== 'ms' ? `${fmt(r.answer)} ${esc(r.unit)}` : esc(r.answer);
 }
 
@@ -375,7 +393,7 @@ function answerOf(r){
 function earlierRounds(d){
   if (!d || !d.closed_rounds) return '';
   const theDecidingRound = duelIsShownAsFinished(d) && d.round ? [d.round] : [];   // the result has taken its place on the board
-  const played = [...d.closed_rounds, ...theDecidingRound];
+  const played = [...d.closed_rounds, ...theDecidingRound].slice(-2);
   if (!played.length) return '';
   const whoTookIt = r => r.winner ? esc(nameOf(r.winner)) : r.counted === false ? 'ingen (spelas om)' : 'ingen';
   return `<div class="past">${played.map(r =>
@@ -389,7 +407,7 @@ function board(s, d){
 function givenAnswer(kind, value){
   if (kind === 'reaction') return value === null || value < 100 ? 'tjuvstart' : `${fmt(Math.round(value))} ms`;
   if (kind === 'rps') return `${RPS[value] || ''} ${esc(value)}`;
-  if (kind === 'guesstimate') return fmt(value);
+  if (kind === 'guesstimate') return numberFor(yearRound(), value);
   return esc(value);
 }
 function whatTheyAnswered(s, d, r){
@@ -409,19 +427,19 @@ function question(s, d){
   if (!d) return `<div class="kind mono">${s.picker === s.stealer ? '🎯 Utmanarens val' : 'Försvararen väljer'}</div>
     <div class="headline display">${esc(nameOf(s.picker))} väljer duell</div>
     <div class="text"><b>Trivia · ${view.about_us_questions ? 'Känner du familjen? · ' : ''}Matte · Gissa siffran · Reaktion · Sten-sax-påse · 50/50 · Scen</b></div>
-    <div class="text">Välj på mobilen.</div>`;
+    <div class="text">Välj på mobilen. ${pickOne(QUIPS.pickHint, s.id)}</div>`;
   if (duelIsShownAsFinished(d)) {
     const stealerWon = d.winner === s.stealer;
     const votes = d.kind === 'stage' && d.votes ? voteCount(s, d.votes) : '';
     return `<div class="kind mono">${stealerWon ? 'Stölden lyckades' : 'Stölden avvärjd'}</div>
       <div class="headline display gold">${esc(nameOf(d.winner))} vinner</div>${votes}
-      <div class="text">${stealerWon ? `Paket ${s.gift} byter ägare.` : `<b>${esc(nameOf(s.owner))}</b> behåller paket ${s.gift}.`}</div>`;
+      <div class="text">${stealerWon ? `Paket ${s.gift} byter ägare. ${pickOne(QUIPS.stealWon, s.id)}` : `<b>${esc(nameOf(s.owner))}</b> behåller paket ${s.gift}. ${pickOne(QUIPS.stealDefended, s.id)}`}</div>`;
   }
   const [title, how] = DUELS[d.kind === 'quiz' ? d.subject : d.kind];
   if (d.kind === 'stage') return `<div class="kind mono">${title}</div><div class="headline display gold">${esc(d.task.title)}</div>
     <div class="text"><b>${esc(d.task.text)}</b></div><div class="text">${how}</div>${votesSoFar(d.voted)}`;
   const r = d.round;
-  const bestOf = d.kind === 'rps' ? 'först till 2' : 'bäst av 3';
+  const bestOf = d.kind === 'rps' ? 'först till två' : 'bäst av tre';
   if (!r) return `<div class="kind mono">${title} · ${bestOf}</div><div class="headline display">Första ronden kommer…</div>`;
   const isAGame = d.kind === 'reaction' || d.kind === 'rps';
   const head = `<div class="kind mono">${title} · rond ${r.number} · ${bestOf}</div>`
@@ -430,7 +448,7 @@ function question(s, d){
     const options = r.options ? `<div class="choices">${r.options.map(o => `<div class="choice">${esc(o)}</div>`).join('')}</div>` : '';
     const big = isAGame ? `<div class="headline display">${d.kind === 'rps' ? '✊ ✌️ ✋' : 'Redo…'}</div>` : '';
     const waiting = d.kind === 'fifty_fifty' ? votesSoFar(r.voted) : '';
-    return head + big + options + `<div class="text">${r.unit && r.unit !== 'ms' ? `Svara i <b>${esc(r.unit)}</b> · ` : ''}${how}</div>` + waiting;
+    return head + big + options + `<div class="text">${isAYear(r) ? 'Svara med ett årtal · ' : r.unit && r.unit !== 'ms' ? `Svara i <b>${esc(r.unit)}</b> · ` : ''}${how}</div>` + waiting;
   }
   if (r.guesses) return head + countUp(s, r);
   const options = r.options ? `<div class="choices">${r.options.map(o => `<div class="choice ${o === r.answer ? 'right' : ''}">${esc(o)}</div>`).join('')}</div>` : '';
@@ -469,14 +487,20 @@ function trackEnd(r){
   return Math.max(largest * 1.08, 1);
 }
 const placeOnTrack = (r, value) => Math.min(100, value / trackEnd(r) * 100);
-const offBy = (r, id) => Math.abs(r.guesses[id] - r.answer);
-const asCounted = (r, value) => Number.isInteger(r.answer) ? fmt(Math.round(value)) : fmt(Math.round(value * 10) / 10);
+/* "3 för mycket", "3 för lite", or a bullseye: how Swedes say how far off a guess was */
+const howFarOff = (r, id) => {
+  const difference = r.guesses[id] - r.answer;
+  if (difference === 0) return 'mitt i prick';
+  if (isAYear(r)) return `${fmt(Math.abs(difference))} år för ${difference > 0 ? 'sent' : 'tidigt'}`;
+  return `${fmt(Math.abs(difference))} för ${difference > 0 ? 'mycket' : 'lite'}`;
+};
+const asCounted = (r, value) => isAYear(r) ? String(Math.round(value)) : Number.isInteger(r.answer) ? fmt(Math.round(value)) : fmt(Math.round(value * 10) / 10);
 
 function countUp(s, r){
   const flag = (id, role) => `<div class="flag ${role}" data-flag="${id}" style="left:${placeOnTrack(r, r.guesses[id])}%">
-    ${face(player(id))}<div><div class="mono">${esc(nameOf(id))} gissade</div><div class="guess">${fmt(r.guesses[id])}</div></div></div>`;
+    ${face(player(id))}<div><div class="mono">${esc(nameOf(id))} gissade</div><div class="guess">${numberFor(r, r.guesses[id])}</div></div></div>`;
   return `<div class="countup" id="countup">
-    <div class="number"><span id="counted">0</span><small>${esc(r.unit || '')}</small></div>
+    <div class="number"><span id="counted">0</span><small>${isAYear(r) ? '' : esc(r.unit || '')}</small></div>
     <div class="track"><div class="fill" id="counted-fill"></div><span class="zero mono">0</span>
       ${flag(s.stealer, 'stealer')}${flag(s.owner, 'owner')}</div>
     <div class="text outcome" id="counted-outcome"></div></div>`;
@@ -501,8 +525,9 @@ function paintCountUp(){
     flag.classList.toggle('beaten', counterHasStopped && r.winner !== id && !r.guesses_were_equally_close);
   });
   const outcome = !counterHasStopped ? ''
-    : r.guesses_were_equally_close ? `Lika nära, <b>${fmt(offBy(r, r.winner))}</b> fel. Lika går till försvararen: <b>${esc(nameOf(r.winner))}</b> tar rond ${r.number}.`
-    : `<b>${esc(nameOf(r.winner))}</b> var närmast, <b>${fmt(offBy(r, r.winner))}</b> fel, och tar rond ${r.number}.`;
+    : r.guesses_were_equally_close ? `Lika nära: ${Object.keys(r.guesses).map(id => `${esc(nameOf(id))} <b>${howFarOff(r, id)}</b>`).join(', ')}. Lika går till försvararen: <b>${esc(nameOf(r.winner))}</b> tar rond ${r.number}.`
+    : r.guesses[r.winner] === r.answer ? `<b>${esc(nameOf(r.winner))}</b> prickade exakt rätt och tar rond ${r.number}!`
+    : `<b>${esc(nameOf(r.winner))}</b> var närmast, <b>${howFarOff(r, r.winner)}</b>, och tar rond ${r.number}.`;
   const shown = document.getElementById('counted-outcome');
   if (shown.dataset.is !== outcome) { shown.dataset.is = outcome; shown.innerHTML = outcome; }
 }

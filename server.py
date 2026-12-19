@@ -298,7 +298,10 @@ def main() -> None:
     personas_file = Path(os.environ.get("SANTA_PERSONAS") or ROOT / "personas.json")
     set_up = personas.load(personas_file)
     banks = personas.add_to_banks(tasks.load_banks(), set_up)
-    live = live_game.LiveGame(banks, data_folder / "photos", data_folder=data_folder, play_url=f"{base}/play")
+    asked_file = Path(os.environ.get("SANTA_ASKED") or ROOT / "asked-questions.json")
+    live = live_game.LiveGame(
+        banks, data_folder / "photos", data_folder=data_folder, play_url=f"{base}/play", asked_file=asked_file
+    )
     live.run_clock()
     server = make_server(live, host_key, port=port)
     print(f"Phones:      {base}/play")

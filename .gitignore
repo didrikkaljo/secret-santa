@@ -7,3 +7,4 @@ backup-*-data/
 .claude/
 .DS_Store
 personas.json
+asked-questions.json
