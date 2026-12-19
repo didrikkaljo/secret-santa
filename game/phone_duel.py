@@ -48,9 +48,9 @@ def next_round(state: State, player_id: str, banks: dict[str, Any], rng: random.
     return rounds.open_round(state, banks, rng, now)
 
 
-def answer(state: State, player_id: str, value: Any, now: float) -> State:
+def answer(state: State, player_id: str, value: Any, now: float, *, passing: bool = False) -> State:
     rules.player_in(state, player_id)
-    return rounds.submit_answer(state, player_id, value, now)
+    return rounds.submit_answer(state, player_id, value, now, passing=passing)
 
 
 def vote(state: State, voter_id: str, chosen_id: str) -> State:

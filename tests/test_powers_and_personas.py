@@ -301,3 +301,46 @@ def test_the_example_personas_file_loads():
 
     example = personas.load(Path(__file__).parent.parent / "personas.example.json")
     assert len(example["personas"]) == 3 and len(example["about_us"]) == 4
+
+
+# --- passing, and questions whose answer is none of us ------------------------------
+
+
+def test_a_lone_pass_counts_as_a_wrong_answer():
+    state, (ada, bo, _) = all_unwrapped(3)
+    state = trivia_round(state, bo, 1, ada)
+    right = state["steal"]["duel"]["round"]["answer"]
+    state = phone_duel.answer(state, ada, None, now=1.0, passing=True)
+    state = phone_duel.answer(state, bo, right, now=2.0)
+    assert state["steal"]["duel"]["round"]["winner"] == bo
+    assert public_view.public_view(state)["steal"]["duel"]["round"]["passed"] == [ada]
+
+
+def test_when_both_pass_the_question_is_swapped_and_the_round_does_not_count():
+    state, (ada, bo, _) = all_unwrapped(3)
+    state = trivia_round(state, bo, 1, ada)
+    first_question = state["steal"]["duel"]["round"]["question"]
+    state = phone_duel.answer(state, ada, None, now=1.0, passing=True)
+    state = phone_duel.answer(state, bo, None, now=2.0, passing=True)
+    assert state["steal"]["duel"]["rounds_played"] == 0 and state["steal"]["duel"]["score"] == {}
+    state = phone_duel.next_round(state, ada, BANKS, random.Random(2), now=3.0)
+    assert state["steal"]["duel"]["round"]["question"] != first_question
+
+
+def test_only_questions_can_be_passed():
+    state, (ada, bo, _) = all_unwrapped(3)
+    state = steal_waiting_for_the_pick(state, bo, 1)
+    state = phone_duel.pick_duel(state, ada, duel.REACTION, BANKS, random.Random(1), AFTER_THE_TAKEOVER)
+    with pytest.raises(RuleError, match="bara att passa på frågor"):
+        phone_duel.answer(state, ada, None, now=1.0, passing=True)
+
+
+def test_none_of_us_is_always_an_option_and_can_be_the_answer(tmp_path):
+    family = {"personas": FAMILY["personas"], "about_us": [{"id": "told", "question": "Vem av oss skvallrade?", "answer": "ingen"}]}
+    banks = family_banks(tmp_path, family)
+    state, (anna, bo, _) = family_game(banks)
+    state = steal_waiting_for_the_pick(state, bo, 1)
+    state = phone_duel.pick_duel(state, anna, duel.ABOUT_US, banks, random.Random(1), AFTER_THE_TAKEOVER)
+    asked = state["steal"]["duel"]["round"]
+    assert asked["answer"] == "Ingen av oss" and asked["options"][-1] == "Ingen av oss"
+    assert len(asked["options"]) == len(set(asked["options"]))

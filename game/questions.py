@@ -9,7 +9,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from game import duel, tasks
+from game import duel, personas, tasks
 from game.errors import require
 
 State = dict[str, Any]
@@ -57,17 +57,18 @@ def _about_us_question(state: State, banks: tasks.Banks, rng: random.Random) -> 
     """Who of us...? The answer is a player in the game, among up to three others. Preferably not a duelist,
     who would know the answer about themselves."""
     playing_as = {player["persona"]["id"]: player for player in state["players"].values() if player.get("persona")}
-    about_someone_here = [question for question in banks.get("about_us", []) if question["answer"] in playing_as]
-    require(bool(about_someone_here), "Det finns inga familjefrågor om dem som är med. Välj en annan duell.")
+    is_about_nobody = lambda question: question["answer"] == personas.NOBODY  # noqa: E731
+    askable = [q for q in banks.get("about_us", []) if q["answer"] in playing_as or is_about_nobody(q)]
+    require(bool(askable), "Det finns inga familjefrågor om dem som är med. Välj en annan duell.")
     duelists = {state["steal"]["stealer"], state["steal"]["owner"]} if state.get("steal") else set()
-    about_an_onlooker = [q for q in about_someone_here if playing_as[q["answer"]]["id"] not in duelists]
-    drawn = _draw_unused(state, "used_about_us_ids", about_an_onlooker or about_someone_here, rng)
+    not_about_a_duelist = [q for q in askable if is_about_nobody(q) or playing_as[q["answer"]]["id"] not in duelists]
+    drawn = _draw_unused(state, "used_about_us_ids", not_about_a_duelist or askable, rng)
 
-    right = playing_as[drawn["answer"]]["name"]
+    right = personas.NOBODY_OPTION if is_about_nobody(drawn) else playing_as[drawn["answer"]]["name"]
     everyone_else = [player["name"] for player in state["players"].values() if player["name"] != right]
-    options = [right, *rng.sample(everyone_else, min(3, len(everyone_else)))]
-    rng.shuffle(options)
-    return {"question": drawn["question"], "unit": None, "answer": right, "options": options}
+    names = [*([] if is_about_nobody(drawn) else [right]), *rng.sample(everyone_else, min(3, len(everyone_else)))]
+    rng.shuffle(names)
+    return {"question": drawn["question"], "unit": None, "answer": right, "options": [*names, personas.NOBODY_OPTION]}
 
 
 def _reaction_round(state: State, banks: tasks.Banks, rng: random.Random) -> Question:

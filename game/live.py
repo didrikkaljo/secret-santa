@@ -185,9 +185,10 @@ class LiveGame:
             new = phone_duel.pick_duel(self.state, player_id, category, self.banks, self.rng, self.clock())
             self._commit(new, f"{self._name(player_id)} picked {category}")
 
-    def answer(self, player_id: str, value: Any) -> None:
+    def answer(self, player_id: str, value: Any, passing: bool = False) -> None:
         with self.lock:
-            self._commit(phone_duel.answer(self.state, player_id, value, self.clock()), f"{self._name(player_id)} answered")
+            new = phone_duel.answer(self.state, player_id, value, self.clock(), passing=passing)
+            self._commit(new, f"{self._name(player_id)} {'passed' if passing else 'answered'}")
 
     def vote(self, player_id: str, chosen_id: str) -> None:
         with self.lock:

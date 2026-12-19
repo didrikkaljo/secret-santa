@@ -142,7 +142,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/pick_duel":
             self.live.pick_duel(player_id, str(body["category"]))
         elif path == "/api/answer":
-            self.live.answer(player_id, body.get("value"))
+            self.live.answer(player_id, body.get("value"), passing=bool(body.get("pass")))
         elif path == "/api/vote":
             self.live.vote(player_id, str(body["for"]))
         elif path == "/api/count_votes":

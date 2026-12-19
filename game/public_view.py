@@ -116,6 +116,7 @@ def _public_round(full: dict[str, Any]) -> dict[str, Any]:
         "answer": full["answer"] if round_is_closed else None,
         "answered": sorted(answers),
         "answers": {player: given["value"] for player, given in answers.items()} if round_is_closed else None,
+        "passed": sorted(player for player, given in answers.items() if given.get("passed")) if round_is_closed else None,
         **_public_votes(full.get("votes", {}), shown_in_full=round_is_closed),
         "guesses": full.get("guesses"),
         "guesses_were_equally_close": full.get("guesses_were_equally_close", False),

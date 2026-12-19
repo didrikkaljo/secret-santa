@@ -1,7 +1,7 @@
-# Secret Santa steal game (pre-jul-versionen)
+# Secret Santa steal game (förjulsversionen)
 
 Ett julklappsspel där paket kan stjälas. Alla spelar på mobilen och storskärmen visar paketen. När någon försöker
-stjäla spelas en animation. Den här versionen är en fork av Joel Källins spel, ombyggd för syskonens pre-jul med
+stjäla spelas en animation. Den här versionen är en fork av Joel Källins spel, ombyggd för syskonens förjul med
 5–6 personer i soffan: ingen behöver sitta som värd, för mobilerna sköter duellerna själva. Alla har en hemlig
 superkraft, duellerna kan handla om familjen, och man kan klistra tomteluva på sin selfie. Allt är på svenska.
 
@@ -39,7 +39,8 @@ Skapa `personas.json` bredvid `server.py`, med `personas.example.json` som mall.
   personen duellerar. `cant_pick` är ett handikapp: dueller personen inte får välja, eftersom de skulle vinna dem för
   lätt. Möjliga dueller: `trivia`, `about_us`, `maths`, `guesstimate`, `reaction`, `rps`, `fifty_fifty`, `stage`.
 - **`about_us`**: frågor till duellen **Känner du familjen?**, där svaret är en av er (`answer` är personens `id`).
-  Frågor om en av duellanterna själva dras bara om inga andra finns kvar.
+  Är det sanna svaret ingen av er skriver du `"answer": "ingen"`. **Ingen av oss** finns alltid med som alternativ,
+  så det avslöjar inget. Frågor om en av duellanterna själva dras bara om inga andra finns kvar.
 - **`fifty_fifty`** och **`tasks`** (valfria): egna 50/50-påståenden och scenuppgifter, utöver de vanliga.
 
 Terminalen skriver ut vilka personas den hittade när servern startar.
@@ -64,7 +65,8 @@ Settings, all optional, as environment variables:
    helst. Ett försök är förbrukat när stölden startar, vinst eller förlust. En stöld i taget, och turerna väntar.
 3. **Låsta paket.** Ett paket som har stulits 2 gånger är låst och kan inte stjälas igen.
 4. **Dueller.** Försvararen väljer duell på sin mobil när animationen är slut:
-   - **Trivia:** flerval på mobilen. Snabbast rätt svar tar ronden.
+   - **Trivia:** flerval på mobilen. Snabbast rätt svar tar ronden. På alla frågor (trivia, familjen, matte) går det
+     att **passa**: passar bara du räknas det som fel svar, passar ni båda kommer en ny fråga och ronden räknas inte.
    - **Matte:** skriv svaret. Snabbast rätt svar tar ronden.
    - **Gissa siffran:** skriv en gissning. Storskärmen räknar upp till svaret och närmast tar ronden.
    - **Reaktionstest:** tryck när mobilen blir grön. Snabbast tar ronden, och tjuvstart förlorar. Tiden mäts på
@@ -113,7 +115,7 @@ The questions are plain JSON files in `game/banks/`. Only the admin page can see
 
 Every id must be unique within its file. A question is not asked again until its whole file has been used.
 
-The banks are in Swedish. The answers were checked before the 22 December pre-jul, but read through the ones you use.
+The banks are in Swedish. The answers were checked before the 22 December förjul, but read through the ones you use.
 
 ## Tests
 

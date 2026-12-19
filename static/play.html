@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Secret Santa · pre-jul</title>
+<title>Secret Santa · förjul</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
@@ -537,7 +537,8 @@ function givenAnswer(kind, value){
 }
 function whatTheyAnswered(s, d, r){
   if (!r.answers) return '';
-  return `<p>${[s.stealer, s.owner].map(id => `${name(id)}: <b>${givenAnswer(d.kind, r.answers[id])}</b>`).join(' · ')}</p>`;
+  const shown = id => (r.passed || []).includes(id) ? 'passade' : givenAnswer(d.kind, r.answers[id]);
+  return `<p>${[s.stealer, s.owner].map(id => `${name(id)}: <b>${shown(id)}</b>`).join(' · ')}</p>`;
 }
 function howTheyVoted(s, votes){
   if (!votes) return '';
@@ -568,7 +569,9 @@ function rounds(s, d, me, iDuel){
       <p class="big" style="margin-top:12px">Titta på storskärmen!</p>${earlierRounds(s, d)}`;
   }
   if (!r.is_open) {
-    const whoTookIt = r.winner ? `${name(r.winner)} tar rond ${r.number}.` : r.counted === false ? 'Oavgjort! Ronden spelas om.' : `Ingen tar rond ${r.number}.`;
+    const bothPassed = r.counted === false && d.kind === 'quiz';
+    const whoTookIt = r.winner ? `${name(r.winner)} tar rond ${r.number}.` : bothPassed ? 'Båda passade! En ny fråga kommer.'
+      : r.counted === false ? 'Oavgjort! Ronden spelas om.' : `Ingen tar rond ${r.number}.`;
     const answer = answerOf(r) ? `<p class="answer">${answerOf(r)}</p>` : '';
     const question = d.kind === 'reaction' || d.kind === 'rps' ? '' : `<p class="q">${esc(r.question)}</p>`;
     return `${heading}${question}${answer}${whatTheyAnswered(s, d, r)}${d.kind === 'fifty_fifty' ? howTheyVoted(s, r.votes) : ''}
@@ -599,14 +602,19 @@ function answerControls(s, d, r, me){
   if (r.options) return `${question}${r.options.map(option => {
     const struckOut = view.you.struck_out.includes(option);
     return `<button class="btn ghost ${struckOut ? 'struck' : ''}" data-do="answer" data-value="${esc(option)}" ${busy || struckOut ? 'disabled' : ''}>${esc(option)}</button>`;
-  }).join('')}`;
+  }).join('')}${passButton(d)}`;
   if (typed.key !== key) typed = {key, text: ''};
   const isGuess = d.kind === 'guesstimate';
   const unit = r.unit ? `<p>Svara i <b>${esc(r.unit)}</b>.</p>` : '';
   return `${question}${unit}<input id="typed" type="text" inputmode="${isGuess ? 'decimal' : 'numeric'}" autocomplete="off"
       placeholder="${isGuess ? 'Din gissning' : 'Ditt svar'}" value="${esc(typed.text)}">
-    <button class="btn" data-do="send_typed" data-guess="${isGuess ? 1 : ''}" ${busy ? 'disabled' : ''}>Skicka</button>`;
+    <button class="btn" data-do="send_typed" data-guess="${isGuess ? 1 : ''}" ${busy ? 'disabled' : ''}>Skicka</button>${passButton(d)}`;
 }
+
+/* Passing alone is a wrong answer. When both pass, the question is swapped and the round does not count. */
+const passButton = d => d.kind !== 'quiz' ? ''
+  : `<button class="btn ghost pass" data-do="pass" ${busy ? 'disabled' : ''}>Passa 🤷</button>
+     <p class="hint">Passar bara du räknas det som fel. Passar ni båda kommer en ny fråga.</p>`;
 
 function watching(s, d, r){
   const shown = d.kind === 'reaction' || d.kind === 'rps' ? `<p class="big">${DUELS[duelKey(d)].title}</p>` : `<p class="q">${esc(r.question)}</p>`;
@@ -709,6 +717,7 @@ app.addEventListener('click', e => {
   if (what === 'next_round') return move('/api/next_round');
   if (what === 'count_votes') return move('/api/count_votes');
   if (what === 'vote') return move('/api/vote', {for: target.dataset.for});
+  if (what === 'pass') { rememberMyPick('passade'); return move('/api/answer', {pass: true}); }
   if (what === 'answer') { rememberMyPick(target.dataset.value); return move('/api/answer', {value: target.dataset.value}); }
   if (what === 'send_typed') {
     const isGuess = Boolean(target.dataset.guess);

@@ -1,7 +1,8 @@
 """The best-of-three duels: maths, trivia, guesstimate, reaction, rock-paper-scissors and 50/50.
 
 The two duelists answer on their phones and the rules judge, so nobody has to sit out as host:
-- maths and trivia: a right answer takes the round; when both are right, the first one to answer;
+- maths and trivia: a right answer takes the round; when both are right, the first one to answer. A duelist may
+  pass: alone, a pass is a wrong answer; when both pass, the question is swapped and the round does not count;
 - guesstimate: the closest guess, shown with the big screen's count-up from zero to the answer;
 - reaction: the fastest tap after both phones turn green; a tap before green is a false start;
 - rock-paper-scissors: the usual rules; a draw is played again and does not count as a round;
@@ -80,6 +81,10 @@ def both_duelists_have_answered(steal: Steal) -> bool:
     return {steal["stealer"], steal["owner"]} <= set(steal["duel"]["round"]["answers"])
 
 
+def both_duelists_passed(steal: Steal) -> bool:
+    return all(answer.get("passed") for answer in steal["duel"]["round"]["answers"].values())
+
+
 def is_the_right_answer(given: Any, right: str) -> bool:
     """Case, spaces and a trailing full stop do not matter. A typed number matches however it is written."""
     def plain(text: Any) -> str:
@@ -136,18 +141,19 @@ def open_round(state: State, banks: dict[str, Any], rng: random.Random, now: flo
 # --- the duelists answer on their phones -------------------------------------
 
 
-def submit_answer(state: State, player_id: str, value: Any, now: float) -> State:
+def submit_answer(state: State, player_id: str, value: Any, now: float, *, passing: bool = False) -> State:
     """One answer per duelist per round. The round is judged the moment the second answer arrives."""
     steal = _open_round_of(state)
     kind = steal["duel"]["kind"]
     require(duel.is_duelist(steal, player_id), "Bara duellanterna svarar. Du får rösta i andra dueller.")
     require(kind in duel.ANSWERED_ON_THE_PHONES, "Den här ronden avgörs av de andras röster.")
     require(player_id not in steal["duel"]["round"]["answers"], "Du har redan svarat i den här ronden.")
-    value = _checked_answer(kind, value)
+    require(not passing or kind == duel.QUIZ, "Det går bara att passa på frågor.")
+    value = None if passing else _checked_answer(kind, value)
 
     new = copy.deepcopy(state)
     new_steal = new["steal"]
-    new_steal["duel"]["round"]["answers"][player_id] = {"value": value, "at": now}
+    new_steal["duel"]["round"]["answers"][player_id] = {"value": value, "at": now, "passed": passing}
     if both_duelists_have_answered(new_steal):
         _judge_answers(new_steal, now)
     return new
@@ -176,6 +182,8 @@ def _judge_answers(steal: Steal, now: float) -> None:
 
     if kind == duel.GUESSTIMATE:
         _judge_closest_guess(steal, given, now)
+    elif kind == duel.QUIZ and both_duelists_passed(steal):
+        _close_round(steal, None, counts_as_a_round=False)  # a new question, as if this one was never asked
     elif kind == duel.QUIZ:
         _close_round(steal, _first_right_answer(steal))
     elif kind == duel.REACTION:
@@ -190,7 +198,7 @@ def _first_right_answer(steal: Steal) -> str | None:
     right = [
         (answer["at"], player)
         for player, answer in current["answers"].items()
-        if is_the_right_answer(answer["value"], current["answer"])
+        if not answer.get("passed") and is_the_right_answer(answer["value"], current["answer"])
     ]
     return min(right)[1] if right else None
 

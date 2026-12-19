@@ -16,7 +16,9 @@
     }
 
 `cant_pick` is the handicap: duels this player may not choose, because they would win them too easily.
-An answer in `about_us` is a persona id. The questions are drawn only while that persona is in the game.
+An answer in `about_us` is a persona id, or "ingen" when the true answer is none of us. "Ingen av oss" is always
+one of the options, so a question whose answer is nobody is not given away. A question about someone is drawn only
+while that persona is in the game.
 """
 
 from __future__ import annotations
@@ -30,6 +32,8 @@ from game import duel
 Persona = dict[str, Any]
 
 PUBLIC_FIELDS = ("id", "name", "job", "good_at", "bad_at", "tagline", "cant_pick")
+NOBODY = "ingen"  # the answer to a "Vem av oss...?" question that none of us is
+NOBODY_OPTION = "Ingen av oss"
 
 
 class PersonaFileError(ValueError):
@@ -95,7 +99,8 @@ def _checked_persona(entry: dict[str, Any]) -> Persona:
 
 def _checked_question(entry: dict[str, Any], known_ids: set[str]) -> dict[str, Any]:
     _require(isinstance(entry, dict) and entry.get("id") and entry.get("question"), f"A question needs an id and a question: {entry}")
-    _require(entry.get("answer") in known_ids, f"The answer to '{entry.get('question')}' is not a persona id: {entry.get('answer')}")
+    answer_is_known = entry.get("answer") in known_ids or entry.get("answer") == NOBODY
+    _require(answer_is_known, f"The answer to '{entry.get('question')}' is not a persona id or \"{NOBODY}\": {entry.get('answer')}")
     return {"id": str(entry["id"]), "question": str(entry["question"]), "answer": str(entry["answer"])}
 
 

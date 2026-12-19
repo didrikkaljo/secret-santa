@@ -389,7 +389,8 @@ function givenAnswer(kind, value){
 }
 function whatTheyAnswered(s, d, r){
   if (!r.answers) return '';
-  return `<div class="text">${[s.stealer, s.owner].map(id => `${esc(nameOf(id))}: <b>${givenAnswer(d.kind, r.answers[id])}</b>`).join(' &nbsp;·&nbsp; ')}</div>`;
+  const shown = id => (r.passed || []).includes(id) ? 'passade' : givenAnswer(d.kind, r.answers[id]);
+  return `<div class="text">${[s.stealer, s.owner].map(id => `${esc(nameOf(id))}: <b>${shown(id)}</b>`).join(' &nbsp;·&nbsp; ')}</div>`;
 }
 function voteCount(s, votes){
   const count = id => Object.values(votes).filter(v => v === id).length;
@@ -431,6 +432,7 @@ function question(s, d){
   const answer = !r.options && answerOf(r) ? `<div class="kind mono">Rätt svar</div><div class="votes is">${answerOf(r)}</div>` : '';
   const votes = d.kind === 'fifty_fifty' && r.votes ? voteCount(s, r.votes) : '';
   const whoTookIt = r.winner ? `<b>${esc(nameOf(r.winner))}</b> tar rond ${r.number}.`
+    : r.counted === false && d.kind === 'quiz' ? 'Båda passade! En ny fråga kommer.'
     : r.counted === false ? 'Oavgjort! Ronden spelas om.' : `Ingen tar rond ${r.number}.`;
   return head + options + answer + votes + whatTheyAnswered(s, d, r) + `<div class="text">${whoTookIt}</div>`;
 }
