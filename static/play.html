@@ -489,10 +489,10 @@ const stealsTag = n => n === 0 ? 'Inga stölder kvar' : n === 1 ? '1 stöld kvar
 /* ---- the parts every screen is built from ---- */
 /* the lettering shrinks with the length of what it says, so the longest word, label, name or title still fits its line */
 const longestWord = text => Math.max(...text.replace(/&\w+;/g, '·').split(/[\s-]+/).map(word => word.length));
-const headlineLettering = text => Math.min(text.length > 30 ? 5.2 : 6.8, 68 / longestWord(text)).toFixed(1);
+const headlineLettering = text => Math.min(text.length > 30 ? 5.2 : 6.8, 60 / longestWord(text)).toFixed(1);
 const headline = text => `<h1 class="headline" style="font-size:${headlineLettering(text)}rem">${text}</h1>`;
 const pressLettering = label => Math.min(8, 66 / label.length).toFixed(1);
-const plateLettering = text => Math.min(4.6, 35 / text.length).toFixed(1);
+const plateLettering = text => Math.min(4.6, 30 / text.length).toFixed(1);
 const fieldLettering = text => Math.min(2.5, 21 / String(text).length).toFixed(1);
 /* the one thing to press. A second, confirming tap is the same block in yellow */
 const press = (label, attrs, {sub = '', armed = false, off = false, small = false, tag = 'button', inside = ''} = {}) =>
