@@ -22,12 +22,16 @@ def load_banks(folder: Path = BANKS_FOLDER) -> Banks:
     trivia = json.loads((folder / "trivia.json").read_text(encoding="utf-8"))
     fifty_fifty = json.loads((folder / "fifty_fifty.json").read_text(encoding="utf-8"))
     guesstimates = json.loads((folder / "guesstimates.json").read_text(encoding="utf-8"))
+    nintendo = json.loads((folder / "nintendo.json").read_text(encoding="utf-8"))
+    makeup_and_series = json.loads((folder / "smink_serier.json").read_text(encoding="utf-8"))
     return {
         "tasks": stage["tasks"],
         "animals": stage["animals"],
         "trivia": trivia,
         "fifty_fifty": fifty_fifty,
         "guesstimates": guesstimates,
+        "nintendo": nintendo,
+        "makeup_and_series": makeup_and_series,
     }
 
 

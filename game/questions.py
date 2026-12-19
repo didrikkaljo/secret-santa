@@ -23,6 +23,8 @@ def draw_question(state: State, category: str, banks: tasks.Banks, rng: random.R
     draw_for = {
         duel.MATHS: _maths_question,
         duel.TRIVIA: _trivia_question,
+        duel.NINTENDO: _nintendo_question,
+        duel.MAKEUP_AND_SERIES: _makeup_and_series_question,
         duel.ABOUT_US: _about_us_question,
         duel.FIFTY_FIFTY: _fifty_fifty_statement,
         duel.GUESSTIMATE: _guesstimate_question,
@@ -46,8 +48,20 @@ def _maths_question(state: State, banks: tasks.Banks, rng: random.Random) -> Que
 
 
 def _trivia_question(state: State, banks: tasks.Banks, rng: random.Random) -> Question:
-    """Multiple choice on the phones: the answer among three wrong ones, in the same order for both players."""
-    drawn = _draw_unused(state, "used_trivia_ids", banks["trivia"], rng)
+    return _multiple_choice(state, "used_trivia_ids", banks["trivia"], rng)
+
+
+def _nintendo_question(state: State, banks: tasks.Banks, rng: random.Random) -> Question:
+    return _multiple_choice(state, "used_nintendo_ids", banks["nintendo"], rng)
+
+
+def _makeup_and_series_question(state: State, banks: tasks.Banks, rng: random.Random) -> Question:
+    return _multiple_choice(state, "used_makeup_and_series_ids", banks["makeup_and_series"], rng)
+
+
+def _multiple_choice(state: State, used_key: str, bank: list[dict[str, Any]], rng: random.Random) -> Question:
+    """The answer among three wrong ones, in the same order on both phones."""
+    drawn = _draw_unused(state, used_key, bank, rng)
     options = [drawn["answer"], *drawn["wrong"]]
     rng.shuffle(options)
     return {"question": drawn["question"], "unit": None, "answer": drawn["answer"], "options": options}

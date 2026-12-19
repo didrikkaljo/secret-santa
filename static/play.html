@@ -126,6 +126,8 @@ const myPicks = {};       // round key -> what this phone answered, to show it u
 
 const DUELS = {
   trivia:      {title: 'Trivia',          how: 'Flervalsfrågor. Först med rätt svar tar ronden.'},
+  nintendo:    {title: 'Nintendo',        how: 'Smash, Mario Kart och Mario Party. Först med rätt svar tar ronden.'},
+  makeup_and_series: {title: 'Smink & serier', how: 'Sminkmärken och Netflix-serier. Först med rätt svar tar ronden.'},
   about_us:    {title: 'Känner du familjen?', how: 'Frågor om oss. Först med rätt svar tar ronden.'},
   maths:       {title: 'Matte',           how: 'Enkel huvudräkning. Först med rätt svar tar ronden.'},
   guesstimate: {title: 'Gissa siffran',   how: 'Gissa ett tal. Den som kommer närmast tar ronden.'},
@@ -134,7 +136,7 @@ const DUELS = {
   fifty_fifty: {title: '50/50',           how: 'Ett påstående om er två. De andra röstar om vem det stämmer på.'},
   stage:       {title: 'Scen',            how: 'Båda gör samma uppgift. De andra röstar på den som gjorde det bäst.'}
 };
-const DUEL_ORDER = ['trivia', 'about_us', 'maths', 'guesstimate', 'reaction', 'rps', 'fifty_fifty', 'stage'];
+const DUEL_ORDER = ['trivia', 'nintendo', 'makeup_and_series', 'about_us', 'maths', 'guesstimate', 'reaction', 'rps', 'fifty_fifty', 'stage'];
 const RPS = [['sten', '✊', 'Sten'], ['sax', '✌️', 'Sax'], ['påse', '✋', 'Påse']];
 const rpsLabel = v => { const found = RPS.find(([key]) => key === v); return found ? `${found[1]} ${found[2]}` : esc(v); };
 

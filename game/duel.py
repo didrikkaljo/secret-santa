@@ -26,8 +26,9 @@ VOTED_ON_BY_THE_ROOM = (FIFTY_FIFTY, STAGE)  # a stage duel is one vote
 
 # What the defender picks from. Maths and trivia are both quiz duels, with one subject for all three rounds.
 MATHS, TRIVIA, ABOUT_US = "maths", "trivia", "about_us"  # about_us: questions about the family, from personas.json
-QUIZ_SUBJECTS = (MATHS, TRIVIA, ABOUT_US)
-CATEGORIES = (TRIVIA, ABOUT_US, MATHS, GUESSTIMATE, REACTION, ROCK_PAPER_SCISSORS, FIFTY_FIFTY, STAGE)
+NINTENDO, MAKEUP_AND_SERIES = "nintendo", "makeup_and_series"  # each side of the family's home ground
+QUIZ_SUBJECTS = (MATHS, TRIVIA, ABOUT_US, NINTENDO, MAKEUP_AND_SERIES)
+CATEGORIES = (TRIVIA, NINTENDO, MAKEUP_AND_SERIES, ABOUT_US, MATHS, GUESSTIMATE, REACTION, ROCK_PAPER_SCISSORS, FIFTY_FIFTY, STAGE)
 
 CHOOSING, WAITING_TO_START, RUNNING, FINISHED = "choosing", "waiting_to_start", "running", "finished"
 

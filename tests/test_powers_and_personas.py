@@ -344,3 +344,29 @@ def test_none_of_us_is_always_an_option_and_can_be_the_answer(tmp_path):
     asked = state["steal"]["duel"]["round"]
     assert asked["answer"] == "Ingen av oss" and asked["options"][-1] == "Ingen av oss"
     assert len(asked["options"]) == len(set(asked["options"]))
+
+
+# --- the two home-ground duels ---------------------------------------------------------
+
+
+def test_the_nintendo_and_makeup_and_series_banks_are_well_formed():
+    from game import tasks
+
+    banks = tasks.load_banks()
+    for bank in ("nintendo", "makeup_and_series"):
+        questions = banks[bank]
+        assert len(questions) >= 20 and len({q["id"] for q in questions}) == len(questions)
+        for q in questions:
+            options = [q["answer"], *q["wrong"]]
+            assert len(q["wrong"]) == 3 and len(set(options)) == 4 and all(len(option) < 30 for option in options), q
+
+
+def test_a_defender_can_pick_nintendo_or_makeup_and_series():
+    from game import tasks
+
+    banks = BANKS | {key: tasks.load_banks()[key] for key in ("nintendo", "makeup_and_series")}
+    state, (ada, bo, _) = all_unwrapped(3)
+    for category, bank in ((duel.NINTENDO, "nintendo"), (duel.MAKEUP_AND_SERIES, "makeup_and_series")):
+        picked = phone_duel.pick_duel(steal_waiting_for_the_pick(state, bo, 1), ada, category, banks, random.Random(1), AFTER_THE_TAKEOVER)
+        asked = picked["steal"]["duel"]["round"]
+        assert asked["answer"] in asked["options"] and asked["question"] in {q["question"] for q in banks[bank]}

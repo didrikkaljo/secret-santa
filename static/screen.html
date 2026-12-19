@@ -275,7 +275,7 @@ function lobby(){
     <div class="crowd">${view.players.map(p =>
       `<div class="p">${face(p, 'width:13vh')}<div>${esc(p.name)}</div></div>`).join('')
       || '<div class="mono" style="font-size:2.4vh">Väntar på första spelaren…</div>'}
-      ${view.players.length >= 2 ? '<div class="mono" style="font-size:2.4vh;grid-column:1/-1">Alla med? Tryck Starta spelet på någon mobil. ${pickOne(QUIPS.waitingForStart, view.players.length)}</div>' : ''}</div>
+      ${view.players.length >= 2 ? `<div class="mono" style="font-size:2.4vh;grid-column:1/-1">Alla med? Tryck Starta spelet på någon mobil. ${pickOne(QUIPS.waitingForStart, view.players.length)}</div>` : ''}</div>
   </div>`;
 }
 
@@ -346,6 +346,8 @@ function duel(){
 const DUELS = {
   maths: ['Matteduell', 'Svara på mobilen · först med rätt svar tar ronden'],
   trivia: ['Triviaduell', 'Svara på mobilen · först med rätt svar tar ronden'],
+  nintendo: ['Nintendo-duell', 'Svara på mobilen · först med rätt svar tar ronden'],
+  makeup_and_series: ['Smink & serier', 'Svara på mobilen · först med rätt svar tar ronden'],
   about_us: ['Känner du familjen?', 'Svara på mobilen · först med rätt svar tar ronden'],
   guesstimate: ['Gissa siffran', 'Gissa på mobilen · närmast tar ronden · lika nära går till försvararen'],
   reaction: ['Reaktionstest', 'Tryck så fort mobilen blir grön · snabbast tar ronden · tjuvstart förlorar'],
@@ -426,7 +428,7 @@ function votesSoFar(voted){
 function question(s, d){
   if (!d) return `<div class="kind mono">${s.picker === s.stealer ? '🎯 Utmanarens val' : 'Försvararen väljer'}</div>
     <div class="headline display">${esc(nameOf(s.picker))} väljer duell</div>
-    <div class="text"><b>Trivia · ${view.about_us_questions ? 'Känner du familjen? · ' : ''}Matte · Gissa siffran · Reaktion · Sten-sax-påse · 50/50 · Scen</b></div>
+    <div class="text"><b>Trivia · Nintendo · Smink & serier · ${view.about_us_questions ? 'Känner du familjen? · ' : ''}Matte · Gissa siffran · Reaktion · Sten-sax-påse · 50/50 · Scen</b></div>
     <div class="text">Välj på mobilen. ${pickOne(QUIPS.pickHint, s.id)}</div>`;
   if (duelIsShownAsFinished(d)) {
     const stealerWon = d.winner === s.stealer;

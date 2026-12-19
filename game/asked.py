@@ -23,6 +23,8 @@ Asked = dict[str, list[Any]]
 # Where the rules keep each bank's used items in the state, and which bank that is.
 USED_KEYS = {
     "used_trivia_ids": "trivia",
+    "used_nintendo_ids": "nintendo",
+    "used_makeup_and_series_ids": "makeup_and_series",
     "used_guesstimate_ids": "guesstimates",
     "used_trait_ids": "fifty_fifty",
     "used_about_us_ids": "about_us",

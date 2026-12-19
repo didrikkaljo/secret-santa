@@ -44,7 +44,7 @@ Skapa `personas.json` bredvid `server.py`, med `personas.example.json` som mall.
 
 - **`personas`**: en per person, med `good_at`, `bad_at` och en rolig `tagline` (`job` går att fylla i men visas inte). Storskärmen visar dem när
   personen duellerar. `cant_pick` är ett handikapp: dueller personen inte får välja, eftersom de skulle vinna dem för
-  lätt. Möjliga dueller: `trivia`, `about_us`, `maths`, `guesstimate`, `reaction`, `rps`, `fifty_fifty`, `stage`.
+  lätt. Möjliga dueller: `trivia`, `nintendo`, `makeup_and_series`, `about_us`, `maths`, `guesstimate`, `reaction`, `rps`, `fifty_fifty`, `stage`.
 - **`about_us`**: frågor till duellen **Känner du familjen?**, där svaret är en av er (`answer` är personens `id`).
   Är det sanna svaret ingen av er skriver du `"answer": "ingen"`. **Ingen av oss** finns alltid med som alternativ,
   så det avslöjar inget. Frågor om en av duellanterna själva dras bara om inga andra finns kvar.
