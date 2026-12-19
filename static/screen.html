@@ -55,7 +55,7 @@ body::after{background-size:260px 220px;opacity:.18;animation-duration:46s;filte
 .award{display:flex;align-items:center;gap:1.4vh;animation:pop .5s cubic-bezier(.2,.9,.3,1.3) both}
 .award:nth-child(n+3){animation-delay:.15s}.award:nth-child(n+5){animation-delay:.3s}.award:nth-child(n+7){animation-delay:.45s}
 .award-icon{font-size:4.4vh;width:6vh;text-align:center;flex:none}
-.award-title{font:700 2.9vh/1.05 'Mountains of Christmas',Georgia,serif;color:var(--gold)}
+.award-title{font:900 2.6vh/1.1 'Cinzel Decorative',Georgia,serif;color:var(--gold)}
 .award-who{font-size:2.3vh;font-weight:900}
 .award-why{font-size:1.7vh;color:var(--muted);font-weight:700}
 #saveMemento{margin-top:auto;align-self:flex-start;background:var(--gold);color:#1a1300;border-radius:99px;padding:.8vh 1.8vh;font-size:1.9vh;font-weight:900;cursor:pointer}
@@ -67,8 +67,8 @@ body::after{background-size:260px 220px;opacity:.18;animation-duration:46s;filte
 .side.owner .persona li{padding-left:0;padding-right:2.4vh}
 .side.owner .persona li::before{left:auto;right:0}
 #root{height:100vh;display:flex;flex-direction:column;padding:7.8vh 2vw 2vh;gap:1.6vh}
-.display{font-family:Bungee,Impact,sans-serif;letter-spacing:.01em}
-.mono{font-family:'Space Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.display{font-family:'Cinzel Decorative',Georgia,serif;font-weight:900;letter-spacing:.02em}
+.mono{font-weight:700;letter-spacing:.02em;color:var(--muted)}
 header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:2vw;flex:none;margin-bottom:.6vh}
 .status{font-size:2.6vh;font-weight:900;text-align:left}
 /* the title in gold leaf, standing free under the garland, with what is going on on a ribbon below it */
@@ -78,7 +78,7 @@ header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:2v
   filter:drop-shadow(0 0 1.4vh rgba(239,199,104,.35)) drop-shadow(0 .35vh 0 rgba(0,0,0,.65))}
 .title h1 span{font-weight:700}
 .ribbon{display:inline-block;margin-top:.9vh;white-space:nowrap;
-  font-family:Bungee,Impact,sans-serif;font-size:2.3vh;line-height:1;color:#fff6ea;padding:.9vh 3.4vh .8vh;
+  font:900 2.3vh/1 'Cinzel Decorative',Georgia,serif;letter-spacing:.03em;color:#fff6ea;padding:.9vh 3.4vh .8vh;
   background:linear-gradient(180deg,#b3243f,#7a1020);
   clip-path:polygon(0 0,100% 0,calc(100% - 1.6vh) 50%,100% 100%,0 100%,1.6vh 50%);animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
 .ribbon b{color:var(--gold)}
@@ -114,11 +114,11 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .join{background:var(--panel);border:1px solid var(--line);border-radius:2vh;padding:3vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;text-align:center}
 .join img{width:min(52vh,30vw);border-radius:1.4vh}
 .join .big{font-size:5vh}
-.join .url{font:700 2.4vh 'Space Mono',ui-monospace,monospace;color:var(--gold);overflow-wrap:anywhere}
+.join .url{font:700 2.4vh Rubik,system-ui,sans-serif;color:var(--gold);overflow-wrap:anywhere}
 .crowd{display:grid;grid-template-columns:repeat(auto-fill,minmax(15vh,1fr));gap:2vh;align-content:start;overflow:hidden}
 .crowd .p{text-align:center;animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
 .crowd .face{width:13vh}
-.crowd .p div{font-family:Bungee,Impact,sans-serif;font-size:2.3vh;margin-top:.6vh;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crowd .p div{font-weight:900;font-size:2.3vh;margin-top:.6vh;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crowd .p .mono{font-size:1.6vh}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 
@@ -133,21 +133,21 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .step .who{min-width:0}
 .step .what{font-size:1.5vh;line-height:1.3}
 .step.on-stage .what{color:var(--gold)}
-.step .n{font-family:Bungee,Impact,sans-serif;font-size:2.7vh;line-height:1.1;overflow-wrap:anywhere}
+.step .n{font-weight:900;font-size:2.7vh;line-height:1.1;overflow-wrap:anywhere}
 .step.on-stage .n{font-size:3.4vh}
 .step .n.nobody{color:var(--muted);font-weight:500;font-size:2.2vh}
 .step.on-stage .face{border-color:var(--gold)}
 .queue{display:flex;flex-direction:column;gap:.9vh;overflow:hidden}
 .queue .q{display:flex;align-items:center;gap:1.2vh;font-size:2.2vh;font-weight:700}
 .queue .face{width:5.2vh}
-.num{font:700 1.8vh 'Space Mono',ui-monospace,monospace;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:.1vh 1vh;margin-left:auto}
+.num{font:700 1.8vh Rubik,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:.1vh 1vh;margin-left:auto}
 .num.do{color:var(--gold);border-color:var(--gold)}
 .wall{min-height:0;display:flex;flex-direction:column;gap:1.2vh}
 .gifts{flex:1;display:grid;gap:1.6vh;grid-template-columns:repeat(var(--cols),1fr);grid-auto-rows:1fr;min-height:0}
 .gift{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:1.6vh;overflow:hidden;min-height:0;animation:pop .4s cubic-bezier(.2,.9,.3,1.3)}
 .gift>img{width:100%;height:100%;object-fit:cover;display:block}
 .gift .tagn{position:absolute;top:1vh;left:1vh;background:rgba(0,0,0,.72);border-radius:1vh;padding:.3vh 1.2vh;font-size:2.4vh}
-.gift .holder{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:1vh;padding:3vh 1.2vh 1vh;background:linear-gradient(transparent,rgba(0,0,0,.9));font-family:Bungee,Impact,sans-serif;font-size:2.4vh;text-shadow:0 .25vh 0 rgba(0,0,0,.7)}
+.gift .holder{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:1vh;padding:3vh 1.2vh 1vh;background:linear-gradient(transparent,rgba(0,0,0,.9));font-weight:900;font-size:2.4vh;text-shadow:0 .25vh 0 rgba(0,0,0,.7)}
 .gift .holder .face{width:5.4vh;border-color:#fff}
 .gift .holder span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:3vh;border:.3vh dashed var(--line);border-radius:2vh}
@@ -159,16 +159,16 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 /* duel */
 .duel{flex:1;display:flex;flex-direction:column;gap:1.4vh;min-height:0}
 .versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:2vw;flex:none}
-.side{display:flex;align-items:center;gap:2vh;background:var(--panel);border:.3vh solid var(--line);border-radius:2vh;padding:1.6vh 2vh;position:relative;min-width:0}
+.side{display:flex;align-items:center;gap:2vh;background:var(--panel);border:0;border-radius:2vh;padding:1.6vh 2vh;position:relative;min-width:0}
 .side.owner{flex-direction:row-reverse;text-align:right}
-.side.stealer{border-color:var(--red)} .side.owner{border-color:var(--blue)}
+.side.stealer{background:linear-gradient(100deg,rgba(224,35,63,.17),rgba(38,18,26,.55) 70%)}
+.side.owner{background:linear-gradient(260deg,rgba(180,140,255,.15),rgba(38,18,26,.55) 70%)}
 .side.won{box-shadow:0 0 0 .5vh var(--gold),0 0 6vh rgba(255,210,63,.45);border-color:var(--gold)}
 .side.out{opacity:.4}
 .side .face{width:11vh;border-color:#fff}
 .side .who{min-width:0;flex:1}
-.side .role{font-size:1.6vh}
-.side .nm{display:inline-block;max-width:100%;font-family:Bungee,Impact,sans-serif;font-size:4.8vh;line-height:1.05;color:#fff8ea;overflow-wrap:anywhere;
-  background:rgba(0,0,0,.42);border-radius:1.2vh;padding:.5vh 1.6vh .3vh;box-shadow:inset 0 0 0 .25vh rgba(231,184,79,.55);text-shadow:0 .35vh 0 rgba(0,0,0,.55)}
+.side .role{font-size:1.9vh}
+.side .nm{max-width:100%;font:900 4.6vh/1.05 'Cinzel Decorative',Georgia,serif;color:#fff8ea;overflow-wrap:anywhere;text-shadow:0 .35vh 0 rgba(0,0,0,.55)}
 .side .role{margin-bottom:.5vh}
 .side .mark{font-size:2.6vh;font-weight:900;margin-top:.6vh;color:var(--gold)}
 .side .mark:empty{display:none}
@@ -195,14 +195,14 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .pips{display:inline-flex;gap:.8vh;vertical-align:middle}
 .pip{width:2.4vh;height:2.4vh;border-radius:50%;border:.3vh solid var(--gold)}
 .pip.on{background:var(--gold)}
-.votes{font-family:Anton,Impact,sans-serif;font-size:9vh;line-height:1}
+.votes{font-weight:900;font-size:9vh;line-height:1;font-variant-numeric:tabular-nums}
 .votes.is{color:var(--gold)}
 .past{flex:none;width:100%;border-top:1px solid var(--line);padding-top:1.4vh;display:flex;flex-direction:column;gap:.4vh;font-size:1.9vh;font-weight:700;color:var(--muted);text-align:left}
 .past b{color:var(--ink)} .past b.is{color:var(--gold)}
 
 /* guesstimate count-up: the counter climbs a track from zero and passes the two guesses on its way to the answer */
 .countup{width:100%;display:flex;flex-direction:column;align-items:center;gap:1vh}
-.countup .number{font-family:Anton,Impact,sans-serif;font-size:8vh;line-height:1;font-variant-numeric:tabular-nums}
+.countup .number{font-weight:900;font-size:8vh;line-height:1;font-variant-numeric:tabular-nums}
 .countup .number small{font-size:4vh;color:var(--muted);margin-left:1vh}
 .countup.stopped .number{color:var(--gold);animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
 .track{position:relative;width:76%;height:2.6vh;margin:8.8vh 0;background:var(--well);border:.3vh solid var(--line);border-radius:99px}
@@ -210,7 +210,7 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .track .zero{position:absolute;left:0;top:calc(100% + 1vh);font-size:1.6vh}
 .flag{position:absolute;left:0;transform:translateX(-50%);display:flex;align-items:center;gap:1vh;white-space:nowrap;background:var(--panel);border:.3vh solid var(--line);border-radius:1.4vh;padding:.7vh 1.4vh .7vh .7vh;font-weight:900;font-size:2.6vh;transition:box-shadow .3s,opacity .5s,transform .3s}
 .flag .face{width:5vh}
-.flag .guess{font-family:Anton,Impact,sans-serif;font-size:3.2vh;line-height:1;font-variant-numeric:tabular-nums}
+.flag .guess{font-weight:900;font-size:3.2vh;line-height:1;font-variant-numeric:tabular-nums}
 .flag .mono{font-size:1.4vh}
 .flag::after{content:'';position:absolute;left:50%;width:.4vh;height:1.9vh;background:currentColor;transform:translateX(-50%)}
 .flag.stealer{bottom:calc(100% + 1.9vh);border-color:var(--red);color:var(--red)} .flag.stealer::after{top:100%}
@@ -225,9 +225,8 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 /* picking the duel: an advent calendar of doors, and the picked one opening over everything */
 .calendar{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,minmax(0,1fr));flex:0 1 28vh;min-height:0;gap:1.2vh;width:min(90vw,150vh);margin:.4vh 0}
 .door{position:relative;border-radius:1.4vh;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:1.4vh;padding:0 1.6vh;
-  background:linear-gradient(160deg,#8e1a35,#4c0c1c);box-shadow:inset 0 0 0 .35vh rgba(231,184,79,.85),0 .6vh 1.6vh rgba(0,0,0,.35)}
+  background:linear-gradient(160deg,#8e1a35,#4c0c1c);box-shadow:inset 0 .15vh 0 rgba(255,255,255,.08),0 .6vh 1.6vh rgba(0,0,0,.35)}
 .door.plum{background:linear-gradient(160deg,#5b2a66,#2b1033)}
-.door::after{content:'';position:absolute;inset:.9vh;border:.25vh dashed rgba(231,184,79,.4);border-radius:1vh;pointer-events:none}
 .door-n{flex:none;min-width:3.4vh;font:900 3.4vh/1 'Cinzel Decorative',Georgia,serif;color:var(--gold);text-shadow:0 .3vh 0 rgba(0,0,0,.4)}
 .door-icon{flex:none;font-size:4.4vh;line-height:1}
 .door-title{font:900 2.4vh/1.1 Rubik,system-ui,sans-serif;color:#fff;text-align:left;text-shadow:0 .25vh .4vh rgba(0,0,0,.6)}
@@ -471,7 +470,7 @@ function header(){
   let ribbon = '', status = '';
   if (view.phase === 'lobby') ribbon = `<b>${view.players.length}</b> med i spelet`;
   else if (view.phase === 'ended') { ribbon = 'Tack för att ni spelade!'; status = pickOne(QUIPS.finale, view.gifts.length); }
-  else if (view.steal) ribbon = `<b>Stöld!</b> ${esc(giftName(view.steal.gift))}`;
+  else if (view.steal) ribbon = '<b>Stöld!</b>';
   else if (view.phase === 'last_call') { ribbon = '<span class="lastcall">Sista chansen att stjäla</span>'; status = `<span style="font-size:2vh">${stillStealing()}</span>`; }
   else if (view.turn === null) ribbon = 'Alla paket är öppnade';
   else ribbon = `Paket <b>${view.gifts.length + 1}</b> på väg`;
@@ -682,7 +681,7 @@ function personaCard(p, stealId){
 }
 
 function mark(s, d, id){
-  if (!d) return id === s.picker ? 'väljer duell' : '';
+  if (!d) return '';
   if (d.kind === 'stage') return '';
   const r = d.round;
   const hasAnsweredThisRound = r && r.is_open && r.answered && r.answered.includes(id);
@@ -748,7 +747,7 @@ function candyCane(s){
 }
 
 function question(s, d){
-  if (!d) return `<div class="kind mono">${s.picker === s.stealer ? '🎯 Utmanarens val' : 'Försvararen väljer'}</div>
+  if (!d) return `${s.picker === s.stealer ? '<div class="kind mono">🎯 Utmanarens val</div>' : ''}
     <div class="headline display">${esc(nameOf(s.picker))} väljer duell</div>
     ${calendar(player(s.picker))}
     <div class="text">Välj på mobilen. ${pickOne(QUIPS.pickHint, s.id)}</div>`;
