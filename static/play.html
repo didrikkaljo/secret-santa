@@ -732,7 +732,16 @@ function lobby(){
   return screenOf(`${headline('Starta när alla är med')}<p class="deck">${pickOne(QUIPS.lobby, view.players.length)}</p>
       <p>Alla kan trycka på start. Turordningen lottas.</p>
       <span class="label kind">${view.players.length} med i spelet</span><div class="people">${view.players.map(p =>
-      `<div>${face(p)}<b class="headline">${esc(p.name)}</b></div>`).join('')}</div>${start}`);
+      `<div>${face(p)}<b class="headline">${esc(p.name)}</b></div>`).join('')}</div>${sideGameLink()}${start}`);
+}
+
+/* Sidospelet: a game of its own on the big screen, steered from the phone. Only before and after the gifts. */
+function sideGameLink(){
+  return `<a class="minor sheet side-link" href="/sidospel${esc(location.search)}">Sidospelet medan ni väntar</a>`;
+}
+function sideGameCard(){
+  return `<span class="label">Sidospelet</span><p>Styr en penna på tv:n med mobilen. Sist kvar vinner.</p>
+    <a class="minor sheet" href="/sidospel${esc(location.search)}">Öppna sidospelet</a>`;
 }
 
 const myPoints = me => (view.style && view.style.points[me.id]) || 0;
@@ -750,7 +759,7 @@ function ended(me){
   const keep = mine ? `<div class="keep"><div class="print-photo"><img src="/photos/${esc(mine.photo)}" alt=""></div>${stamp}</div>`
     : points ? `<p>Du fick <b>${points} stilpoäng</b>.</p>` : '';
   return screenOf(`${headline(mine ? `Du går hem med ${quoted(mine.number)}` : 'Du har inget paket')}
-    <p class="deck">${mine ? pickOne(QUIPS.ended, me.id) : pickOne(QUIPS.noGift, me.id)}</p>${keep}`, myAwards(me) + mementoCard());
+    <p class="deck">${mine ? pickOne(QUIPS.ended, me.id) : pickOne(QUIPS.noGift, me.id)}</p>${keep}`, myAwards(me) + mementoCard() + sideGameCard());
 }
 
 /* Kvällens bild: made on the phone from the end screen's view. A long press saves it to the photos. */

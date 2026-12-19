@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sidospelet</title>
+<link rel="stylesheet" href="/static/julbladet.css">
+<style>
+/* The phone as a controller. A working skeleton from Julbladet's parts; Design draws the real form.
+   Locked to the screen: nothing scrolls, zooms, selects or pops a callout, whatever the thumbs do. */
+html,body{position:fixed;inset:0;height:100dvh;overflow:hidden;overscroll-behavior:none}
+html{font-size:min(calc(100vw/37.5),calc(520px/37.5))}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;touch-action:none;font-size:1.95rem}
+button{border-radius:0;font:inherit;color:inherit}
+.bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.6rem;
+  border-bottom:var(--stroke) solid var(--print)}
+.who{display:flex;align-items:center;gap:.8rem;font-family:var(--font-headline);font-stretch:78%;font-weight:800;
+  font-size:2.4rem;text-transform:uppercase}
+.swatch{width:2.4rem;height:2.4rem;border-radius:50%;border:.25rem solid var(--print)}
+.back{background:none;border:.25rem solid var(--print);padding:.5rem .9rem;font-size:1.3rem}
+.pad{flex:1;position:relative;display:grid;place-items:center;text-align:center;touch-action:none}
+.pad .headline{font-size:6rem}
+.pad .deck{font-size:2.2rem;margin-top:1rem;padding:0 2rem}
+.pad.down{background:var(--you,var(--spot-yellow))}
+.halves{flex:1;display:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);touch-action:none}
+.halves>div{display:grid;place-items:center;font-family:var(--font-headline);font-weight:900;font-size:2.6rem;
+  text-transform:uppercase;border-right:.2rem solid var(--print);text-align:center;line-height:1.2}
+.halves b{display:block;font-size:9rem;line-height:1}
+.halves>div.on{background:var(--you,var(--spot-yellow))}
+body.steering .halves{display:grid}
+body.steering .pad,body.steering .go{display:none}
+.go{flex:none;width:auto;margin:1.2rem 2.2rem calc(1.2rem + env(safe-area-inset-bottom)) 1.6rem;height:7rem}
+.go .headline{font-size:4rem}
+.message{position:fixed;inset:auto 0 0 0;padding:1rem 1.6rem;background:var(--print);color:var(--paper);font-size:1.6rem;display:none}
+</style>
+</head>
+<body class="newsprint">
+<div class="bar">
+  <span class="who"><i class="swatch" id="swatch"></i><span id="name"></span></span>
+  <button class="back" id="back">Tillbaka till julklapparna</button>
+</div>
+<div class="pad" id="pad"><div><div class="headline" id="padTitle">Håll här</div><p class="deck" id="padText">Håll tummen här för att vara med i nästa omgång.</p></div></div>
+<div class="halves" id="halves"><div data-turn="-1"><span><b>↶</b>Vänster</span></div><div data-turn="1"><span><b>↷</b>Höger</span></div></div>
+<button class="press go" id="go"><span class="headline">Kör</span></button>
+<div class="message" id="message"></div>
+
+<script>
+'use strict';
+const COLOURS = ['#c5281c', '#2c9a8f', '#f0cd57', '#eadfc6', '#7fa7d9', '#d98fc0'];
+const $ = id => document.getElementById(id);
+const SEAT = new URLSearchParams(location.search).get('seat');
+const TOKEN_KEY = SEAT ? `secret-santa-token-seat-${SEAT}` : 'secret-santa-token';
+let token = null;
+try { token = localStorage.getItem(TOKEN_KEY); } catch (e) {}
+if (!token) location.replace('/play' + location.search);
+
+let me = null, side = null;
+const roundTrips = [];
+
+// Nothing on this page may scroll, zoom or select: a non-passive touchstart is the only way to stop all of it in Safari.
+document.addEventListener('touchstart', event => event.preventDefault(), { passive: false });
+document.addEventListener('touchmove', event => event.preventDefault(), { passive: false });
+document.addEventListener('gesturestart', event => event.preventDefault());
+document.addEventListener('contextmenu', event => event.preventDefault());
+
+async function send(move, body = {}) {
+  const started = performance.now();
+  const response = await fetch('/api/side/' + move, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': token }, body: JSON.stringify(body),
+  });
+  roundTrips.push(performance.now() - started);
+  if (roundTrips.length > 15) roundTrips.shift();
+  const answer = await response.json().catch(() => ({}));
+  if (response.status === 401) { location.replace('/play' + location.search); return null; }
+  if (!response.ok) { say(answer.error || 'Det gick inte.'); return null; }
+  if (answer.side) onSide(answer.side);
+  return answer;
+}
+function medianRoundTrip() {
+  if (!roundTrips.length) return null;
+  const sorted = [...roundTrips].sort((a, b) => a - b);
+  return Math.round(sorted[Math.floor(sorted.length / 2)]);
+}
+function say(text) {
+  $('message').textContent = text;
+  $('message').style.display = text ? 'block' : 'none';
+  clearTimeout(say.timer);
+  say.timer = setTimeout(() => { $('message').style.display = 'none'; }, 4000);
+}
+
+function colourOf(playerId) {
+  const ids = Object.keys(side.people).sort((a, b) => a.localeCompare(b, 'sv', { numeric: true }));
+  return COLOURS[Math.max(0, ids.indexOf(playerId)) % COLOURS.length];
+}
+
+function onSide(view) {
+  if (view.kind === 'input') return;
+  side = view;
+  if (!view.open) { location.replace('/play' + location.search); return; }
+  if (me && view.people[me]) {
+    $('name').textContent = view.people[me].name;
+    document.body.style.setProperty('--you', colourOf(me));
+    $('swatch').style.background = colourOf(me);
+  }
+  const inTheRound = view.phase === 'running' && view.round && view.round.players.includes(me);
+  document.body.classList.toggle('steering', inTheRound);
+  if (!inTheRound) stopSteering();
+  if (inTheRound) startSteering();
+  $('go').disabled = !(view.phase === 'lobby' || view.phase === 'results');
+  $('padTitle').textContent = view.phase === 'countdown' ? 'Håll kvar' : view.phase === 'running' ? 'Pågår' : 'Håll här';
+  $('padText').textContent = view.phase === 'running'
+    ? 'En omgång är igång. Du är med i nästa.'
+    : 'Håll tummen här för att vara med i nästa omgång.';
+}
+
+// --- holding a thumb to be in the next round -----------------------------------
+
+let holding = false;
+function setHolding(down) {
+  if (down === holding) return;
+  holding = down;
+  $('pad').classList.toggle('down', down);
+  send('hold', { down, rtt: medianRoundTrip() });
+}
+$('pad').addEventListener('pointerdown', () => setHolding(true));
+for (const ending of ['pointerup', 'pointercancel', 'pointerleave']) $('pad').addEventListener(ending, () => setHolding(false));
+$('go').addEventListener('click', () => send('go'));
+$('go').addEventListener('touchend', event => { event.preventDefault(); send('go'); });
+$('back').addEventListener('click', leave);
+$('back').addEventListener('touchend', event => { event.preventDefault(); leave(); });
+async function leave() { await send('leave'); location.replace('/play' + location.search); }
+
+// --- steering: left half, right half, both or none -------------------------------
+
+const thumbs = new Map();   // pointer id -> -1 or 1
+// Counted from the clock, so a reloaded phone never starts below what the big screen has already seen.
+let seq = Date.now(), sentTurn = null, resend = null;
+function currentTurn() {
+  const sides = new Set(thumbs.values());
+  if (sides.size !== 1) return 0;
+  return [...sides][0];
+}
+function steer(force) {
+  const turn = currentTurn();
+  for (const half of $('halves').children) half.classList.toggle('on', [...thumbs.values()].includes(Number(half.dataset.turn)));
+  if (turn === sentTurn && !force) return;
+  sentTurn = turn;
+  seq += 1;
+  send('input', { turn, seq });
+}
+for (const half of $('halves').children) {
+  half.addEventListener('pointerdown', event => {
+    thumbs.set(event.pointerId, Number(half.dataset.turn));
+    steer();
+  });
+}
+$('halves').addEventListener('pointermove', event => {
+  if (!thumbs.has(event.pointerId)) return;
+  const under = document.elementFromPoint(event.clientX, event.clientY);
+  const half = under && under.closest('.halves>div');
+  if (half && thumbs.get(event.pointerId) !== Number(half.dataset.turn)) { thumbs.set(event.pointerId, Number(half.dataset.turn)); steer(); }
+});
+for (const ending of ['pointerup', 'pointercancel']) {
+  $('halves').addEventListener(ending, event => { thumbs.delete(event.pointerId); steer(); });
+}
+function startSteering() {
+  if (resend) return;
+  sentTurn = null;
+  resend = setInterval(() => { if (thumbs.size) steer(true); }, 250);
+}
+function stopSteering() {
+  clearInterval(resend);
+  resend = null;
+  thumbs.clear();
+}
+
+// --- the stream -------------------------------------------------------------------
+
+let stream = null, lastHeard = Date.now();
+function connect() {
+  if (stream) stream.close();
+  stream = new EventSource('/events?token=' + encodeURIComponent(token));
+  stream.addEventListener('side', event => { lastHeard = Date.now(); onSide(JSON.parse(event.data)); });
+  stream.addEventListener('state', event => { lastHeard = Date.now(); });
+  stream.addEventListener('ping', () => { lastHeard = Date.now(); });
+  stream.addEventListener('gone', () => { stream.close(); location.replace('/play' + location.search); });
+}
+setInterval(() => { if (Date.now() - lastHeard > 12000) { lastHeard = Date.now(); connect(); } }, 2000);
+
+(async function start() {
+  const who = await fetch('/api/me?token=' + encodeURIComponent(token)).then(r => r.json()).catch(() => ({}));
+  if (!who.player) { location.replace('/play' + location.search); return; }
+  me = who.player;
+  const joined = await send('join');
+  if (!joined) { setTimeout(() => location.replace('/play' + location.search), 2500); return; }
+  connect();
+})();
+</script>
+</body>
+</html>

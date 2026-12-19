@@ -25,7 +25,13 @@ from game.errors import RuleError
 
 ROOT = Path(__file__).parent
 STATIC_FOLDER = ROOT / "static"
-PAGES = {"/play": "play.html", "/screen": "screen.html", "/host": "host.html"}
+PAGES = {
+    "/play": "play.html",
+    "/screen": "screen.html",
+    "/host": "host.html",
+    "/sidospel": "side-play.html",
+    "/sidoskarm": "side-screen.html",
+}
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
@@ -95,6 +101,9 @@ class Handler(BaseHTTPRequestHandler):
                 answer = {"token": self.live.join(body.get("name", ""), body.get("selfie"), body.get("persona"), body.get("figure"))}
             elif path == "/api/rejoin":
                 answer = {"token": self.live.rejoin(str(body.get("code", "")))}
+            elif path == "/api/side/result":
+                self.live.side.result(body.get("key"), body.get("order"))  # from the big screen, which has no token
+                answer = {}
             elif path.startswith("/api/host/"):
                 self._require_host(self.headers.get("X-Host-Key"))
                 answer = self.live.host(path.removeprefix("/api/host/"), body)
@@ -157,9 +166,29 @@ class Handler(BaseHTTPRequestHandler):
             self.live.place_bet(player_id, str(body["for"]))
         elif path == "/api/react":
             self.live.react(player_id, body.get("emoji"))
+        elif path.startswith("/api/side/"):
+            return self._side_move(path.removeprefix("/api/side/"), player_id, body)
         else:
             raise RuleError("Okänt drag.")
         return {}
+
+    def _side_move(self, move: str, player_id: str, body: dict[str, Any]) -> dict[str, Any]:
+        """Sidospelet. Kept out of the game: these moves never touch its state or its record."""
+        room = self.live.side
+        if move == "input":
+            room.steer(player_id, body.get("turn"), body.get("seq"))
+            return {}
+        if move == "join":
+            room.join(player_id)
+        elif move == "leave":
+            room.leave(player_id)
+        elif move == "hold":
+            room.hold(player_id, bool(body.get("down")), body.get("rtt"))
+        elif move == "go":
+            room.go(player_id)
+        else:
+            raise RuleError("Okänt drag.")
+        return {"side": room.view_for_phone()}
 
     # --- who is asking ------------------------------------------------------
 
@@ -192,6 +221,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Accel-Buffering", "no")
             self.end_headers()
+            # Small events back to back: without this, Nagle can hold one back for up to 40 ms mid-turn.
+            self.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             while True:
                 try:
                     event, data = subscriber.events.get(timeout=PING_SECONDS)

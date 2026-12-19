@@ -1140,6 +1140,8 @@ function connect(){
     render();
   });
   stream.addEventListener('reaction', e => { lastHeard = Date.now(); throwReaction(JSON.parse(e.data)); });
+  // Sidospelet has its own page; the screen goes there when a phone opens it, and comes back when it closes.
+  stream.addEventListener('side', e => { lastHeard = Date.now(); if (JSON.parse(e.data).open) location.href = '/sidoskarm'; });
 }
 fetch('/api/info').then(r => r.json()).then(info => { if (info.play_url) playUrl = info.play_url; render(); }).catch(() => {});
 

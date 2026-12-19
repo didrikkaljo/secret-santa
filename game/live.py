@@ -10,6 +10,7 @@ import copy
 import json
 import queue
 import random
+import secrets
 import threading
 import time
 from dataclasses import dataclass, field
@@ -31,12 +32,16 @@ from game import (
     reactions,
     rounds,
     rules,
+    side,
     store,
 )
 from game.errors import require
 
 PUBLIC, PLAYER, HOST = "public", "player", "host"
 STATE_EVENT, GONE_EVENT, REACTION_EVENT = "state", "gone", "reaction"
+# Sidospelet: its state ({"kind": "state"}) and the steering ({"kind": "input"}). Never part of the game's record.
+SIDE_EVENT = "side"
+SIDE_SCORES_FILE = "side-scores.json"
 
 # Every change is recorded. The host's live list shows only the latest; the rest is one request away.
 CHANGES_SHOWN_LIVE = 100
@@ -126,6 +131,7 @@ class LiveGame:
             self._record("new game")
         self._first_seen: dict[tuple, float] = {}
         self._last_reaction_at: dict[str, float] = {}
+        self.side = SideRoom(self)
 
     # --- who is who ---------------------------------------------------------
 
@@ -349,6 +355,7 @@ class LiveGame:
             while True:
                 time.sleep(interval)
                 self.tick()
+                self.side.tick()
 
         thread = threading.Thread(target=loop, name="referee-clock", daemon=True)
         thread.start()
@@ -362,6 +369,7 @@ class LiveGame:
             subscriber = Subscriber(kind, player_id)
             self.subscribers.append(subscriber)
             subscriber.events.put((STATE_EVENT, self._view_for(subscriber)))
+            self.side.greet(subscriber)
             if kind == PLAYER:
                 self._broadcast(only=HOST)
             return subscriber
@@ -501,3 +509,97 @@ class LiveGame:
         view["now"] = self.clock()  # lets a page count down against the server's clock, not its own
         view["version"] = self.version()
         return json.dumps(view)
+
+
+class SideRoom:
+    """Sidospelet beside the live game. It has its own state and lock, and never changes the game's state or record.
+
+    Lock order: the game's lock may be held when this lock is taken, never the other way round.
+    """
+
+    def __init__(self, live: LiveGame) -> None:
+        self.live = live
+        self.lock = threading.Lock()
+        self._scores_file = live.data_folder / SIDE_SCORES_FILE if live.data_folder else None
+        saved = store.load_json(self._scores_file) if self._scores_file else None
+        self.side = side.new_side((saved or {}).get("table"))
+        if saved and saved.get("match"):
+            self.side["match"] = saved["match"]
+
+    def _santa(self) -> tuple[str, dict[str, Any]]:
+        with self.live.lock:
+            return self.live.state["phase"], copy.deepcopy(self.live.state["players"])
+
+    def join(self, player_id: str) -> None:
+        santa_phase, players = self._santa()
+        with self.lock:
+            self._change(side.join(self.side, player_id, santa_phase), players)
+
+    def leave(self, player_id: str) -> None:
+        _, players = self._santa()
+        with self.lock:
+            self._change(side.leave(self.side, player_id), players)
+
+    def hold(self, player_id: str, holding: bool, rtt: object) -> None:
+        _, players = self._santa()
+        with self.lock:
+            self._change(side.hold(self.side, player_id, holding, rtt), players)
+
+    def go(self, player_id: str) -> None:
+        _, players = self._santa()
+        with self.lock:
+            self._change(side.go(self.side, player_id, self.live.clock()), players)
+
+    def steer(self, player_id: str, turn: object, seq: object) -> None:
+        """Passed straight on to the big screen: no state, no record, no copy. This is the hot path."""
+        side.member_in(self.side, player_id)
+        is_a_number = isinstance(turn, (int, float)) and not isinstance(turn, bool)
+        require(is_a_number and isinstance(seq, int), "Ogiltig styrning.")
+        steering = json.dumps({"kind": "input", "player": player_id, "turn": max(-1.0, min(1.0, float(turn))), "seq": seq})
+        for subscriber in list(self.live.subscribers):
+            if subscriber.kind == PUBLIC:
+                subscriber.events.put((SIDE_EVENT, steering))
+
+    def result(self, key: object, order: object) -> None:
+        _, players = self._santa()
+        names = {player_id: player["name"] for player_id, player in players.items()}
+        with self.lock:
+            self._change(side.result(self.side, key, order, self.live.clock(), names), players)
+            self._save_scores()
+
+    def tick(self) -> None:
+        santa_phase, players = self._santa()
+        with self.lock:
+            new = side.tick(self.side, self.live.clock(), santa_phase, secrets.token_urlsafe(9), secrets.randbelow(2**31))
+            if new is not self.side:
+                self._change(new, players)
+
+    def greet(self, subscriber: Subscriber) -> None:
+        """A page that connects is told at once whether sidospelet is open. Called under the game's lock."""
+        with self.lock:
+            if subscriber.kind in (PUBLIC, PLAYER):
+                subscriber.events.put((SIDE_EVENT, self._view(subscriber, self.live.state["players"])))
+
+    def view_for_phone(self) -> dict[str, Any]:
+        _, players = self._santa()
+        with self.lock:
+            return side.view(self.side, players, for_the_screen=False)
+
+    def _change(self, new: side.Side, players: dict[str, Any]) -> None:
+        was_open = self.side["open"]
+        self.side = new
+        if not (was_open or new["open"]):
+            return
+        for subscriber in list(self.live.subscribers):
+            if subscriber.kind in (PUBLIC, PLAYER):
+                subscriber.events.put((SIDE_EVENT, self._view(subscriber, players)))
+
+    def _view(self, subscriber: Subscriber, players: dict[str, Any]) -> str:
+        shown = side.view(self.side, players, for_the_screen=subscriber.kind == PUBLIC)
+        shown["kind"] = "state"
+        shown["now"] = self.live.clock()
+        return json.dumps(shown)
+
+    def _save_scores(self) -> None:
+        if self._scores_file:
+            store.save_json(self._scores_file, {"table": self.side["table"], "match": self.side["match"]})

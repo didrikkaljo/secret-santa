@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Sidospelet</title>
+<link rel="stylesheet" href="/static/julbladet.css">
+<style>
+/* Sidospelet on the big screen. A working skeleton from Julbladet's parts; Design draws the real form. */
+html{font-size:calc(100vh/72)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:100vw;height:100vh;overflow:hidden;position:relative}
+.top{position:absolute;left:4rem;right:4rem;top:1.6rem;display:flex;justify-content:space-between;align-items:baseline}
+.top .masthead-type{font-size:5.4rem}
+.top .label{opacity:.8}
+.panel{position:absolute;left:4rem;right:4rem;top:9.6rem;bottom:3rem;display:none}
+body[data-phase=lobby] .lobby,body[data-phase=countdown] .lobby,body[data-phase=results] .results,
+body[data-phase=running] .field{display:block}
+.lobby h1{font-size:9rem}
+.lobby .deck{font-size:3rem;margin:1.2rem 0 2.4rem}
+.people{display:flex;flex-wrap:wrap;gap:1.6rem 2.6rem}
+.person{display:flex;align-items:center;gap:1rem;font-family:var(--font-headline);font-stretch:78%;font-weight:800;font-size:3rem;
+  text-transform:uppercase;opacity:.45}
+.person.holding{opacity:1}
+.swatch{width:2.4rem;height:2.4rem;border-radius:50%;border:.25rem solid var(--print)}
+.count{position:absolute;right:0;top:0;font-family:var(--font-headline);font-weight:900;font-size:24rem;line-height:.8}
+.notice{margin-top:2rem;font-size:2.6rem}
+.table{position:absolute;left:0;bottom:0;display:flex;gap:4rem;align-items:baseline;font-size:2.4rem}
+.table b{font-family:var(--font-headline);font-weight:900}
+.field{left:50%;top:50%;bottom:auto;right:auto;transform:translate(-50%,-44%);border:var(--stroke) solid var(--print)}
+.field canvas{display:block}
+.field #heads{position:absolute;left:0;top:0}
+.results h1{font-size:8rem;margin-bottom:2rem}
+.places{display:grid;grid-template-columns:auto 1fr auto auto;gap:.6rem 2.4rem;font-size:3.2rem;align-items:center;width:max-content}
+.places .headline{font-size:4rem}
+</style>
+</head>
+<body class="newsprint evening" data-phase="lobby">
+<div class="top"><span class="masthead-type">Sidospelet</span><span class="label" id="match"></span></div>
+
+<section class="panel lobby">
+  <h1 class="headline">Bläckstrecket</h1>
+  <p class="deck">Håll tummen på mobilen för att vara med. Någon trycker Kör.</p>
+  <div class="people" id="people"></div>
+  <p class="notice lettering" id="notice"></p>
+  <div class="count" id="count"></div>
+  <div class="table" id="table"></div>
+</section>
+
+<section class="panel field"><canvas id="ink"></canvas><canvas id="heads"></canvas></section>
+
+<section class="panel results">
+  <h1 class="headline" id="resultTitle">Omgången</h1>
+  <div class="places" id="places"></div>
+</section>
+
+<script src="/static/side-sim.js"></script>
+<script>
+'use strict';
+// Placeholder colours until Design picks six that part on the evening paper.
+const COLOURS = ['#c5281c', '#2c9a8f', '#f0cd57', '#eadfc6', '#7fa7d9', '#d98fc0'];
+const $ = id => document.getElementById(id);
+const canvas = $('ink');
+const ink = canvas.getContext('2d');
+const headsCanvas = $('heads');
+const heads = headsCanvas.getContext('2d');
+
+let side = null;           // the latest view from the server
+let serverOffset = 0;      // server clock minus ours, in seconds
+let round = null;          // {id, key, sim, players, drawnFrom}
+let reported = new Set();  // round ids already sent back
+let firstView = true;
+const turns = {};          // player id -> latest turn
+const lastSeq = {};        // player id -> newest seq seen
+
+function colourOf(playerId) {
+  const ids = Object.keys((side && side.people) || {}).sort((a, b) => a.localeCompare(b, 'sv', { numeric: true }));
+  return COLOURS[Math.max(0, ids.indexOf(playerId)) % COLOURS.length];
+}
+function nameOf(playerId) { return (side.people[playerId] || { name: '?' }).name; }
+function escape(text) { const span = document.createElement('span'); span.textContent = text; return span.innerHTML; }
+
+function onSide(view) {
+  if (view.kind === 'input') { onInput(view); return; }
+  side = view;
+  serverOffset = view.now - Date.now() / 1000;
+  if (!view.open) { location.href = '/screen'; return; }
+  const aRoundWeDoNotHave = firstView && view.phase === 'running';
+  firstView = false;
+  if (aRoundWeDoNotHave) { abandon(view.round); return; }
+  if (view.phase === 'running' && (!round || round.id !== view.round.id)) begin(view.round);
+  render();
+}
+
+function onInput(steering) {
+  const isNewer = !(steering.player in lastSeq) || steering.seq > lastSeq[steering.player];
+  if (!isNewer) return;
+  lastSeq[steering.player] = steering.seq;
+  turns[steering.player] = steering.turn;
+}
+
+function render() {
+  document.body.dataset.phase = side.phase;
+  const match = side.match || { rounds_played: 0 };
+  $('match').textContent = `Omgång ${Math.min(match.rounds_played + 1, 5)} av 5` + (side.median_rtt != null ? ` · ${side.median_rtt} ms` : '');
+  $('people').innerHTML = Object.entries(side.members).map(([id, member]) =>
+    `<span class="person${member.holding ? ' holding' : ''}"><i class="swatch" style="background:${colourOf(id)}"></i>${escape(nameOf(id))}</span>`
+  ).join('');
+  $('notice').textContent = side.notice || '';
+  const table = Object.entries(side.table || {}).sort((a, b) => b[1] - a[1]);
+  $('table').innerHTML = table.length ? 'Kvällens matcher: ' + table.map(([name, wins]) => `<span><b>${escape(name)}</b> ${wins}</span>`).join('') : '';
+  if (side.phase === 'results' && side.last_result) renderResult(side.last_result);
+}
+
+function renderResult(result) {
+  const places = [...result.order].reverse();
+  $('resultTitle').textContent = result.match_winners.length
+    ? `${result.match_winners.map(nameOf).join(' och ')} vinner matchen`
+    : `Omgång ${result.round_of_match} av 5`;
+  let place = 1;
+  $('places').innerHTML = places.map(group => {
+    const rows = group.map(id =>
+      `<span class="headline">${place}</span><span><i class="swatch" style="display:inline-block;vertical-align:middle;background:${colourOf(id)}"></i> ${escape(nameOf(id))}</span>` +
+      `<span>+${result.points[id]}</span><span>${result.match_points[id] || 0} p</span>`).join('');
+    place += group.length;
+    return rows;
+  }).join('');
+}
+
+function countdown() {
+  const counting = side && side.phase === 'countdown';
+  $('count').textContent = counting ? Math.max(0, Math.ceil(side.phase_ends - (Date.now() / 1000 + serverOffset))) : '';
+}
+
+// --- the round ------------------------------------------------------------
+
+function fitCanvas() {
+  const scale = Math.min((innerWidth * 0.94) / SideSim.FIELD.width, (innerHeight * 0.84) / SideSim.FIELD.height);
+  canvas.width = Math.round(SideSim.FIELD.width * scale * devicePixelRatio);
+  canvas.height = Math.round(SideSim.FIELD.height * scale * devicePixelRatio);
+  canvas.style.width = Math.round(SideSim.FIELD.width * scale) + 'px';
+  canvas.style.height = Math.round(SideSim.FIELD.height * scale) + 'px';
+  ink.setTransform(canvas.width / SideSim.FIELD.width, 0, 0, canvas.height / SideSim.FIELD.height, 0, 0);
+  headsCanvas.width = canvas.width; headsCanvas.height = canvas.height;
+  headsCanvas.style.width = canvas.style.width; headsCanvas.style.height = canvas.style.height;
+  heads.setTransform(canvas.width / SideSim.FIELD.width, 0, 0, canvas.height / SideSim.FIELD.height, 0, 0);
+}
+
+function begin(serverRound) {
+  for (const id of Object.keys(turns)) turns[id] = 0;
+  for (const id of Object.keys(lastSeq)) delete lastSeq[id];
+  fitCanvas();
+  const sim = SideSim.newRound(serverRound.players, serverRound.seed);
+  round = { id: serverRound.id, key: serverRound.key, sim, trails: sim.pens.map(pen => ({ x: pen.x, y: pen.y })) };
+  ink.fillStyle = getComputedStyle(document.body).getPropertyValue('--sheet');
+  ink.fillRect(0, 0, SideSim.FIELD.width, SideSim.FIELD.height);
+  lastFrame = performance.now();
+}
+
+function abandon(serverRound) {
+  // This page was reloaded mid-round: the round is lost and is played again.
+  if (serverRound && serverRound.key) report(serverRound.id, serverRound.key, []);
+}
+
+function report(roundId, key, order) {
+  if (reported.has(roundId)) return;
+  reported.add(roundId);
+  fetch('/api/side/result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, order }) });
+}
+
+let lastFrame = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  countdown();
+  if (!round || round.sim.over || side.phase !== 'running') { lastFrame = now; return; }
+  const sim = round.sim;
+  const before = sim.pens.map(pen => ({ x: pen.x, y: pen.y }));
+  SideSim.step(sim, turns, (now - lastFrame) / 1000);
+  lastFrame = now;
+  drawStep(sim, before);
+  if (sim.over) report(round.id, round.key, sim.out);
+}
+
+function drawStep(sim, before) {
+  ink.lineCap = 'round';
+  ink.lineWidth = SideSim.RULES.ink;
+  sim.pens.forEach((pen, index) => {
+    if (!SideSim.penIsDown(pen, sim.t)) return;
+    ink.strokeStyle = colourOf(pen.id);
+    ink.beginPath();
+    ink.moveTo(before[index].x, before[index].y);
+    ink.lineTo(pen.x, pen.y);
+    ink.stroke();
+  });
+  // The heads live on their own layer, so a pen in the air can be seen without leaving ink in its gap.
+  heads.clearRect(0, 0, SideSim.FIELD.width, SideSim.FIELD.height);
+  sim.pens.forEach(pen => {
+    if (!pen.alive) return;
+    heads.fillStyle = colourOf(pen.id);
+    heads.strokeStyle = '#16130f';
+    heads.lineWidth = 2;
+    heads.beginPath();
+    heads.arc(pen.x, pen.y, SideSim.RULES.ink * 0.9, 0, Math.PI * 2);
+    heads.fill();
+    heads.stroke();
+  });
+}
+
+// --- the stream -------------------------------------------------------------
+
+let stream = null, lastHeard = Date.now();
+function connect() {
+  if (stream) stream.close();
+  stream = new EventSource('/events');
+  stream.addEventListener('side', event => { lastHeard = Date.now(); onSide(JSON.parse(event.data)); });
+  stream.addEventListener('state', () => { lastHeard = Date.now(); });
+  stream.addEventListener('ping', () => { lastHeard = Date.now(); });
+}
+setInterval(() => { if (Date.now() - lastHeard > 12000) { lastHeard = Date.now(); connect(); } }, 2000);
+addEventListener('resize', () => { if (!round || round.sim.over) fitCanvas(); });
+connect();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
