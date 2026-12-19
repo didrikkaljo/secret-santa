@@ -12,7 +12,7 @@ import urllib.request
 import pytest
 
 import server
-from game import duel, powers
+from game import duel, powers, rounds
 from game import live as live_game
 from tests.helpers import BANKS, NAMES, TurnsInArrivalOrder, assert_line_is_consistent
 
@@ -376,6 +376,26 @@ def test_only_the_defender_picks_and_only_after_the_takeover(table):
     assert table.state["steal"]["duel"]["round"]["number"] == 1
 
 
+def test_the_referee_closes_a_round_nobody_answers_in_time_and_the_screens_can_count_down(table):
+    tokens = seated(table, 3)
+    ada, bo, cy = tokens
+    table.must(tokens[cy], "start")
+    for player in tokens:
+        table.must(tokens[player], "unwrap", photo=A_PHOTO)
+    table.must(tokens[bo], "steal", gift=1)
+    table.pass_time(10)
+    table.must(tokens[ada], "pick_duel", category="trivia")
+    shown = table.first_event()
+    assert shown["steal"]["duel"]["round"]["answer_by"] - shown["now"] == rounds.ANSWER_SECONDS
+    right = table.state["steal"]["duel"]["round"]["answer"]
+    table.must(tokens[bo], "answer", value=right)
+    table.pass_time(rounds.ANSWER_SECONDS)
+    closed = table.first_event()["steal"]["duel"]["round"]
+    assert closed["out_of_time"] and closed["winner"] == bo and closed["answers"] == {bo: right}
+    status, answer = table.play(tokens[ada], "answer", value=right)
+    assert status == 400
+
+
 def test_a_whole_game_runs_from_the_phones_without_a_host(table):
     tokens = seated(table, 4)
     ada, bo, cy, di = tokens
@@ -385,6 +405,7 @@ def test_a_whole_game_runs_from_the_phones_without_a_host(table):
     assert table.state["phase"] == "last_call"
 
     # Trivia on the phones: the answer and the other duelist's choice stay hidden until both have answered.
+    # Cy answers from the room: it decides nothing, and stays hidden too.
     table.must(tokens[bo], "steal", gift=1)
     table.pass_time(10)
     table.must(tokens[ada], "pick_duel", category="trivia")
@@ -394,14 +415,15 @@ def test_a_whole_game_runs_from_the_phones_without_a_host(table):
         assert right in asked["options"] and len(asked["options"]) == 4 and asked["answer"] is None
         wrong = next(option for option in asked["options"] if option != right)
         table.must(tokens[bo], "answer", value=right)
-        status, answer = table.play(tokens[cy], "answer", value=right)
-        assert status == 400 and "duellanterna" in answer["error"]
+        table.must(tokens[cy], "answer", value=right)
         hidden = table.first_event()["steal"]["duel"]["round"]
         assert hidden["answered"] == [bo] and hidden["answers"] is None and hidden["is_open"]
+        assert hidden["crowd_answered"] == [cy] and hidden["crowd"] is None
         table.clock.advance(1)
         table.must(tokens[ada], "answer", value=wrong)
         shown = table.first_event()["steal"]["duel"]["round"]
         assert shown["winner"] == bo and shown["answers"] == {bo: right, ada: wrong}
+        assert shown["crowd"] == {cy: right} and shown["crowd_right"] == [cy]
         if table.state["steal"]["duel"]["status"] == duel.RUNNING:
             table.must(tokens[di], "next_round")  # anyone can move the duel on
     assert table.state["steal"]["duel"]["winner"] == bo

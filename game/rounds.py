@@ -8,6 +8,13 @@ The two duelists answer on their phones and the rules judge, so nobody has to si
 - rock-paper-scissors: the usual rules; a draw is played again and does not count as a round;
 - 50/50: the others in the room vote on who matches the statement.
 
+A round answered on the phones lasts ANSWER_SECONDS, so nobody can sit on a question. When the time is up, a duelist
+who answered takes the round if the answer holds (a right answer, any guess, a real reaction, any pick); when nobody
+answered, the round counts and nobody takes it.
+
+In quiz and guesstimate rounds the room answers too, for stilpoäng: a right answer, or the room's closest guess.
+The room's answers decide nothing in the duel, and they can be given only while the round is open.
+
 An answer, a guess and the votes stay hidden until the round is closed.
 A tie goes to the defender: equally close guesses, and a duel that ends level.
 The host can still open a round and say who took it, to rescue a duel when a phone gives up.
@@ -37,6 +44,10 @@ CLOSEST_GUESS_SHOWN_SECONDS = 4.0
 FASTEST_HUMAN_REACTION_MS = 100
 SLOWEST_REACTION_MS = 5000
 
+# How long the duelists have to answer, from the moment the round opens.
+ANSWER_SECONDS = 30.0
+ANSWERED_BY_THE_ROOM_TOO = (duel.QUIZ, duel.GUESSTIMATE)
+
 ROCK, SCISSORS, PAPER = "sten", "sax", "påse"
 BEATS = {ROCK: SCISSORS, SCISSORS: PAPER, PAPER: ROCK}
 
@@ -61,6 +72,16 @@ def count_up_is_running(steal: Steal, now: float) -> bool:
     current = steal["duel"].get("round")
     has_a_count_up = current is not None and current.get("count_up") is not None
     return has_a_count_up and now < current["count_up"]["ends_at"]
+
+
+def time_is_up(steal: Steal, now: float) -> bool:
+    current = steal["duel"].get("round")
+    has_a_time_limit = current is not None and current["is_open"] and current.get("answer_by") is not None
+    return has_a_time_limit and now >= current["answer_by"]
+
+
+def the_room_may_answer(steal: Steal, player_id: str) -> bool:
+    return steal["duel"]["kind"] in ANSWERED_BY_THE_ROOM_TOO and not duel.is_duelist(steal, player_id)
 
 
 def is_a_guess(value: Any) -> bool:
@@ -127,12 +148,15 @@ def open_round(state: State, banks: dict[str, Any], rng: random.Random, now: flo
     if round_before is not None:
         played["closed_rounds"].append(round_before)  # kept so the screens can still show its answer
     played["rounds_opened"] = played.get("rounds_opened", played["rounds_played"]) + 1
+    answered_on_the_phones = played["kind"] in duel.ANSWERED_ON_THE_PHONES
     played["round"] = {
         "number": played["rounds_opened"],
         "winner": None,
         "is_open": True,
         "answers": {},
         "votes": {},
+        "crowd": {},
+        "answer_by": now + ANSWER_SECONDS if answered_on_the_phones else None,
         **asked,
     }
     return new
@@ -145,6 +169,9 @@ def submit_answer(state: State, player_id: str, value: Any, now: float, *, passi
     """One answer per duelist per round. The round is judged the moment the second answer arrives."""
     steal = _open_round_of(state)
     kind = steal["duel"]["kind"]
+    require(not time_is_up(steal, now), "Tiden är ute.")
+    if the_room_may_answer(steal, player_id):
+        return _answer_from_the_room(state, player_id, value, now)
     require(duel.is_duelist(steal, player_id), "Bara duellanterna svarar. Du får rösta i andra dueller.")
     require(kind in duel.ANSWERED_ON_THE_PHONES, "Den här ronden avgörs av de andras röster.")
     require(player_id not in steal["duel"]["round"]["answers"], "Du har redan svarat i den här ronden. Inga ångerknappar.")
@@ -157,6 +184,58 @@ def submit_answer(state: State, player_id: str, value: Any, now: float, *, passi
     if both_duelists_have_answered(new_steal):
         _judge_answers(new_steal, now)
     return new
+
+
+def _answer_from_the_room(state: State, player_id: str, value: Any, now: float) -> State:
+    steal = state["steal"]
+    require(player_id not in steal["duel"]["round"].get("crowd", {}), "Du har redan svarat. Nu får duellanterna svettas.")
+    value = _checked_answer(steal["duel"]["kind"], value)
+    new = copy.deepcopy(state)
+    new["steal"]["duel"]["round"].setdefault("crowd", {})[player_id] = {"value": value, "at": now}  # a round saved before the room could answer has none
+    return new
+
+
+def close_round_out_of_time(state: State, now: float) -> State:
+    """The referee's clock calls this when a round's time is up. See the module docstring for who takes it."""
+    steal = _open_round_of(state)
+    require(time_is_up(steal, now), "Tiden är inte ute än.")
+    new = copy.deepcopy(state)
+    new_steal = new["steal"]
+    answers = new_steal["duel"]["round"]["answers"]
+    if both_duelists_have_answered(new_steal):
+        _judge_answers(new_steal, now)
+        return new
+    only_one_answered = len(answers) == 1
+    in_time = next(iter(answers)) if only_one_answered else None
+    takes_it = in_time if in_time is not None and _answer_holds(new_steal, in_time) else None
+    _close_round(new_steal, takes_it)
+    new_steal["duel"]["round"]["out_of_time"] = True
+    return new
+
+
+def _answer_holds(steal: Steal, player_id: str) -> bool:
+    current = steal["duel"]["round"]
+    given = current["answers"][player_id]
+    kind = steal["duel"]["kind"]
+    if kind == duel.QUIZ:
+        return not given.get("passed") and is_the_right_answer(given["value"], current["answer"])
+    if kind == duel.REACTION:
+        return not is_a_false_start(given["value"])
+    return True
+
+
+def room_scorers(a_round: dict[str, Any], kind: str) -> list[str]:
+    """Who in the room earned a stilpoäng in a closed round: a right answer, or the room's closest guess."""
+    crowd = a_round.get("crowd") or {}
+    round_counts = not a_round["is_open"] and a_round.get("counted", True) and a_round.get("answer") is not None
+    if not crowd or not round_counts:
+        return []
+    answer = a_round["answer"]
+    if kind != duel.GUESSTIMATE:
+        return sorted(player for player, given in crowd.items() if is_the_right_answer(given["value"], answer))
+    off_by = {player: abs(given["value"] - answer) for player, given in crowd.items()}
+    closest = min(off_by.values())
+    return sorted(player for player, distance in off_by.items() if distance == closest)
 
 
 def _checked_answer(kind: str, value: Any) -> Any:

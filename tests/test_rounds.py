@@ -133,3 +133,81 @@ def test_guesses_are_two_numbers_for_the_two_duelists_in_a_guesstimate_round_onl
     trivia, _ = asked(duel.TRIVIA)
     with pytest.raises(RuleError, match="Bara en gissa siffran"):
         guessed(trivia, 1, 2)
+
+
+# --- the time limit -------------------------------------------------------------
+
+
+def test_a_round_answered_on_the_phones_has_thirty_seconds_and_a_vote_has_none():
+    quiz, _ = asked(duel.MATHS)
+    assert quiz["steal"]["duel"]["round"]["answer_by"] == rounds.ANSWER_SECONDS
+    vote, _ = asked(duel.FIFTY_FIFTY)
+    assert vote["steal"]["duel"]["round"]["answer_by"] is None
+
+
+def test_when_time_is_up_the_one_who_answered_right_takes_the_round():
+    state, (_, bo, _, _) = asked()
+    right = state["steal"]["duel"]["round"]["answer"]
+    state = rounds.submit_answer(state, bo, right, now=5.0)
+    with pytest.raises(RuleError, match="inte ute"):
+        rounds.close_round_out_of_time(state, now=29.0)
+    state = rounds.close_round_out_of_time(state, now=30.0)
+    closed = state["steal"]["duel"]["round"]
+    assert closed["winner"] == bo and closed["out_of_time"] and not closed["is_open"]
+    assert state["steal"]["duel"]["score"] == {bo: 1}
+
+
+def test_a_wrong_answer_alone_takes_nothing_when_time_is_up():
+    state, (_, bo, _, _) = asked()
+    state = rounds.close_round_out_of_time(rounds.submit_answer(state, bo, "fel", now=5.0), now=30.0)
+    assert state["steal"]["duel"]["round"]["winner"] is None and state["steal"]["duel"]["rounds_played"] == 1
+
+
+def test_when_nobody_answered_in_time_the_round_counts_and_nobody_takes_it():
+    state, _ = asked()
+    state = rounds.close_round_out_of_time(state, now=30.0)
+    assert state["steal"]["duel"]["round"]["winner"] is None and state["steal"]["duel"]["rounds_played"] == 1
+
+
+def test_an_answer_after_the_time_is_up_is_refused():
+    state, (_, bo, _, _) = asked()
+    with pytest.raises(RuleError, match="Tiden är ute"):
+        rounds.submit_answer(state, bo, "42", now=rounds.ANSWER_SECONDS)
+
+
+# --- the room answers too -----------------------------------------------------
+
+
+def test_the_room_answers_a_quiz_without_deciding_the_round():
+    state, (ada, bo, cy, di) = asked()
+    right = state["steal"]["duel"]["round"]["answer"]
+    state = rounds.submit_answer(state, cy, right, now=1.0)
+    state = rounds.submit_answer(state, di, "fel", now=1.0)
+    current = state["steal"]["duel"]["round"]
+    assert current["is_open"] and current["answers"] == {}
+    with pytest.raises(RuleError, match="redan svarat"):
+        rounds.submit_answer(state, cy, right, now=2.0)
+    state = rounds.submit_answer(rounds.submit_answer(state, bo, "fel", now=3.0), ada, "fel", now=4.0)
+    closed = state["steal"]["duel"]["round"]
+    assert closed["winner"] is None and rounds.room_scorers(closed, duel.QUIZ) == [cy]
+
+
+def test_the_closest_guess_in_the_room_scores_in_a_guesstimate():
+    state, (ada, bo, cy, di) = asked(duel.GUESSTIMATE)
+    answer = state["steal"]["duel"]["round"]["answer"]
+    state = rounds.submit_answer(state, cy, answer + 1, now=1.0)
+    state = rounds.submit_answer(state, di, answer + 5, now=1.0)
+    state = rounds.submit_answer(rounds.submit_answer(state, bo, answer, now=2.0), ada, answer, now=3.0)
+    assert rounds.room_scorers(state["steal"]["duel"]["round"], duel.GUESSTIMATE) == [cy]
+
+
+def test_nobody_in_the_room_scores_while_the_round_is_open():
+    state, (_, _, cy, _) = asked()
+    state = rounds.submit_answer(state, cy, state["steal"]["duel"]["round"]["answer"], now=1.0)
+    assert rounds.room_scorers(state["steal"]["duel"]["round"], duel.QUIZ) == []
+
+
+def test_the_room_does_not_answer_rock_paper_scissors():
+    state, (_, _, cy, _) = asked(duel.ROCK_PAPER_SCISSORS)
+    with pytest.raises(RuleError, match="duellanterna"):
+        rounds.submit_answer(state, cy, rounds.ROCK, now=1.0)

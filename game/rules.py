@@ -16,7 +16,7 @@ import copy
 import random
 from typing import Any
 
-from game import bets, duel, gift_names
+from game import bets, duel, gift_names, rounds
 from game.errors import require
 
 State = dict[str, Any]
@@ -343,10 +343,21 @@ def _log_settled_steal(state: State, steal: dict[str, Any], *, stealer_won: bool
         "revenge": is_revenge,
         "stage_votes": dict(played.get("votes", {})) if played.get("kind") == duel.STAGE else {},
         "fastest_reaction": _fastest_reactions(played),
+        "room_right": _room_right(played),
         "bets": {} if shielded else bets.bets_that_count(steal),
     }
     log.append(settled)
     return settled
+
+
+def _room_right(played: dict[str, Any]) -> dict[str, int]:
+    """How many rounds each player in the room got right while watching the duel."""
+    rounds_played = [*played.get("closed_rounds", []), *([played["round"]] if played.get("round") else [])]
+    right: dict[str, int] = {}
+    for each_round in rounds_played:
+        for player_id in rounds.room_scorers(each_round, played["kind"]):
+            right[player_id] = right.get(player_id, 0) + 1
+    return right
 
 
 def _fastest_reactions(played: dict[str, Any]) -> dict[str, float]:

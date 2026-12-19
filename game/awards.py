@@ -22,6 +22,7 @@ POINTS = {
     "quick": 1,  # a reaction under QUICK_REACTION_MS
     "hattrick": 3,  # three duels won in a row
     "right_bet": 1,  # backed the winner of a duel you were watching
+    "room_right": 1,  # each round answered right (or guessed closest) from the room
 }
 QUICK_REACTION_MS = 250
 HATTRICK = 3
@@ -56,6 +57,8 @@ def style(state: State) -> dict[str, Any]:
         for bettor, backed in settled.get("bets", {}).items():
             if backed == winner:
                 points[bettor] += POINTS["right_bet"]
+        for player_id, rounds_right in settled.get("room_right", {}).items():
+            points[player_id] += POINTS["room_right"] * rounds_right
         in_a_row[winner] += 1
         in_a_row[loser] = 0
         if in_a_row[winner] == HATTRICK:
@@ -86,6 +89,9 @@ def awards(state: State) -> list[dict[str, Any]]:
     for settled in duels:
         for player_id, reaction_ms in settled["fastest_reaction"].items():
             fastest[player_id] = min(reaction_ms, fastest.get(player_id, reaction_ms))
+    room_right: Counter[str] = Counter()
+    for settled in duels:
+        room_right.update(settled.get("room_right", {}))
     never_tried = [player_id for player_id in state["players"] if attempts[player_id] == 0]
 
     def most(counts: Counter[str]) -> list[str]:
@@ -104,6 +110,7 @@ def awards(state: State) -> list[dict[str, Any]]:
         ("😈", "Hämnaren", most(revenges), "snodde tillbaka sitt eget paket"),
         ("🔮", "Kvällens orakel", most(right_bets), "satsade rätt flest gånger"),
         ("🐴", "Satsade på fel häst", most(wrong_bets), "satsade fel flest gånger"),
+        ("🤓", "Soffexperten", most(room_right), "flest rätt från publiken"),
         ("🕊️", "Pacifisten", sorted(never_tried) if log else [], "försökte aldrig stjäla något"),
     ]
     return [

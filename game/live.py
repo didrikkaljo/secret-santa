@@ -300,13 +300,17 @@ class LiveGame:
     # --- the referee's clock ------------------------------------------------
 
     def tick(self) -> None:
-        """Moves the gifts once a duel's result has been on the screens long enough. Nothing else runs on a clock."""
+        """Closes a round whose time is up, and moves the gifts once a duel's result has been on the screens long
+        enough. Nothing else runs on a clock."""
         with self.lock:
             steal = self.state["steal"]
             if steal is None:
                 self._first_seen.clear()
                 return
             now = self.clock()
+            if rounds.time_is_up(steal, now):
+                self._commit(rounds.close_round_out_of_time(self.state, now), "round ran out of time")
+                return
             result_is_on_the_screens = duel.duel_is_finished(steal) and not rounds.count_up_is_running(steal, now)
             result_has_been_shown = result_is_on_the_screens and self._has_lasted(
                 ("result", steal["id"], bool(steal.get("rematched"))), self.result_pause, now

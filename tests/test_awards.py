@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import random
 
-from game import awards, duel, phone_duel, public_view, rules
-from tests.helpers import BANKS, all_unwrapped, decide_steal
+from game import awards, duel, phone_duel, public_view, rounds, rules
+from tests.helpers import BANKS, all_unwrapped, begin, decide_steal, start_steal
 
 AFTER_THE_TAKEOVER = 100.0
 
@@ -78,3 +78,18 @@ def test_the_awards_reach_the_screens_only_when_the_game_has_ended():
     titles = {award["title"]: award["players"] for award in public_view.public_view(state)["awards"]}
     assert titles["Kvällens tjuv"] == [bo] and titles["Största offret"] == [ada]
     assert sorted(titles["Pacifisten"]) == sorted([ada, cy])
+
+
+def test_a_right_answer_from_the_room_is_worth_a_stilpoang_and_the_most_make_the_couch_expert():
+    state, (ada, bo, cy, di) = all_unwrapped(4)
+    state = rounds.open_round(begin(start_steal(state, bo, 1, kind=duel.MATHS)), BANKS, random.Random(1))
+    for seed in (2, 3):
+        right = state["steal"]["duel"]["round"]["answer"]
+        state = rounds.submit_answer(state, cy, right, now=1.0)
+        state = rounds.submit_answer(rounds.submit_answer(state, bo, right, now=2.0), ada, "fel", now=3.0)
+        if not duel.duel_is_finished(state["steal"]):
+            state = rounds.open_round(state, BANKS, random.Random(seed))
+    state = rules.resolve_steal(state)
+    assert state["log"][-1]["room_right"] == {cy: 2}
+    assert awards.style(state)["points"][cy] == 2 * awards.POINTS["room_right"]
+    assert any(award["title"] == "Soffexperten" and award["players"] == [cy] for award in awards.awards(state))

@@ -119,8 +119,8 @@ def _public_duel(full: dict[str, Any]) -> dict[str, Any]:
         "subject": full.get("subject"),
         "score": dict(full["score"]),
         "rounds_played": full["rounds_played"],
-        "round": _public_round(full["round"]) if full["round"] else None,
-        "closed_rounds": [_public_round(closed) for closed in full["closed_rounds"]],
+        "round": _public_round(full["round"], full["kind"]) if full["round"] else None,
+        "closed_rounds": [_public_round(closed, full["kind"]) for closed in full["closed_rounds"]],
     }
 
 
@@ -129,9 +129,10 @@ def _public_votes(votes: dict[str, str], *, shown_in_full: bool) -> dict[str, An
     return {"voted": sorted(votes), "votes": dict(votes) if shown_in_full else None}
 
 
-def _public_round(full: dict[str, Any]) -> dict[str, Any]:
+def _public_round(full: dict[str, Any], kind: str) -> dict[str, Any]:
     round_is_closed = not full["is_open"]
     answers = full.get("answers", {})
+    crowd = full.get("crowd", {})
     return {
         "number": full["number"],
         "question": full["question"],
@@ -143,6 +144,11 @@ def _public_round(full: dict[str, Any]) -> dict[str, Any]:
         "counted": full.get("counted", True),
         "answer": full["answer"] if round_is_closed else None,
         "answered": sorted(answers),
+        "answer_by": full.get("answer_by"),
+        "out_of_time": full.get("out_of_time", False),
+        "crowd_answered": sorted(crowd),
+        "crowd": {player: given["value"] for player, given in crowd.items()} if round_is_closed else None,
+        "crowd_right": rounds.room_scorers(full, kind) if round_is_closed else [],
         "answers": {player: given["value"] for player, given in answers.items()} if round_is_closed else None,
         "passed": sorted(player for player, given in answers.items() if given.get("passed")) if round_is_closed else None,
         **_public_votes(full.get("votes", {}), shown_in_full=round_is_closed),
