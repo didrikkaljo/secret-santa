@@ -294,3 +294,13 @@ def test_a_failed_move_changes_nothing():
     with pytest.raises(RuleError):
         unwrap(state, bo)
     assert repr(state) == snapshot
+
+
+def test_the_others_are_told_who_said_they_are_done():
+    from game import public_view
+
+    state, (ada, bo, cy) = all_unwrapped(3)
+    state = rules.stop_stealing(state, ada)
+    shown = public_view.public_view(state)
+    assert shown["last_done"]["player"] == ada and shown["players"][0]["said_done"]
+    assert rules.stop_stealing(state, bo)["last_done"]["id"] == shown["last_done"]["id"] + 1

@@ -11,7 +11,8 @@
 <style>
 :root{--bg:#0a1f15;--panel:#12301f;--line:#24503a;--ink:#fff8ea;--muted:#b9cdbf;--red:#e0233f;--gold:#e7b84f;--blue:#3ccf7a;--green:#3ccf7a}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;cursor:default}
 body{background:
   radial-gradient(60vw 40vw at 85% -10%, rgba(224,35,63,.22), transparent 60%),
   radial-gradient(50vw 40vw at -10% 110%, rgba(231,184,79,.12), transparent 60%),
@@ -38,6 +39,21 @@ body::after{background-size:260px 220px;opacity:.18;animation-duration:46s;filte
 .power-banner .mono{color:#c9b8ff;font-size:2vh}
 @keyframes power-in{from{transform:translate(-50%,-50%) scale(.3) rotate(-8deg);opacity:0}}
 @keyframes power-spin{to{transform:rotate(12deg) scale(1.08)}}
+/* the end screen: the gifts on the left, the awards on the right */
+.finale{flex:1;display:grid;grid-template-columns:1fr 34vw;gap:2vw;min-height:0}
+.finale .wall{min-height:0}
+.prizes{background:var(--panel);border:1px solid var(--line);border-radius:2vh;padding:2vh;overflow:hidden;display:flex;flex-direction:column;gap:1.1vh;position:relative}
+.prizes::before{content:'';position:absolute;left:0;right:0;top:0;height:1vh;background:repeating-linear-gradient(-45deg,var(--red) 0 1.4vh,#fff 1.4vh 2.8vh)}
+.champion{display:flex;align-items:center;gap:1.6vh;padding:1.2vh;border-radius:1.6vh;background:linear-gradient(135deg,rgba(231,184,79,.25),transparent);box-shadow:0 0 0 .25vh var(--gold)}
+.champion .face{border-color:var(--gold)}
+.champion-name{font-size:4.4vh;color:var(--gold)}
+.award{display:flex;align-items:center;gap:1.4vh;animation:pop .5s cubic-bezier(.2,.9,.3,1.3) both}
+.award:nth-child(n+3){animation-delay:.15s}.award:nth-child(n+5){animation-delay:.3s}.award:nth-child(n+7){animation-delay:.45s}
+.award-icon{font-size:4.4vh;width:6vh;text-align:center;flex:none}
+.award-title{font:700 2.9vh/1.05 'Mountains of Christmas',Georgia,serif;color:var(--gold)}
+.award-who{font-size:2.3vh;font-weight:900}
+.award-why{font-size:1.7vh;color:var(--muted);font-weight:700}
+.power-banner.feat{background:linear-gradient(135deg,#7a1020,#1a1236 60%,#16422b);box-shadow:0 0 0 .5vh var(--gold),0 0 12vh rgba(231,184,79,.55)}
 /* who the duelists are, from personas.json */
 .persona{margin-top:.8vh;line-height:1.3}
 .persona .tagline{font:700 3.1vh/1.15 'Mountains of Christmas',Georgia,serif;color:var(--gold)}
@@ -199,6 +215,7 @@ const QUIPS = {
   stealWon: ['Julandan har lämnat rummet.', 'Så går det när man litar på familjen.', 'Tomten antecknar.'],
   stealDefended: ['Den här gången.', 'Paketet stannar hemma.', 'Försvaret håller. För nu.'],
   triedSteal: ['Försökte.', 'Snyggt försök.', 'Nästan.'],
+  saidDone: ['Nöjd med sitt paket. Eller rädd.', 'Ett ovanligt fall av julanda.', 'Någon har gett upp. Eller vuxit upp.'],
 };
 /* A year is written 1492, not "1 492 år": a guesstimate asked in years with an answer that is a year. */
 const isAYear = r => Boolean(r) && ['år', 'årtal'].includes(r.unit);  // the banks ask years only as "Vilket år…?"
@@ -218,7 +235,7 @@ function render(){
     : view.phase === 'ended' ? finale()
     : view.steal ? duel()
     : table();
-  root.innerHTML = header() + screen + powerBanner();
+  root.innerHTML = header() + screen + powerBanner() + featBanner();
   paintCountUp();
 }
 
@@ -262,7 +279,9 @@ const stealsLeft = p => p.steal_attempts_left || 0;
 const isLocked = g => (g.times_stolen || 0) >= 2;
 function stillStealing(){
   const left = view.players.filter(p => stealsLeft(p) > 0);
-  return left.length ? 'Kan stjäla: ' + left.map(p => `${esc(p.name)} (${stealsLeft(p)})`).join(', ') : '';
+  const done = view.players.filter(p => stealsLeft(p) === 0);
+  return [left.length ? 'Kan stjäla: ' + left.map(p => `${esc(p.name)} (${stealsLeft(p)})`).join(', ') : '',
+          done.length ? 'Klara ✅ ' + done.map(p => esc(p.name)).join(', ') : ''].filter(Boolean).join(' · ');
 }
 
 function lobby(){
@@ -294,6 +313,7 @@ function table(){
     ${view.line.length ? steps : `<div class="empty" style="flex:none;padding:3vh;font-size:2.4vh">Alla har öppnat. ${pickOne(QUIPS.allOpened, view.gifts.length)}</div>`}
     ${afterThose.length ? `<h2 class="mono" style="margin-top:1vh">Sedan</h2>` : ''}
     <div class="queue">${afterThose.slice(0, 9).map((p, i) => `<div class="q">${face(p, 'width:4.6vh')}<span>${esc(p.name)}</span><span class="num">${i + 4}</span></div>`).join('')}</div>
+    ${leaderboard(4)}
   </div>`;
   const cards = view.gifts.map(g => {
     const holder = player(g.holder);
@@ -315,14 +335,35 @@ function lastSteal(){
   return `<div class="ticker">Senaste stölden: <b>${esc(nameOf(last.stealer))}</b> ${what}</div>`;
 }
 
+/* Stilpoäng: the top of the list, for the queue panel and the end screen. */
+const pointsOf = id => (view.style && view.style.points[id]) || 0;
+function leaderboard(howMany){
+  const ranked = [...view.players].sort((a, b) => pointsOf(b.id) - pointsOf(a.id)).slice(0, howMany);
+  const anyPoints = ranked.some(p => pointsOf(p.id) > 0);
+  if (!anyPoints) return '';
+  return `<h2 class="mono" style="margin-top:1vh">⭐ Stilpoäng</h2><div class="queue">${ranked.map((p, i) =>
+    `<div class="q">${face(p, 'width:4.6vh')}<span>${esc(p.name)}</span><span class="num ${i === 0 ? 'do' : ''}">${pointsOf(p.id)}</span></div>`).join('')}</div>`;
+}
+
 function finale(){
   const cards = view.players.filter(p => p.gift !== null).sort((a, b) => a.gift - b.gift).map(p => {
     const g = giftN(p.gift);
     return `<div class="gift"><img src="${photo(esc(g.photo))}" alt=""><div class="tagn display">${g.number}</div>
       <div class="holder">${face(p, 'width:5.4vh')}<span>${esc(p.name)}</span></div></div>`;
   }).join('');
-  return `<div class="wall" style="flex:1"><h2 class="mono">Vem går hem med vad · byten görs inte, det finns inga kvitton</h2>
-    <div class="final" style="--cols:${columnsFor(view.gifts.length)}">${cards}</div></div>`;
+  const prizes = (view.awards || []).map(award => `<div class="award"><div class="award-icon">${award.icon}</div>
+    <div><div class="award-title">${esc(award.title)}</div><div class="award-who">${award.players.map(id => esc(nameOf(id))).join(' & ')}</div>
+    <div class="award-why">${esc(award.why)}</div></div></div>`).join('');
+  const ranked = [...view.players].sort((a, b) => pointsOf(b.id) - pointsOf(a.id));
+  const champion = ranked.length && pointsOf(ranked[0].id) > 0 ? ranked[0] : null;
+  return `<div class="finale">
+    <div class="wall"><h2 class="mono">Vem går hem med vad · byten görs inte, det finns inga kvitton</h2>
+      <div class="final" style="--cols:${columnsFor(view.gifts.length)}">${cards}</div></div>
+    <div class="prizes"><h2 class="mono">🏆 Kvällens priser</h2>
+      ${champion ? `<div class="champion">${face(champion, 'width:9vh')}<div><div class="mono">Flest stilpoäng</div>
+        <div class="display champion-name">${esc(champion.name)}</div><div class="award-why">${pointsOf(champion.id)} stilpoäng</div></div></div>` : ''}
+      ${prizes || '<div class="award-why">Inga priser i år. Ni var för snälla.</div>'}</div>
+  </div>`;
 }
 
 /* ---- a steal is running ---- */
@@ -563,7 +604,43 @@ function runCountUp(){
 }
 
 /* ---------------- takeover and sound cues ---------------- */
+/* Revenge and a hattrick get a banner of their own, for a few seconds after the steal is settled. */
+const FEAT_SECONDS = 6;
+let feat = null, featEnd = null;
+function featBanner(){
+  if (!feat || Date.now() > feat.until) return '';
+  return `<div class="power-banner feat"><div class="power-icon">${feat.icon}</div>
+    <div><div class="mono">${feat.kicker}</div><div class="display power-title">${feat.title}</div>
+    <div class="power-detail">${feat.detail}</div></div></div>`;
+}
+function celebrate(icon, kicker, title, detail){
+  feat = {icon, kicker, title, detail, until: Date.now() + FEAT_SECONDS * 1000};
+  clearTimeout(featEnd);
+  featEnd = setTimeout(render, FEAT_SECONDS * 1000 + 100);
+  Challenger.fx.sting(0, 160); Challenger.fx.impact(.1, 1.2);
+}
+function noticeFeats(now, before){
+  if (!before) return;
+  const said = now.last_done, saidBefore = before.last_done;
+  const someoneJustSaidDone = said && (!saidBefore || saidBefore.id !== said.id);
+  if (someoneJustSaidDone && now.phase !== 'ended') {
+    feat = {icon: '✅', kicker: 'Klar', title: `${esc(nameOf(said.player))} stjäl inte mer`, detail: pickOne(QUIPS.saidDone, said.id), until: Date.now() + 4000};
+    clearTimeout(featEnd); featEnd = setTimeout(render, 4100);
+    return;
+  }
+  const settled = now.last_steal;
+  const isNewlySettled = settled && (!before.last_steal || before.last_steal.id !== settled.id);
+  if (isNewlySettled && settled.revenge) {
+    celebrate('😈', 'Hämnd!', `${esc(nameOf(settled.stealer))} tar tillbaka sitt paket!`, `${esc(nameOf(settled.owner))} fick det bara låna. +3 stilpoäng`);
+    return;
+  }
+  const runsBefore = (before.style && before.style.in_a_row) || {}, runsNow = (now.style && now.style.in_a_row) || {};
+  const hattrick = Object.keys(runsNow).find(id => runsNow[id] === 3 && runsBefore[id] !== 3);
+  if (hattrick) celebrate('🔥', 'Hattrick!', `${esc(nameOf(hattrick))} har vunnit tre dueller i rad!`, 'Någon måste stoppa hen. +3 stilpoäng');
+}
+
 function reactTo(now, before){
+  noticeFeats(now, before);
   const powerWasJustUsed = now.last_power && (!before || !before.last_power || before.last_power.id !== now.last_power.id);
   if (powerWasJustUsed) { Challenger.fx.glitch(0, .7); Challenger.fx.impact(.15, 1); }
   const s = now.steal;

@@ -1,7 +1,7 @@
 import json
 import random
 
-from game import duel, public_view, rounds
+from game import duel, host_actions, public_view, rounds, rules
 from tests.helpers import BANKS, all_unwrapped, begin, start_steal
 
 
@@ -82,3 +82,11 @@ def test_the_view_is_a_copy():
     public_view.public_view(state)["players"][0]["name"] = "changed"
     public_view.host_view(state)["players"][ids[0]]["name"] = "changed"
     assert state["players"][ids[0]]["name"] == "Ada"
+
+
+def test_a_winner_declared_before_the_duel_was_picked_can_still_be_shown():
+    state, (_, bo, _, _) = all_unwrapped(4)
+    state = rules.start_steal(state, bo, 1, random.Random(1), 0.0)
+    state = host_actions.declare_duel_winner(state, bo)
+    shown = public_view.public_view(state)["steal"]["duel"]
+    assert shown["winner"] == bo and shown["score"] == {} and shown["closed_rounds"] == []

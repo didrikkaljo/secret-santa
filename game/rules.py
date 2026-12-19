@@ -55,6 +55,7 @@ def new_game() -> State:
         "used_task_ids": [],
         "used_animals": [],
         "used_trivia_ids": [],
+        "log": [],  # every settled steal, oldest first: what style points and the awards are counted from
     }
 
 
@@ -280,12 +281,14 @@ def resolve_steal(state: State) -> State:
         hand_gift_over(new, steal["gift"], steal["stealer"])
         stolen_gift = new["gifts"][str(steal["gift"])]
         stolen_gift["times_stolen"] = stolen_gift.get("times_stolen", 0) + 1
+    settled = _log_settled_steal(new, steal, stealer_won=stealer_won, shielded=False)
     new["last_steal"] = {
         "id": steal["id"],
         "stealer": steal["stealer"],
         "owner": steal["owner"],
         "gift": steal["gift"],
         "stealer_won": stealer_won,
+        "revenge": settled["revenge"],
     }
     new["steal"] = None
     _thaw_one_steal(new)
@@ -306,10 +309,54 @@ def bounce_steal(state: State) -> State:
         "stealer_won": False,
         "shielded": True,
     }
+    _log_settled_steal(new, steal, stealer_won=False, shielded=True)
     new["steal"] = None
     _thaw_one_steal(new)
     _end_when_nobody_can_steal(new)
     return new
+
+
+def took_it_from_them_earlier(log: list[dict[str, Any]], gift_number: int, taker_id: str, from_id: str) -> bool:
+    return any(
+        earlier["gift"] == gift_number and earlier["stealer_won"] and earlier["stealer"] == taker_id and earlier["owner"] == from_id
+        for earlier in log
+    )
+
+
+def _log_settled_steal(state: State, steal: dict[str, Any], *, stealer_won: bool, shielded: bool) -> dict[str, Any]:
+    """Changes the state in place. Revenge: the stealer wins back a gift this owner once stole from them."""
+    log = state.setdefault("log", [])
+    played = steal["duel"]
+    is_revenge = stealer_won and took_it_from_them_earlier(log, steal["gift"], steal["owner"], steal["stealer"])
+    settled = {
+        "steal": steal["id"],
+        "stealer": steal["stealer"],
+        "owner": steal["owner"],
+        "gift": steal["gift"],
+        "stealer_won": stealer_won,
+        "shielded": shielded,
+        "category": duel.category_of(played) if played.get("kind") else None,
+        "revenge": is_revenge,
+        "stage_votes": dict(played.get("votes", {})) if played.get("kind") == duel.STAGE else {},
+        "fastest_reaction": _fastest_reactions(played),
+    }
+    log.append(settled)
+    return settled
+
+
+def _fastest_reactions(played: dict[str, Any]) -> dict[str, float]:
+    """Each duelist's best real reaction in a reaction duel; false starts do not count."""
+    if played.get("kind") != duel.REACTION:
+        return {}
+    rounds_played = [*played.get("closed_rounds", []), *([played["round"]] if played.get("round") else [])]
+    fastest: dict[str, float] = {}
+    for each_round in rounds_played:
+        for player_id, given in each_round.get("answers", {}).items():
+            reaction_ms = given["value"]
+            is_a_real_reaction = reaction_ms is not None and reaction_ms >= 100
+            if is_a_real_reaction and reaction_ms < fastest.get(player_id, float("inf")):
+                fastest[player_id] = reaction_ms
+    return fastest
 
 
 def _thaw_one_steal(state: State) -> None:
@@ -327,6 +374,8 @@ def stop_stealing(state: State, player_id: str) -> State:
     require(has_steal_attempt_left(player), "Du är redan klar.")
     new = copy.deepcopy(state)
     new["players"][player_id]["steal_attempts_left"] = 0
+    new["players"][player_id]["said_done"] = True
+    new["last_done"] = {"id": (state.get("last_done") or {}).get("id", 0) + 1, "player": player_id}  # for the others' screens
     _end_when_nobody_can_steal(new)
     return new
 

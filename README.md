@@ -95,7 +95,12 @@ Settings, all optional, as environment variables:
    - **Julkaos:** alla paket blandas mellan alla som har ett. Låsta och frysta paket ligger kvar.
    - **Byteshandel:** byt paket mellan två andra spelare.
 6. **En vunnen stöld** byter paketen. Om den som stal inte hade något paket än tar försvararen dennes plats i kön.
-7. **Slutet.** När sista paketet är öppnat blir det automatiskt sista chansen. Den som inte vill stjäla mer trycker
+7. **Stilpoäng och priser.** Utöver paketen samlar alla stilpoäng: lyckad stöld 2, försvarat paket 2, hämnd (att sno
+   tillbaka sitt eget paket) 3 extra, en sköld som studsar 1, varje röst i en scenduell 1, en reaktion under 250 ms 1,
+   och tre vunna dueller i rad (hattrick) 3. TV:n visar topplistan under spelet och en banner vid hämnd och hattrick.
+   På slutskärmen delas priserna ut: flest stilpoäng, Kvällens tjuv, Mest girig, Största offret, Försvarsmuren,
+   Kvällens skådespelare, Snabbast i stan, Hämnaren och Pacifisten.
+8. **Slutet.** När sista paketet är öppnat blir det automatiskt sista chansen. Den som inte vill stjäla mer trycker
    **Jag är klar**. När ingen har några stölder kvar slutar spelet, och storskärmen visar vem som går hem med vad.
 
 ## When something goes wrong

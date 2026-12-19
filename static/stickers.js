@@ -74,6 +74,8 @@ function open(file, longestSide){
       <div class="pe-hint">Dra med ett finger. Nyp med två för att ändra storlek och vrida.</div>
       <div class="pe-bar"><button data-act="cancel">Avbryt</button><button data-act="done" class="done">Klar 🎄</button></div>`;
     document.body.appendChild(root);
+    const scrollingBefore = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';   // the page behind must not scroll while a finger edits the photo
     const view = root.querySelector('canvas');
     view.width = width; view.height = height;
     const context = view.getContext('2d');
@@ -183,7 +185,7 @@ function open(file, longestSide){
     view.addEventListener('pointerup', letGo);
     view.addEventListener('pointercancel', letGo);
 
-    function finish(result){ root.remove(); resolve(result); }
+    function finish(result){ document.body.style.overflow = scrollingBefore; root.remove(); resolve(result); }
 
     root.addEventListener('click', e => {
       const button = e.target.closest('button');

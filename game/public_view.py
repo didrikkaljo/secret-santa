@@ -14,7 +14,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from game import duel, powers, rules
+from game import awards, duel, powers, rules
 
 State = dict[str, Any]
 
@@ -34,6 +34,9 @@ def public_view(state: State) -> dict[str, Any]:
         "steal": _public_steal(state["steal"]),
         "last_steal": copy.deepcopy(state["last_steal"]),
         "last_power": copy.deepcopy(state.get("last_power")),
+        "last_done": copy.deepcopy(state.get("last_done")),
+        "style": awards.style(state),
+        "awards": awards.awards(state) if state["phase"] == rules.ENDED else None,
     }
 
 
@@ -84,6 +87,9 @@ def _public_steal(steal: dict[str, Any] | None) -> dict[str, Any] | None:
 
 def _public_duel(full: dict[str, Any]) -> dict[str, Any]:
     shown = {"kind": full["kind"], "status": full["status"], "winner": full["winner"]}
+    decided_before_any_duel_was_picked = full["kind"] is None  # the host declared a winner by hand
+    if decided_before_any_duel_was_picked:
+        return shown | {"subject": None, "score": {}, "rounds_played": 0, "round": None, "closed_rounds": []}
     if full["kind"] == duel.STAGE:
         vote_is_over = full["status"] == duel.FINISHED
         return shown | {"task": dict(full["task"]), **_public_votes(full.get("votes", {}), shown_in_full=vote_is_over)}

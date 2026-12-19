@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Secret Santa · förjul</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -10,8 +10,13 @@
 <style>
 :root{--bg:#0a1f15;--panel:#12301f;--panel-2:#173d28;--line:#24503a;--ink:#fff8ea;--muted:#b9cdbf;--red:#c8102e;--gold:#e7b84f;--green:#3ccf7a;--snow:#ffffff}
 *{box-sizing:border-box;margin:0;padding:0}
-html{background:radial-gradient(120% 80% at 50% -10%,#16422b 0%,var(--bg) 55%,#06130d 100%) fixed;min-height:100%}
-body{color:var(--ink);font:600 17px/1.45 Nunito,system-ui,-apple-system,sans-serif;min-height:100vh}
+html{background:radial-gradient(120% 80% at 50% -10%,#16422b 0%,var(--bg) 55%,#06130d 100%) fixed;min-height:100%;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
+/* a game, not a document: no double-tap zoom, no sideways drift, no pull-to-refresh, no grey tap flash */
+body{color:var(--ink);font:600 17px/1.45 Nunito,system-ui,-apple-system,sans-serif;min-height:100vh;overflow-x:hidden;
+  overscroll-behavior:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn,.tag,h1,h2,.pad,.face,.thumb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+img{max-width:100%}
 /* falling snow: two layers of dots drifting at different speeds; behind everything, and never in the way of a tap */
 body::before,body::after{content:'';position:fixed;inset:-100% 0 0 0;pointer-events:none;z-index:0;
   background-image:radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent 51%),radial-gradient(3px 3px at 90px 80px,#fff 50%,transparent 51%),
@@ -89,6 +94,14 @@ li .mini{width:auto;margin:0;padding:8px 14px;font-size:15px}
 .pad.go{background:var(--green);color:#03170b}
 .pad.done{background:rgba(0,0,0,.25);color:var(--ink)}
 .locked{color:var(--muted);font-size:14px;font-weight:800}
+/* something to fiddle with while waiting: a tap on the background throws snow and stars */
+.spark{position:fixed;z-index:50;pointer-events:none;font-size:22px;line-height:1;transform:translate(-50%,-50%);
+  animation:spark .9s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes spark{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--turn)) scale(.4);opacity:0}}
+.fidget-note{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;pointer-events:none;
+  background:rgba(0,0,0,.75);color:var(--gold);font-weight:800;padding:10px 16px;border-radius:99px;white-space:nowrap;animation:fidget-note 2.6s ease forwards}
+@keyframes fidget-note{0%{opacity:0;transform:translate(-50%,10px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.spark{animation-duration:.01s}}
 </style>
 </head>
 <body>
@@ -221,7 +234,9 @@ function connect(){
   stream.addEventListener('ping', e => { heard(); catchUpIfBehind(JSON.parse(e.data).version); });
   stream.addEventListener('state', e => {
     heard();
+    const before = view;
     view = JSON.parse(e.data);
+    noticeDone(view, before);
     clockOffset = view.now - Date.now() / 1000;
     const targetIsGone = stealTarget !== null && !view.gifts.some(g => g.number === stealTarget);
     if (targetIsGone || view.steal) stealTarget = null;
@@ -350,20 +365,34 @@ function header(me){
   const place = me.gift !== null ? `Har paket ${me.gift}` : placeInLine === 1 ? 'Din tur' : placeInLine > 1 ? `Nr ${placeInLine} i kön` : 'Väntar på start';
   return `<div class="me">${face(me)}<div>
     <h1>${esc(me.name)}</h1>
-    ${me.persona ? `<span class="tag">${esc(me.persona.name)}</span>` : ''}<span class="tag">${place}</span><span class="tag ${stealsLeft(me) ? 'on' : ''}">${stealsTag(stealsLeft(me))}</span>
+    ${me.persona ? `<span class="tag">${esc(me.persona.name)}</span>` : ''}<span class="tag">${place}</span><span class="tag ${stealsLeft(me) ? 'on' : ''}">${stealsTag(stealsLeft(me))}</span>${myPoints(me) ? `<span class="tag on">⭐ ${myPoints(me)} stilpoäng</span>` : ''}
   </div></div>`;
 }
 
 function body(me){
   if (view.phase === 'lobby') return lobby();
   if (view.phase === 'ended') return ended(me);
-  if (view.steal) return powerNews() + stealScreen(me) + powerCard(me) + afterTheSteal(me);
-  return powerNews() + turnCard(me) + powerCard(me) + lastStealCard() + stealList(me);
+  if (view.steal) return powerNews() + doneNewsCard() + stealScreen(me) + powerCard(me) + afterTheSteal(me);
+  return powerNews() + doneNewsCard() + turnCard(me) + powerCard(me) + lastStealCard() + stealList(me);
 }
 
 /* ---- superpowers ---- */
 const POWER_NEWS_SECONDS = 9;
 let powerNewsEnd = null;
+/* A short note when someone else says they are done stealing, so nobody waits for them by mistake. */
+const DONE_NEWS_MS = 7000;
+let doneNews = null, doneNewsEnd = null;
+function noticeDone(now, before){
+  const said = now && now.last_done, saidBefore = before && before.last_done;
+  const isNew = said && before && (!saidBefore || saidBefore.id !== said.id) && said.player !== now.you.id;
+  if (!isNew) return;
+  doneNews = {player: said.player, until: Date.now() + DONE_NEWS_MS};
+  clearTimeout(doneNewsEnd);
+  doneNewsEnd = setTimeout(render, DONE_NEWS_MS + 100);
+}
+const doneNewsCard = () => doneNews && Date.now() < doneNews.until
+  ? `<div class="card news">✅ <b>${name(doneNews.player)}</b> är klar och stjäl inte mer.</div>` : '';
+
 function powerNews(){
   const used = view.last_power;
   const isFresh = used && serverNow() - used.at < POWER_NEWS_SECONDS;
@@ -435,11 +464,20 @@ function lobby(){
       `<li>${face(p, 'small')}<span class="grow"><b>${esc(p.name)}</b>${p.persona ? ` <span style="color:var(--muted)">(${esc(p.persona.name)})</span>` : ''}</span></li>`).join('')}</ul></div>`;
 }
 
+const myPoints = me => (view.style && view.style.points[me.id]) || 0;
+function myAwards(me){
+  const mine = (view.awards || []).filter(award => award.players.includes(me.id));
+  if (!mine.length) return '<div class="card"><h2>Dina priser</h2><p>Inga priser i år. Det är deltagandet som räknas. Säger vi.</p></div>';
+  return `<div class="card hot"><h2>🏆 Dina priser</h2>${mine.map(award =>
+    `<p class="big" style="margin-top:8px">${award.icon} ${esc(award.title)}</p><p>${esc(award.why)}</p>`).join('')}</div>`;
+}
+
 function ended(me){
   const mine = me.gift !== null ? gift(me.gift) : null;
   return `<div class="card hot"><h2>Spelet är slut</h2><p class="big">${mine ? `Du går hem med paket ${mine.number}.` : 'Du har inget paket.'}</p>
     <p>${mine ? pickOne(QUIPS.ended, me.id) : pickOne(QUIPS.noGift, me.id)}</p>
-    ${mine ? `<img class="thumb" style="width:100%;height:auto;margin-top:12px" src="/photos/${esc(mine.photo)}" alt="">` : ''}</div>`;
+    ${mine ? `<img class="thumb" style="width:100%;height:auto;margin-top:12px" src="/photos/${esc(mine.photo)}" alt="">` : ''}</div>
+    ${myPoints(me) ? `<div class="card"><h2>⭐ Stilpoäng</h2><p class="big">${myPoints(me)} poäng</p></div>` : ''}${myAwards(me)}`;
 }
 
 /* What a waiting player should be doing, by their place in line: 1 is on stage, 2 picks a gift, 3 gets ready. */
@@ -468,7 +506,9 @@ function turnCard(me){
 /* With no host, the game ends when everyone who could still steal has said they are done. */
 function lastCallCard(me){
   const stillIn = view.players.filter(p => stealsLeft(p) > 0);
-  const waitingFor = stillIn.length ? `<p style="margin-top:10px">Kan fortfarande stjäla: ${stillIn.map(p => `<b>${esc(p.name)}</b>`).join(', ')}</p>` : '';
+  const doneOnes = view.players.filter(p => stealsLeft(p) === 0);
+  const waitingFor = (stillIn.length ? `<p style="margin-top:10px">Kan fortfarande stjäla: ${stillIn.map(p => `<b>${esc(p.name)}</b>`).join(', ')}</p>` : '')
+    + (doneOnes.length ? `<p style="margin-top:6px">Klara ✅ ${doneOnes.map(p => `<b>${esc(p.name)}</b>${p.said_done ? '' : ' (slut på stölder)'}`).join(', ')}</p>` : '');
   const done = !stealsLeft(me) ? '<p style="margin-top:10px">Du är klar. Spelet slutar när alla är klara. ' + pickOne(QUIPS.doneStealing, me.id) + '</p>'
     : confirming === 'done' ? `<button class="btn red" data-do="done" ${busy ? 'disabled' : ''}>Säker? Dina stölder försvinner</button>`
     : `<button class="btn ghost" data-do="confirm" data-what="done">Jag är klar, stjäl inte mer</button>`;
@@ -709,6 +749,37 @@ function stage(s, d, me, iDuel){
 function stageVotes(s, d){ return howTheyVoted(s, d.votes); }
 
 const score = (s, d) => `<p style="margin-top:8px">${name(s.stealer)} <b>${d.score[s.stealer] || 0}</b> – <b>${d.score[s.owner] || 0}</b> ${name(s.owner)}</p>`;
+
+/* ---------------- fiddling ---------------- */
+const SPARKS = ['❄️', '❄️', '✨', '⭐', '🎄', '🎁', '🔔'];
+const FIDGET_REMARKS = {20: 'Snön tar aldrig slut. Tyvärr.', 50: 'Femtio snöflingor. Allt väl hemma?', 100: 'Hundra! Någon har tråkigt.', 200: 'Okej, nu räcker det. Eller inte.'};
+let fidgets = 0;
+const isSomethingToTap = target => Boolean(target.closest('button, a, input, label, select, textarea, .pad, [data-do]'));
+document.addEventListener('pointerdown', e => {
+  const isOnTheBackground = !isSomethingToTap(e.target) && !e.target.closest('.pe');
+  if (!isOnTheBackground) return;
+  for (let i = 0; i < 9; i++) {
+    const spark = document.createElement('span');
+    const angle = Math.random() * Math.PI * 2, distance = 40 + Math.random() * 70;
+    spark.className = 'spark';
+    spark.textContent = SPARKS[Math.floor(Math.random() * SPARKS.length)];
+    spark.style.left = e.clientX + 'px';
+    spark.style.top = e.clientY + 'px';
+    spark.style.setProperty('--dx', `${Math.cos(angle) * distance}px`);
+    spark.style.setProperty('--dy', `${Math.sin(angle) * distance + 30}px`);
+    spark.style.setProperty('--turn', `${Math.round(Math.random() * 360 - 180)}deg`);
+    document.body.appendChild(spark);
+    spark.addEventListener('animationend', () => spark.remove());
+  }
+  fidgets += 1;
+  const remark = FIDGET_REMARKS[fidgets];
+  if (remark) {
+    const note = document.createElement('div');
+    note.className = 'fidget-note'; note.textContent = remark;
+    document.body.appendChild(note);
+    note.addEventListener('animationend', () => note.remove());
+  }
+});
 
 /* ---------------- taps ---------------- */
 app.addEventListener('pointerdown', e => {
