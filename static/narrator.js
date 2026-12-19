@@ -49,6 +49,10 @@ const SWEDISH = {
     'Försvaret höll! {stealer} går tillbaka till soffan utan paket.',
     '{owner} vinner. {stealer}, det var modigt. Det gick inte, men det var modigt.',
     'Paketet stannar hos {owner}. Ingen rör {owner}s grejer.',
+    '{stealer} reser sig, går fram, och går tillbaka igen. Utan paket.',
+    'Tillbaka till soffan, {stealer}. Paketet stannar där det är.',
+    '{owner} vinner. {stealer}, ta en pepparkaka på vägen tillbaka till soffan.',
+    '{stealer} kom för att hämta ett paket och går därifrån med tomma händer.',
   ],
   power: [
     '{name} använder {power}. Det är tillåtet. Det är inte snyggt, men det är tillåtet.',
@@ -340,12 +344,21 @@ function personalLine(event, words){
   return `${fill(plainly, words)} ${fill(remark, {...words, me, other})}`;
 }
 
+/* One line at a time, each handed to the browser only when the last has finished. Left to the browser's own queue,
+   a line still waiting its turn would count as a voice that never started: sayNow would cut the line being said
+   and repeat the waiting one in another voice. */
+const LONGEST_LINE_SECONDS = 20;
+let lineInProgress = Promise.resolve();
 function speak(text, delayMs = 0){
   const isSilent = !canSpeak || switchedOff || !voice;
   if (isSilent || waiting >= MOST_LINES_WAITING) return;
   waiting += 1;
   const done = () => { waiting = Math.max(0, waiting - 1); };
-  setTimeout(() => switchedOff ? done() : sayNow(text, done), Math.max(0, delayMs));
+  const sayAfterTheLineBefore = () => new Promise(finished => {
+    setTimeout(finished, LONGEST_LINE_SECONDS * 1000);   // a browser that never says a line ended must not silence the evening
+    switchedOff ? finished() : sayNow(text, finished);
+  });
+  setTimeout(() => { lineInProgress = lineInProgress.then(sayAfterTheLineBefore).then(done); }, Math.max(0, delayMs));
 }
 
 window.Narrator = {
