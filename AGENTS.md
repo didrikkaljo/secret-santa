@@ -27,6 +27,8 @@ A phone-and-big-screen Christmas game. `README.md` has the game rules as players
 | `static/screen.html` | Big screen |
 | `static/host.html` | Admin page |
 | `static/play.html` | Phone page |
+| `static/theme.css` | The house look every page shares: colours, typefaces, and parts like the gift tag and the round dots. Kvällens bild reads its colours too |
+| `static/wreaths.js`, `.css` | The two wreaths at the top of the big screen |
 | `static/challenger.js`, `.css` | The nine takeover animations and all sound, synthesized in the browser |
 | `static/stickers.js` | The photo editor on the phone: colour filters and Christmas stickers, all done on the phone |
 | `static/narrator.js` | The big screen's Swedish voice: says what happened, then a dry remark. R turns it off |

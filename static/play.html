@@ -6,14 +6,15 @@
 <title>Secret Santa · förjul</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/theme.css">
 <style>
-:root{--bg:#0a1f15;--panel:#12301f;--panel-2:#173d28;--line:#24503a;--ink:#fff8ea;--muted:#b9cdbf;--red:#c8102e;--gold:#e7b84f;--green:#3ccf7a;--snow:#ffffff}
+/* colours, typefaces and the shared parts come from theme.css; each player's phone tints the background (wearMyColour) */
+:root{--red:#c8102e;--snow:#ffffff}
 *{box-sizing:border-box;margin:0;padding:0}
-html{background:radial-gradient(120% 80% at 50% -10%,#16422b 0%,var(--bg) 55%,#06130d 100%) fixed;min-height:100%;
+html{background:radial-gradient(120% 80% at 50% -10%,var(--glow) 0%,var(--bg) 55%,var(--deep) 100%) fixed;min-height:100%;
   -webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
 /* a game, not a document: no double-tap zoom, no sideways drift, no pull-to-refresh, no grey tap flash */
-body{color:var(--ink);font:600 17px/1.45 Nunito,system-ui,-apple-system,sans-serif;min-height:100vh;overflow-x:hidden;
+body{color:var(--ink);font:400 17px/1.45 var(--font-body);min-height:100vh;overflow-x:hidden;
   overscroll-behavior:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .btn,.tag,h1,h2,.pad,.face,.thumb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 img{max-width:100%}
@@ -26,22 +27,24 @@ body::after{background-size:180px 160px;opacity:.22;animation-duration:34s;filte
 @keyframes snow{to{transform:translateY(50%)}}
 @media (prefers-reduced-motion:reduce){body::before,body::after{animation:none}}
 main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
-h1{font-size:26px;line-height:1.15;font-weight:900}
-h1.title{font:700 46px/1 'Mountains of Christmas',Georgia,serif;color:var(--gold);text-align:center;margin:10px 0 4px;text-shadow:0 2px 0 #7a1020,0 0 24px rgba(231,184,79,.35)}
-h1.title::after{content:'🎄';display:block;font-size:30px;margin-top:4px}
-h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:8px;opacity:.9}
+h1{font:400 24px/1.15 var(--font-name)}
+h1.title-mark{font-size:36px;text-align:center;margin:18px 0 10px;white-space:nowrap}
+h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:8px;opacity:.9}
+/* which round it is: the theme's round dots */
+.round-h{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.round-h .rounds{font-size:13px}
 p{color:var(--muted)}
 p b,li b{color:var(--ink)}
 a{color:var(--gold)}
 .card{position:relative;background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-/* the cards that ask something of you wear a candy-cane stripe */
-.card.hot,.card.alarm,.card.power{border:0;padding-top:22px;overflow:hidden}
-.card.hot::before,.card.alarm::before,.card.power::before{content:'';position:absolute;left:0;right:0;top:0;height:7px;
-  background:repeating-linear-gradient(-45deg,var(--red) 0 10px,#fff 10px 20px)}
+/* the cards that ask something of you wear a coloured edge on top */
+.card.hot,.card.alarm,.card.power{border:0;padding-top:20px;overflow:hidden}
+.card.hot::before,.card.alarm::before,.card.power::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:var(--gold)}
+.card.alarm::before{background:var(--red)}
 .card.hot{box-shadow:0 0 0 1px var(--gold),0 8px 30px rgba(231,184,79,.18)}
 .card.alarm{box-shadow:0 0 0 1px var(--red),0 8px 30px rgba(200,16,46,.25)}
 .card.power{background:linear-gradient(160deg,#2a1a4a,#1a1236);box-shadow:0 0 0 1px #9c7bff,0 8px 30px rgba(156,123,255,.25)}
-.card.power::before{background:repeating-linear-gradient(-45deg,#9c7bff 0 10px,#fff 10px 20px)}
+.card.power::before{background:#9c7bff}
 .card.power h2{color:#c9b8ff}
 .card.power.used{background:var(--panel);box-shadow:none;border:1px solid var(--line);padding-top:16px}
 .card.power.used::before{display:none}
@@ -52,9 +55,9 @@ a{color:var(--gold)}
 .me{display:flex;align-items:center;gap:12px}
 .face{width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--panel-2);border:2px solid var(--gold);flex:none}
 .face.small{width:34px;height:34px;border-width:1px}
-.tag{display:inline-block;font-size:13px;font-weight:800;border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--muted);margin:4px 6px 0 0;background:rgba(0,0,0,.15)}
+.tag{display:inline-block;font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--muted);margin:4px 6px 0 0;background:rgba(0,0,0,.15)}
 .tag.on{color:var(--gold);border-color:var(--gold)}
-.btn{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;padding:15px 16px;background:linear-gradient(180deg,#f3cd6a,var(--gold));color:#2a1a00;font:900 18px Nunito,system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 3px 0 #a17a22}
+.btn{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;padding:15px 16px;background:linear-gradient(180deg,#f3cd6a,var(--gold));color:#2a1a00;font:700 18px var(--font-body);text-align:center;cursor:pointer;box-shadow:0 3px 0 #a17a22}
 .btn:active{transform:translateY(2px);box-shadow:0 1px 0 #a17a22}
 .btn.red{background:linear-gradient(180deg,#e0233f,var(--red));color:#fff;box-shadow:0 3px 0 #7a0a1c}
 .btn.ghost{background:rgba(0,0,0,.2);color:var(--ink);border:1px solid var(--line);box-shadow:none}
@@ -66,15 +69,15 @@ a{color:var(--gold)}
 .btn.door{margin:0;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;text-align:left;min-height:122px;
   background:linear-gradient(160deg,#8e1a35,#4c0c1c);color:var(--ink);box-shadow:inset 0 0 0 2px rgba(231,184,79,.8),0 3px 0 #2c0612}
 .btn.door.plum{background:linear-gradient(160deg,#5b2a66,#2b1033);box-shadow:inset 0 0 0 2px rgba(231,184,79,.8),0 3px 0 #160819}
-.btn.door .n{position:absolute;top:6px;right:10px;font:700 28px/1 'Mountains of Christmas',Georgia,serif;color:var(--gold)}
+.btn.door .n{position:absolute;top:8px;right:10px;font:700 22px/1 var(--font-title);color:var(--gold)}
 .btn.door .icon{font-size:30px;line-height:1}
 .btn.door b{font-size:17px;line-height:1.15}
-.btn.door small{font:600 13px/1.3 Nunito,system-ui,sans-serif;color:rgba(255,248,234,.82)}
+.btn.door small{font:400 13px/1.3 var(--font-body);color:rgba(255,248,234,.82)}
 .vote{display:flex;align-items:center;gap:12px;text-align:left}
 .rps{display:flex;gap:10px}
 .rps .btn{font-size:34px;padding:14px 0}
 .rps .btn small{display:block;font-size:14px}
-input[type=text]{width:100%;margin-top:8px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:14px;font:700 18px Nunito,system-ui,sans-serif}
+input[type=text]{width:100%;margin-top:8px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:14px;font:700 18px var(--font-body)}
 input[type=text]:focus{outline:2px solid var(--gold)}
 input[type=file]{display:none}
 ul{list-style:none}
@@ -83,46 +86,46 @@ li:first-child{border-top:0}
 li .grow{flex:1;min-width:0}
 li .mini{width:auto;margin:0;padding:8px 14px;font-size:15px}
 .thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--panel-2);flex:none;border:1px solid var(--gold)}
-.error{margin-top:12px;color:#ffb3c0;font-weight:800}
+.error{margin-top:12px;color:#ffb3c0;font-weight:600}
 .btn.right{background:var(--green);color:#03170b;opacity:1}
-.answer{font-size:30px;line-height:1.1;font-weight:900;color:var(--gold);margin:12px 0 6px}
+.answer{font-size:30px;line-height:1.1;font-weight:700;color:var(--gold);margin:12px 0 6px}
 .past{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:15px}
 .past div{margin-top:6px}
 .past b.is{color:var(--gold)}
-.big{font-size:22px;font-weight:900;color:var(--ink)}
-.huge{font-size:34px;line-height:1.1;font-weight:900;color:var(--ink);margin:6px 0 8px}
+.big{font-size:22px;font-weight:700;color:var(--ink)}
+.huge{font-size:34px;line-height:1.1;font-weight:700;color:var(--ink);margin:6px 0 8px}
 .step{padding:22px 18px}
-.q{font-size:24px;font-weight:900;color:var(--ink);margin:6px 0 2px}
+.q{font-size:24px;font-weight:700;color:var(--ink);margin:6px 0 2px}
 .preview{display:block;width:120px;height:120px;border-radius:50%;object-fit:cover;margin:14px auto 0;border:3px solid var(--gold)}
 /* the Christmas figures to join as, four to a row; the picked one in gold */
 .figures{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px}
 .figure{background:none;border:3px solid transparent;border-radius:50%;padding:0;aspect-ratio:1;overflow:hidden;cursor:pointer}
 .figure img{width:100%;height:100%;display:block;border-radius:50%}
 .figure.picked{border-color:var(--gold);box-shadow:0 0 0 3px rgba(231,184,79,.35)}
-.figure-name{text-align:center;font-weight:800;margin-top:4px}
+.figure-name{text-align:center;font-weight:600;margin-top:4px}
 .pad{margin-top:12px;height:46vh;min-height:240px;border-radius:18px;display:flex;align-items:center;justify-content:center;text-align:center;
-  font:900 30px/1.2 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;cursor:pointer}
+  font:700 30px/1.2 var(--font-body);user-select:none;-webkit-user-select:none;touch-action:manipulation;cursor:pointer}
 .pad.ready{background:rgba(0,0,0,.25);border:2px dashed var(--gold);color:var(--gold)}
 .pad.wait{background:var(--red);color:#fff}
 .pad.go{background:var(--green);color:#03170b}
 .pad.done{background:rgba(0,0,0,.25);color:var(--ink)}
-.locked{color:var(--muted);font-size:14px;font-weight:800}
+.locked{color:var(--muted);font-size:14px;font-weight:600}
 .candy{height:14px;border-radius:99px;background:rgba(0,0,0,.35);overflow:hidden;margin-top:12px;box-shadow:inset 0 0 0 1px var(--line)}
 .candy-bar{height:100%;border-radius:99px;background:repeating-linear-gradient(-45deg,var(--red) 0 10px,#fff 10px 20px);animation:candy linear forwards}
 @keyframes candy{from{width:100%}to{width:0}}
-.candy-text{font-size:14px;color:var(--muted);margin-top:6px;font-weight:800}
+.candy-text{font-size:14px;color:var(--muted);margin-top:6px;font-weight:600}
 /* something to fiddle with while waiting: a tap on the background throws snow and stars */
 .spark{position:fixed;z-index:50;pointer-events:none;font-size:22px;line-height:1;transform:translate(-50%,-50%);
   animation:spark .9s cubic-bezier(.15,.7,.3,1) forwards}
 @keyframes spark{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--turn)) scale(.4);opacity:0}}
 .memento{display:block;width:100%;border-radius:12px;margin-top:12px;-webkit-touch-callout:default}
 .fidget-note{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;pointer-events:none;
-  background:rgba(0,0,0,.75);color:var(--gold);font-weight:800;padding:10px 16px;border-radius:99px;white-space:nowrap;animation:fidget-note 2.6s ease forwards}
+  background:rgba(0,0,0,.75);color:var(--gold);font-weight:600;padding:10px 16px;border-radius:99px;white-space:nowrap;animation:fidget-note 2.6s ease forwards}
 @keyframes fidget-note{0%{opacity:0;transform:translate(-50%,10px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.spark{animation-duration:.01s}}
 /* reactions for the big screen, always within reach of a thumb */
 #reactbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;gap:6px;
-  padding:14px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(6,19,13,.94) 30%)}
+  padding:14px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--deep) 30%)}
 #reactbar[hidden]{display:none}
 #reactbar button{flex:1;max-width:58px;height:50px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.35);
   font-size:26px;line-height:1;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -354,6 +357,7 @@ function draw(){
   if (!view) { app.innerHTML = '<p>Ansluter…</p>'; return; }
   const me = view.players.find(p => p.id === view.you.id);
   if (!me) return letGo();
+  wearMyColour(me);
   const typing = document.activeElement && document.activeElement.id === 'typed';
   const reconnecting = streamIsSilent() ? '<p class="error">Återansluter…</p>' : '';
   app.innerHTML = header(me) + reconnecting + body(me) + (notice ? `<p class="error">${esc(notice)}</p>` : '');
@@ -362,12 +366,31 @@ function draw(){
   if (field && typing) { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }
 }
 
+/* Every player's phone in a colour of its own, so the phones on the table can be told apart: dark and warm enough
+   for the gold and the cream text to read on all of them. By join order, the first in the house colours: background, cards, lines, glow, deep, muted text. */
+const PHONE_COLOURS = [
+  ['#140a0e', '#26121a', '#2e1620', '#4a2633', '#3a1622', '#0a0507', '#bda8ad'],   // the house: burgundy brown
+  ['#0a1426', '#12223d', '#172b4b', '#26406a', '#1a3360', '#050a14', '#b8c4d8'],   // midnight blue
+  ['#0a1f15', '#12301f', '#173d28', '#24503a', '#16422b', '#06130d', '#b9cdbf'],   // fir green
+  ['#1a0b20', '#2a1233', '#33183f', '#4f2a5f', '#3d1a4a', '#0c0510', '#cdb8d4'],   // plum
+  ['#061c1e', '#0d2f33', '#123b40', '#1f5a60', '#0f4448', '#030d0e', '#b3cfd0'],   // deep teal
+  ['#1c1208', '#2e1f10', '#3a2814', '#5a3f20', '#4a3214', '#0d0804', '#d6c6ae'],   // chestnut
+  ['#12122a', '#1d1d42', '#242450', '#383873', '#26265a', '#08081a', '#c2c2dc'],   // indigo
+  ['#220b16', '#381427', '#451a31', '#66294a', '#521c38', '#10050a', '#dab8c8'],   // rose
+];
+function wearMyColour(me){
+  const joinedAs = parseInt(String(me.id).replace(/\D/g, ''), 10) || 1;
+  const [bg, panel, panel2, line, glow, deep, muted] = PHONE_COLOURS[(joinedAs - 1) % PHONE_COLOURS.length];
+  const style = document.documentElement.style;
+  for (const [name, value] of Object.entries({bg, panel, 'panel-2': panel2, line, glow, deep, muted})) style.setProperty(`--${name}`, value);
+}
+
 function renderJoin(){
   showTheReactionsTo(null);
   const typedName = document.getElementById('name')?.value ?? '';
   const pickAPersonaFirst = joinOptions.length > 0 && !joinPersona;
   if (pickAPersonaFirst) {
-    app.innerHTML = `<h1 class="title">Secret Santa</h1>
+    app.innerHTML = `<h1 class="title-mark">Secret <span>Santa</span></h1>
       <div class="card"><h2>Vem är du?</h2>${joinOptions.map(p => `<button class="btn ghost" data-do="persona" data-persona="${esc(p.id)}" ${p.taken ? 'disabled' : ''}>
         ${esc(p.name)}${p.taken ? ' · redan med' : ''}</button>`).join('')}
       ${notice ? `<p class="error">${esc(notice)}</p>` : ''}</div>`;
@@ -375,7 +398,7 @@ function renderJoin(){
   }
   const chosen = joinOptions.find(p => p.id === joinPersona);
   app.innerHTML = `
-    <h1 class="title">Secret Santa</h1>
+    <h1 class="title-mark">Secret <span>Santa</span></h1>
     <div class="card">
       <h2>Gå med i spelet</h2>
       ${chosen ? `<p class="big">Hej ${esc(chosen.name)}!</p><p>Fel person? <a href="#" data-do="persona" data-persona="">Byt</a></p>` : ''}
@@ -400,7 +423,8 @@ const name = id => esc(player(id)?.name ?? 'någon');
 const gift = n => view.gifts.find(g => g.number === n);
 /* the gift's nickname in quotes, for the middle of a sentence */
 const giftName = n => esc((gift(n) || {}).name || `Paket ${n}`);
-const quoted = n => `”${giftName(n)}”`;
+/* always inside a sentence, so the name starts in lower case: Har ”det ömtåliga” */
+const quoted = n => { const name = giftName(n); return `”${name.charAt(0).toLowerCase() + name.slice(1)}”`; };
 const STEALS_BEFORE_A_GIFT_LOCKS = 2;
 const isLocked = g => (g.times_stolen || 0) >= STEALS_BEFORE_A_GIFT_LOCKS;
 const isFrozen = g => (g.frozen_for_steals || 0) > 0;
@@ -726,12 +750,23 @@ function earlierRounds(s, d){
 const duelKey = d => d.kind === 'quiz' ? d.subject : d.kind;
 const roundKey = (s, r) => `${s.id}-${r.number}`;
 
+function roundHeading(s, d, title){
+  const current = d.round;
+  const earlier = (d.closed_rounds || []).filter(r => r.counted !== false && !(current && r.number === current.number));
+  const played = current ? [...earlier, current] : earlier;
+  const resultIsHidden = countUpIsRunning(d);
+  const look = r => !r ? 'later'
+    : r === current && (r.is_open || resultIsHidden || r.counted === false) ? 'now'
+    : r.winner === s.stealer ? 'stealer' : r.winner === s.owner ? 'owner' : 'none';
+  const dots = Array.from({length: Math.max(3, played.length)}, (_, i) => `<i class="round-dot ${look(played[i])}"></i>`).join('');
+  return `<h2 class="round-h">${title} · Rond ${Math.max(1, played.length)} <span class="rounds">${dots}</span></h2>`;
+}
+
 function rounds(s, d, me, iDuel){
   const {title, how} = DUELS[duelKey(d)];
   const r = d.round;
-  const bestOf = d.kind === 'rps' ? 'först till två' : 'bäst av tre';
-  if (!r) return `<h2>${title} · ${bestOf}</h2><p class="big">Gör er redo…</p>${score(s, d)}`;
-  const heading = `<h2>${title} · rond ${r.number} · ${bestOf}</h2>`;
+  if (!r) return `${roundHeading(s, d, title)}<p class="big">Gör er redo…</p>${score(s, d)}`;
+  const heading = roundHeading(s, d, title);
   if (countUpIsRunning(d)) {
     showTheResultWhenTheCountUpIsOver(d);
     return `${heading}<p class="q">${esc(r.question)}</p>${whatTheyAnswered(s, d, r)}

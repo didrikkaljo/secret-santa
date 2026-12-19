@@ -1,0 +1,7 @@
+/* Two wreaths, one hung around the join code in the top right corner and its twin in the top left.
+   The join code is 9vh with its middle 9vh down, so a 21vh wreath from -1.5vh has it in the middle. */
+.wreath{position:fixed;top:-1.5vh;width:21vh;height:21vh;z-index:0;pointer-events:none;filter:drop-shadow(0 .8vh 1.2vh rgba(0,0,0,.55))}
+.wreath svg{width:100%;height:100%;display:block;overflow:visible}
+.wreath.right{right:calc(2vw - 3vh)}
+.wreath.left{left:calc(2vw - 3vh)}
+.wreath .glow{animation:twinkle var(--d) ease-in-out infinite alternate}

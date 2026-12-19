@@ -1,0 +1,58 @@
+/* The house look, shared by every page: the big screen, the phones, the host page, and Kvällens bild, which reads
+   these values for its canvas (memento.js). Dark and warm: burgundy brown with gold, the challenger in red and the
+   defender in violet. Parts are sized in em, so each page decides the scale: vh on the big screen, px on a phone.
+   To change a colour or a typeface everywhere, change it here. */
+@import url('https://fonts.googleapis.com/css2?family=Bungee&family=Cinzel+Decorative:wght@700;900&family=Josefin+Sans:wght@600;700&family=Rubik:wght@400;500;600;700&display=swap');
+
+:root{
+  --house-bg:#140a0e;--house-panel:#26121a;--house-panel-2:#2e1620;--house-line:#4a2633;--house-glow:#3a1622;--house-deep:#0a0507;
+  --house-muted:#bda8ad;
+  --bg:var(--house-bg);--panel:var(--house-panel);--panel-2:var(--house-panel-2);--line:var(--house-line);--well:#33171f;
+  --glow:var(--house-glow);--deep:var(--house-deep);--muted:var(--house-muted);
+  /* cream, not white: pure white glares on a TV with HDR */
+  --ink:#ecdfcb;--gold:#e7b84f;--gold-leaf:#d9ae55;--red:#e0233f;--green:#3ccf7a;--violet:#b48cff;
+  --stealer:#a3203a;--stealer-edge:#c8344d;--stealer-deep:#86172e;
+  --owner:#62369a;--owner-edge:#9466d6;--owner-deep:#4b2780;
+  --font-body:Rubik,system-ui,-apple-system,sans-serif;
+  --font-name:Bungee,Impact,sans-serif;
+  --font-title:'Cinzel Decorative',Georgia,serif;
+  --font-gift:'Josefin Sans',Futura,sans-serif;
+  --paper:#efe2c6;--paper-ink:#3a1622;
+}
+
+/* the game's name in flat gold leaf: no gradient, no glow */
+.title-mark{font-family:var(--font-title);font-weight:900;color:var(--gold-leaf);letter-spacing:.05em;line-height:1;
+  text-shadow:0 .08em 0 rgba(0,0,0,.45)}
+.title-mark span{font-weight:700}
+
+/* people's names and the big moments, in Bungee */
+.display{font-family:var(--font-name);font-weight:400;letter-spacing:.01em}
+
+/* a gift's name when it stands on its own: on a paper gift tag, hole and all, in tracked capitals.
+   The shadow sits on the outer span, since the tag's cut corner would clip it. */
+.gift-tag{display:inline-block;transform:rotate(-3deg);filter:drop-shadow(0 .35em .5em rgba(0,0,0,.45))}
+.gift-tag>span{position:relative;display:block;background:var(--paper);color:var(--paper-ink);border-radius:.25em;
+  padding:.5em 1em .4em 1.6em;font:600 1em/1.35 var(--font-gift);letter-spacing:.18em;text-transform:uppercase;
+  clip-path:polygon(.8em 0,100% 0,100% 100%,.8em 100%,0 50%)}
+.gift-tag>span::before{content:'';position:absolute;left:.6em;top:50%;width:.4em;height:.4em;border-radius:50%;background:var(--paper-ink);transform:translateY(-50%)}
+/* a gift's photo: a thin gold frame */
+.gift-photo{object-fit:cover;border-radius:.6em;box-shadow:0 0 0 .12em rgba(231,184,79,.7),0 .6em 1.4em rgba(0,0,0,.6)}
+
+/* which round of a duel it is: a dot per round. A round won takes its winner's colour, the one being played is
+   ringed in gold, and the ones still to come are dim. A number in the dot is optional. */
+.rounds{display:inline-flex;gap:.3em;vertical-align:middle}
+.round-dot{width:1.25em;height:1.25em;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  border:.12em solid var(--line);background:rgba(0,0,0,.25);color:var(--muted)}
+.round-dot b{font:700 .5em/1 var(--font-body)}
+.round-dot.now{border-color:var(--gold);color:var(--gold);box-shadow:0 0 .45em rgba(231,184,79,.6)}
+.round-dot.stealer{background:var(--stealer);border-color:var(--stealer-edge);color:var(--ink)}
+.round-dot.owner{background:var(--owner);border-color:var(--owner-edge);color:var(--ink)}
+.round-dot.none{background:rgba(255,255,255,.12)}
+.round-dot.none b{text-decoration:line-through}
+.round-dot.later{opacity:.45}
+
+/* who is who in a duel */
+.role-badge{display:inline-block;font:700 1em/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);
+  padding:.3em .6em;border-radius:.25em}
+.role-badge.stealer{background:var(--stealer)}
+.role-badge.owner{background:var(--owner)}

@@ -4,7 +4,7 @@
    Decorations that hang over the edges on purpose (baubles, toasts, the unlock overlay) are left out. */
 (function(){
   const SLACK = 1.5;  // px: sub-pixel rounding is not a layout bug
-  const DECORATION = '#garland, #unlock, .toast, .thrown, .reveal, .sign .rope, script, style';
+  const DECORATION = '.wreath, #unlock, .toast, .thrown, .reveal, .sign .rope, script, style';
 
   const isShown = el => {
     const style = getComputedStyle(el);

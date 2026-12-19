@@ -1,22 +1,5 @@
-/* Looks to try on the big screen. V flips between them, and the choice is kept on this screen;
-   ?look=a|b|c in the address picks one directly. The looks themselves are in looks.css. */
+/* Two wreaths on the big screen: one around the join code in the top right corner and its twin in the top left. */
 (() => {
-const LOOKS = {
-  a: 'Utseende A · som nu',
-  b: 'Utseende B · delad skärm som i ett fightingspel, platt titel',
-  c: 'Utseende C · som B, med kransar i stället för girlang',
-};
-const KEYS = Object.keys(LOOKS);
-const STORED = 'santa-look';
-
-const fromTheAddress = new URLSearchParams(location.search).get('look');
-let look = KEYS.includes(fromTheAddress) ? fromTheAddress : (KEYS.includes(localStorage.getItem(STORED)) ? localStorage.getItem(STORED) : 'a');
-
-function wearLook(){
-  for (const key of KEYS) document.body.classList.toggle(`look-${key}`, key === look);
-  hangTheWreaths(look === 'c');
-}
-
 /* A wreath of fir needles with berries, small gold baubles, warm lights and a velvet bow on top, drawn once as SVG.
    The ring sits at radius 70 of 200, so a join code of 9vh in a 21vh wreath rests on the greenery. */
 function wreathSvg(seed){
@@ -56,9 +39,7 @@ function wreathSvg(seed){
     <g stroke-width="2" stroke-linecap="round">${front.join('')}</g>${trimmings.join('')}${lights.join('')}${bow}</svg>`;
 }
 
-function hangTheWreaths(hang){
-  for (const old of document.querySelectorAll('.wreath')) old.remove();
-  if (!hang) return;
+function hangTheWreaths(){
   for (const [side, seed] of [['left', 7], ['right', 19]]) {
     const wreath = document.createElement('div');
     wreath.className = `wreath ${side}`;
@@ -67,21 +48,5 @@ function hangTheWreaths(hang){
   }
 }
 
-function toast(text){
-  const note = document.createElement('div');
-  note.className = 'toast'; note.textContent = text;
-  document.body.appendChild(note);
-  note.addEventListener('animationend', () => note.remove());
-}
-
-document.addEventListener('keydown', e => {
-  const typingInAMenu = e.target.tagName === 'SELECT';
-  if (typingInAMenu || (e.key !== 'v' && e.key !== 'V')) return;
-  look = KEYS[(KEYS.indexOf(look) + 1) % KEYS.length];
-  localStorage.setItem(STORED, look);
-  wearLook();
-  toast(LOOKS[look]);
-});
-
-wearLook();
+hangTheWreaths();
 })();
