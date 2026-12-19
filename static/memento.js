@@ -1,25 +1,18 @@
 /* Kvällens bild: one picture of how the evening ended, to keep and to send to the family chat.
-   Who went home with which gift (selfie, gift photo, how often it was stolen), the style points and the awards.
-   Drawn on a canvas in the browser from the end screen's view; the photos come from this server, so the canvas
-   can be saved. Memento.make(view) gives a canvas; the big screen and the phones each decide how to hand it over. */
+   It is the last edition's front page: who went home with which gift (face, gift photo, how often it was stolen),
+   the style points and the awards. Drawn on a canvas in the browser from the end screen's view; the photos come
+   from this server, so the canvas can be saved. Memento.make(view) gives a canvas; the big screen and the phones
+   each decide how to hand it over. */
 (() => {
-const WIDTH = 1080, MARGIN = 56;
-const ROW = 176, PHOTO = 132;
-/* The house colours and typefaces, from theme.css. The house ones, not a phone's own tint, so every phone saves
-   the same picture. */
-function houseLook(){
-  const style = getComputedStyle(document.documentElement);
-  const read = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
-  return {
-    bg: read('--house-bg', '#140a0e'), panel: read('--house-panel', '#26121a'), line: read('--house-line', '#4a2633'),
-    glow: read('--house-glow', '#3a1622'), deep: read('--house-deep', '#0a0507'), muted: read('--house-muted', '#bda8ad'),
-    ink: read('--ink', '#ecdfcb'), gold: read('--gold', '#e7b84f'), goldLeaf: read('--gold-leaf', '#d9ae55'),
-    paper: read('--paper', '#efe2c6'), paperInk: read('--paper-ink', '#3a1622'),
-    title: read('--font-title', 'Georgia, serif'), name: read('--font-name', 'Impact, sans-serif'),
-    body: read('--font-body', 'system-ui, sans-serif'), gift: read('--font-gift', 'sans-serif'),
-  };
-}
-let COLOURS = houseLook();
+const WIDTH = 1080, MARGIN = 60;
+const ROW = 178, FACE = 124, PHOTO = 132;
+/* Always the day edition, whichever screen makes it, so everyone saves the same picture. The inks are those of
+   julbladet.css; a canvas cannot read an edition it is not shown in. */
+const PAPER = '#e3d6b9', SHEET = '#f6eedb', INK = '#16130f', RED = '#c5281c', FADED = '#5d5140';
+const HEADLINE = (px, weight = 900) => `${weight} extra-condensed ${px}px Archivo, 'Arial Narrow', sans-serif`;
+const LABEL = px => `800 ${px}px Archivo, sans-serif`;
+const TEXT = (px, style = '') => `${style} ${px}px Newsreader, Georgia, serif`;
+const MASTHEAD = px => `${px}px UnifrakturMaguntia, Georgia, serif`;
 const SIGN_OFFS = ['Inga vänskaper förstördes. Tror vi.', 'Byten görs inte. Det finns inga kvitton.', 'Vi ses nästa jul. Kanske.', 'Familjen är fortfarande intakt. Typ.'];
 
 const photoUrl = name => name ? '/photos/' + encodeURIComponent(name) : '';
@@ -33,20 +26,40 @@ function loadImage(src){
   });
 }
 
-/* object-fit: cover, into a rounded box or a circle */
-function drawCovered(ctx, img, x, y, w, h, radius){
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, radius);
-  ctx.fillStyle = COLOURS.line;
-  ctx.fill();
-  ctx.clip();
-  if (img) {
-    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-    const sw = w / scale, sh = h / scale;
-    ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
+/* A photo printed in one ink: cropped to cover its box, then turned grey with more contrast. Done pixel by pixel,
+   since a phone's canvas has no filter. */
+function printedInOneInk(img, w, h){
+  const plate = document.createElement('canvas');
+  plate.width = w; plate.height = h;
+  const ctx = plate.getContext('2d');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+  if (!img) return plate;
+  const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  const sw = w / scale, sh = h / scale;
+  ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, w, h);
+  const pixels = ctx.getImageData(0, 0, w, h);
+  const CONTRAST = 1.4, LIFT = 22;
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    const grey = .299 * pixels.data[i] + .587 * pixels.data[i + 1] + .114 * pixels.data[i + 2];
+    const printed = Math.max(0, Math.min(255, (grey - 128) * CONTRAST + 128 + LIFT));
+    pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = printed;
   }
+  ctx.putImageData(pixels, 0, 0);
+  return plate;
+}
+
+/* a face is a round iris shot, a gift's photo a framed square */
+function drawFace(ctx, img, x, y, size){
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2); ctx.clip();
+  ctx.drawImage(printedInOneInk(img, size, size), x, y);
   ctx.restore();
+  ctx.lineWidth = 6; ctx.strokeStyle = INK;
+  ctx.beginPath(); ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2); ctx.stroke();
+}
+function drawGiftPhoto(ctx, img, x, y, size){
+  ctx.drawImage(printedInOneInk(img, size, size), x, y);
+  ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeRect(x, y, size, size);
 }
 
 function fitText(ctx, text, maxWidth){
@@ -56,19 +69,26 @@ function fitText(ctx, text, maxWidth){
   return shortened + '…';
 }
 
-/* a thin gold frame around the whole picture */
-function goldFrame(ctx, height){
-  ctx.save();
-  ctx.strokeStyle = COLOURS.gold; ctx.globalAlpha = .55; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.roundRect(22, 22, WIDTH - 44, height - 44, 26); ctx.stroke();
-  ctx.restore();
+/* small wide capitals, spaced out */
+function label(ctx, text, x, y, px, colour = INK){
+  ctx.font = LABEL(px); ctx.fillStyle = colour; ctx.letterSpacing = `${px * .15}px`;
+  ctx.fillText(text.toUpperCase(), x, y);
+  ctx.letterSpacing = '0px';
+}
+
+/* a name on a black plate; gives back the plate's width */
+function nameplate(ctx, name, x, y, px, maxWidth){
+  ctx.font = HEADLINE(px);
+  const shown = fitText(ctx, name.toUpperCase(), maxWidth - px * .4);
+  const width = ctx.measureText(shown).width + px * .4;
+  ctx.fillStyle = INK; ctx.fillRect(x, y, width, px * 1.02);
+  ctx.fillStyle = PAPER; ctx.fillText(shown, x + px * .2, y + px * .86);
+  return width;
 }
 
 async function make(view){
-  COLOURS = houseLook();
-  const TITLE_FONT = COLOURS.title, NAME_FONT = COLOURS.name, BODY_FONT = COLOURS.body, GIFT_FONT = COLOURS.gift;
   try {
-    await Promise.all([`900 96px ${TITLE_FONT}`, `46px ${NAME_FONT}`, `500 30px ${BODY_FONT}`, `600 26px ${GIFT_FONT}`].map(font => document.fonts.load(font)));
+    await Promise.all([HEADLINE(96), LABEL(20), TEXT(30), TEXT(30, 'italic'), MASTHEAD(96)].map(font => document.fonts.load(font)));
   } catch (e) {}
   const pointsOf = id => (view.style && view.style.points[id]) || 0;
   const giftOf = p => view.gifts.find(g => g.number === p.gift);
@@ -77,25 +97,34 @@ async function make(view){
   const champion = ranked.length && pointsOf(ranked[0].id) > 0 ? ranked[0] : null;
   const awards = view.awards || [];
   const nameOf = id => (view.players.find(p => p.id === id) || {}).name || 'någon';
+  const prizes = [...(champion ? [{title: 'Flest stilpoäng', who: `${champion.name} (${pointsOf(champion.id)})`}] : []),
+    ...awards.map(award => ({title: award.title, who: award.players.map(nameOf).join(' & ')}))];
 
-  const HEADER = 250, PRIZES_TOP = 70, PRIZE_LINE = 64, FOOTER = 130;
-  const prizeLines = (champion ? 1 : 0) + awards.length || 1;   // with no prizes, one line says so
-  const height = HEADER + people.length * ROW + 40 + PRIZES_TOP + prizeLines * PRIZE_LINE + FOOTER;
+  const HEADER = 420, PRIZES_TOP = 96, PRIZE_LINE = 92, WIRE = 96;
+  const prizeRows = Math.max(1, Math.ceil(prizes.length / 2));   // two to a row; with no prizes, one line says so
+  const height = HEADER + people.length * ROW + PRIZES_TOP + prizeRows * PRIZE_LINE + 40 + WIRE;
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH; canvas.height = height;
   const ctx = canvas.getContext('2d');
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, WIDTH, height);
 
-  const background = ctx.createRadialGradient(WIDTH / 2, 0, 50, WIDTH / 2, 0, height);
-  background.addColorStop(0, COLOURS.glow); background.addColorStop(.6, COLOURS.bg); background.addColorStop(1, COLOURS.deep);
-  ctx.fillStyle = background; ctx.fillRect(0, 0, WIDTH, height);
-  goldFrame(ctx, height);
-
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = COLOURS.goldLeaf; ctx.font = `900 84px ${TITLE_FONT}`;
-  ctx.fillText('Secret Santa', WIDTH / 2, 140);
-  const date = new Date().toLocaleDateString('sv-SE', {day: 'numeric', month: 'long', year: 'numeric'});
-  ctx.fillStyle = COLOURS.muted; ctx.font = `500 32px ${BODY_FONT}`;
-  ctx.fillText(`Förjul · ${date} · vem gick hem med vad`, WIDTH / 2, 200);
+  /* the masthead, the dateline, and the last edition's headline with the red plate printed a little off */
+  ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.font = MASTHEAD(112);
+  ctx.fillText('Julbladet', WIDTH / 2, 128);
+  ctx.fillRect(MARGIN, 156, WIDTH - MARGIN * 2, 9);
+  ctx.fillRect(MARGIN, 208, WIDTH - MARGIN * 2, 2);
+  const date = new Date().toLocaleDateString('sv-SE', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+  ctx.textAlign = 'left'; label(ctx, date, MARGIN, 194, 19);
+  ctx.textAlign = 'right'; label(ctx, 'Sista upplagan', WIDTH - MARGIN, 194, 19);
+  ctx.textAlign = 'left';
+  label(ctx, 'Så slutade kvällen', MARGIN, 252, 20, RED);
+  const headline = 'VEM GICK HEM MED VAD';
+  let headlineSize = 142;
+  ctx.font = HEADLINE(headlineSize);
+  while (ctx.measureText(headline).width > WIDTH - MARGIN * 2 && headlineSize > 60) ctx.font = HEADLINE(headlineSize -= 4);
+  ctx.fillStyle = RED; ctx.fillText(headline, MARGIN + 6, 381);
+  ctx.fillStyle = INK; ctx.fillText(headline, MARGIN, 376);
 
   const [selfies, giftPhotos] = await Promise.all([
     Promise.all(people.map(p => loadImage(photoUrl(p.selfie)))),
@@ -103,53 +132,45 @@ async function make(view){
   ]);
   people.forEach((p, i) => {
     const top = HEADER + i * ROW;
-    ctx.fillStyle = COLOURS.panel;
-    ctx.beginPath(); ctx.roundRect(MARGIN, top, WIDTH - MARGIN * 2, ROW - 20, 28); ctx.fill();
-    const middle = top + (ROW - 20) / 2;
-    drawCovered(ctx, selfies[i], MARGIN + 18, middle - 60, 120, 120, 60);
+    ctx.fillStyle = INK; ctx.fillRect(MARGIN, top - 14, WIDTH - MARGIN * 2, 2);
+    const middle = top + (ROW - 28) / 2;
+    drawFace(ctx, selfies[i], MARGIN + 4, middle - FACE / 2, FACE);
     const gift = giftOf(p);
-    const giftX = WIDTH - MARGIN - 18 - PHOTO;
-    drawCovered(ctx, giftPhotos[i], giftX, middle - PHOTO / 2, PHOTO, PHOTO, 18);
-    ctx.textAlign = 'left';
-    const textX = MARGIN + 160, textWidth = giftX - textX - 24;
-    ctx.fillStyle = COLOURS.ink; ctx.font = `42px ${NAME_FONT}`;
-    ctx.fillText(fitText(ctx, p.name, textWidth), textX, middle - 8);
-    const stolen = gift && gift.times_stolen ? ` · stulet ${gift.times_stolen}×` : '';
-    const points = pointsOf(p.id) ? ` · ⭐ ${pointsOf(p.id)}` : '';
-    ctx.fillStyle = COLOURS.gold; ctx.font = `600 24px ${GIFT_FONT}`; ctx.letterSpacing = '4px';
-    const giftLabel = gift ? (gift.name || `Paket ${gift.number}`).toUpperCase() : 'INGET PAKET';
-    ctx.fillText(fitText(ctx, giftLabel, textWidth), textX, middle + 34);
-    ctx.letterSpacing = '0px';
-    ctx.fillStyle = COLOURS.muted; ctx.font = `500 24px ${BODY_FONT}`;
-    ctx.fillText(fitText(ctx, (stolen + points).replace(/^ · /, ''), textWidth), textX, middle + 66);
+    const giftX = WIDTH - MARGIN - PHOTO - 4;
+    drawGiftPhoto(ctx, giftPhotos[i], giftX, middle - PHOTO / 2, PHOTO);
+    const textX = MARGIN + FACE + 30, textWidth = giftX - textX - 28;
+    nameplate(ctx, p.name, textX, middle - 66, 54, textWidth);
+    ctx.fillStyle = INK; ctx.font = TEXT(31, '600');
+    ctx.fillText(fitText(ctx, gift ? (gift.name || `Paket ${gift.number}`) : 'Inget paket', textWidth), textX, middle + 30);
+    const stolen = gift && gift.times_stolen ? `stulet ${gift.times_stolen} ${gift.times_stolen === 1 ? 'gång' : 'gånger'}` : '';
+    const points = pointsOf(p.id) ? `${pointsOf(p.id)} stilpoäng` : '';
+    ctx.fillStyle = FADED; ctx.font = TEXT(25, 'italic');
+    ctx.fillText(fitText(ctx, [stolen, points].filter(Boolean).join(' · '), textWidth), textX, middle + 62);
   });
 
-  let y = HEADER + people.length * ROW + 40;
-  ctx.textAlign = 'left';
-  ctx.fillStyle = COLOURS.goldLeaf; ctx.font = `900 48px ${TITLE_FONT}`;
-  ctx.fillText('Kvällens priser', MARGIN, y + 44);
-  y += PRIZES_TOP;
-  const prizeLine = (icon, title, who) => {
-    ctx.font = `44px ${BODY_FONT}`; ctx.fillStyle = COLOURS.ink;
-    ctx.fillText(icon, MARGIN, y + 44);
-    ctx.font = `700 32px ${BODY_FONT}`; ctx.fillStyle = COLOURS.gold;
-    ctx.fillText(title, MARGIN + 70, y + 40);
-    const titleWidth = ctx.measureText(title + '  ').width;
-    ctx.font = `32px ${NAME_FONT}`; ctx.fillStyle = COLOURS.ink;
-    ctx.fillText(fitText(ctx, who, WIDTH - MARGIN * 2 - 70 - titleWidth), MARGIN + 70 + titleWidth, y + 40);
-    y += PRIZE_LINE;
-  };
-  if (champion) prizeLine('👑', 'Flest stilpoäng', `${champion.name} (${pointsOf(champion.id)})`);
-  awards.forEach(award => prizeLine(award.icon, award.title, award.players.map(nameOf).join(' & ')));
-  if (!champion && !awards.length) { ctx.fillStyle = COLOURS.muted; ctx.font = `500 32px ${BODY_FONT}`; ctx.fillText('Inga priser i år. Ni var för snälla.', MARGIN, y + 36); }
+  /* the awards, two to a row in a framed box that casts a hard shadow */
+  const boxTop = HEADER + people.length * ROW + 6, boxHeight = PRIZES_TOP + prizeRows * PRIZE_LINE - 6;
+  ctx.fillStyle = INK; ctx.fillRect(MARGIN + 10, boxTop + 10, WIDTH - MARGIN * 2, boxHeight);
+  ctx.fillStyle = SHEET; ctx.fillRect(MARGIN, boxTop, WIDTH - MARGIN * 2, boxHeight);
+  ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeRect(MARGIN, boxTop, WIDTH - MARGIN * 2, boxHeight);
+  label(ctx, 'Kvällens priser', MARGIN + 26, boxTop + 48, 20, RED);
+  const column = (WIDTH - MARGIN * 2 - 52) / 2;
+  prizes.forEach((prize, i) => {
+    const x = MARGIN + 26 + (i % 2) * column, y = boxTop + PRIZES_TOP - 4 + Math.floor(i / 2) * PRIZE_LINE;
+    label(ctx, prize.title, x, y, 15, RED);
+    ctx.fillStyle = INK; ctx.font = HEADLINE(52);
+    ctx.fillText(fitText(ctx, prize.who.toUpperCase(), column - 24), x, y + 50);
+  });
+  if (!prizes.length) { ctx.fillStyle = INK; ctx.font = TEXT(32, 'italic'); ctx.fillText('Inga priser i år. Ni var för snälla.', MARGIN + 26, boxTop + PRIZES_TOP + 34); }
 
-  ctx.textAlign = 'center';
-  ctx.fillStyle = COLOURS.muted; ctx.font = `italic 500 30px ${BODY_FONT}`;
-  ctx.fillText(SIGN_OFFS[Math.floor(Math.random() * SIGN_OFFS.length)], WIDTH / 2, height - 60);
+  /* the wire along the bottom, printed the other way round */
+  ctx.fillStyle = INK; ctx.fillRect(0, height - WIRE, WIDTH, WIRE);
+  ctx.textAlign = 'center'; ctx.fillStyle = PAPER; ctx.font = TEXT(34, 'italic');
+  ctx.fillText(SIGN_OFFS[Math.floor(Math.random() * SIGN_OFFS.length)], WIDTH / 2, height - WIRE / 2 + 12);
   return canvas;
 }
 
-const fileName = () => `forjul-${new Date().getFullYear()}.jpg`;
+const fileName = () => `julbladet-${new Date().getFullYear()}.jpg`;
 const asBlob = canvas => new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
 
 window.Memento = {make, asBlob, fileName};

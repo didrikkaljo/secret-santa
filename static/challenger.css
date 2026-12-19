@@ -159,3 +159,93 @@
 @keyframes nlUnroll{to{transform:translate(-50%,-50%) scaleY(1)}}
 @keyframes nlWrite{to{opacity:1;clip-path:inset(0 0 0 0)}}
 @keyframes nlStamp{0%{transform:translateY(-50%) rotate(-12deg) scale(3);opacity:0}70%{transform:translateY(-50%) rotate(-12deg) scale(.92);opacity:.9}100%{transform:translateY(-50%) rotate(-12deg) scale(1);opacity:.9}}
+
+/* ---- Julbladet: the same nine takeovers, printed in the paper's inks ----
+   The motion above is untouched. Below, every takeover gets the house's type, its three inks on dark newsprint
+   and iris faces, so a takeover looks like the page it interrupts. Colours and typefaces come from julbladet.css. */
+#stage{--gold:var(--spot-yellow);background:#0e0c0a;color:var(--light);font-family:var(--font-text)}
+#stage .kicker{font-family:var(--font-headline);font-stretch:112%;font-weight:800;font-size:clamp(14px,2.4vw,52px);letter-spacing:.16em;
+  text-transform:uppercase;color:var(--light);text-shadow:none}
+#stage .name{font-family:var(--font-headline);font-stretch:62%;font-weight:900;letter-spacing:0;line-height:.86}
+#stage .sub{font:italic 500 clamp(16px,2.6vw,56px) var(--font-text);text-shadow:none}
+#stage .sub b{font-style:normal;font-family:var(--font-headline);font-stretch:70%;font-weight:900;text-transform:uppercase;color:var(--spot-yellow)}
+/* the name that lands: cream, with the red plate printed off, instead of a glowing gradient */
+#stage .hot{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--light);filter:none;
+  text-shadow:.045em .035em 0 var(--spot-red)}
+#stage .flash{background:var(--light)}
+#stage .portrait{filter:grayscale(1) contrast(1.45) brightness(1.2);background:#000;border:.45vw solid var(--light);box-shadow:.5vw .5vw 0 var(--spot-red)}
+#stage .chip{filter:grayscale(1) contrast(1.4);border-color:var(--light);background:#000}
+
+/* shatter: red poster rays, and cracks drawn in ink */
+#stage .sh-bg{background:repeating-conic-gradient(from 4deg at 50% 46%,#191512 0 9deg,#6d2019 9deg 18deg)}
+#stage .cracks polyline,#stage .cracks polygon{stroke:var(--light);filter:none}
+#stage .shard{background:var(--light);opacity:.16;box-shadow:none}
+
+/* versus: the duel's own spread, red against teal */
+#stage .vs-l{background:repeating-conic-gradient(from 4deg at 22% 50%,#191512 0 9deg,#6d2019 9deg 18deg)}
+#stage .vs-r{background:repeating-conic-gradient(from 4deg at 78% 50%,#191512 0 9deg,#1f403d 9deg 18deg)}
+#stage .vs-role{font-family:var(--font-lettering);font-style:italic;font-weight:700;letter-spacing:0;text-transform:uppercase;display:inline-block;
+  background:var(--spot-yellow);color:var(--dark);border:.2vw solid var(--light);padding:.3vh .8vw .2vh}
+#stage .vs-side .name{color:#191512;background:var(--light);display:inline-block;padding:.1em .18em .02em;text-shadow:none}
+#stage .vs-seam{background:var(--light);filter:none}
+#stage .vs-mark{font-family:var(--font-headline);font-stretch:62%;font-weight:900;background:none;-webkit-background-clip:border-box;background-clip:border-box;
+  color:var(--spot-yellow);filter:none;text-shadow:.04em .04em 0 var(--dark)}
+#stage .vs-banner{font:italic 500 clamp(16px,2.6vw,56px) var(--font-text);background:#191512;border:.25vw solid var(--light);border-radius:0;
+  box-shadow:.4vw .4vw 0 var(--light)}
+
+/* alert: the warning tape was already yellow and black; the rest follows */
+#stage .al{background:#191512}
+@keyframes strobe{50%{background:#4a1611}}
+#stage .al-beacon{background:conic-gradient(transparent 0deg,rgba(197,40,28,.7) 22deg,transparent 50deg,transparent 180deg,rgba(197,40,28,.7) 202deg,transparent 230deg)}
+#stage .tape{background:var(--spot-yellow);box-shadow:none;border-image:repeating-linear-gradient(-45deg,#16130f 0 18px,#f0cd57 18px 36px) 20}
+#stage .tape-track{font-family:var(--font-headline);font-stretch:62%;font-weight:900;color:var(--dark)}
+#stage .al-icon{filter:none}
+#stage .al .portrait{border-color:var(--spot-yellow)}
+#stage .al-title{font-family:var(--font-headline);font-stretch:62%;font-weight:900;color:var(--spot-yellow);text-shadow:.04em .04em 0 var(--dark)}
+#stage .al .name{color:var(--light);text-shadow:.045em .035em 0 var(--spot-red)}
+
+/* spotlight: a red raster for the curtain */
+#stage .sp-content{background-color:#191512;background-image:radial-gradient(circle,#8c241b 0 33%,transparent 35%);background-size:1.4vw 1.4vw}
+#stage .sp-q{font-family:var(--font-headline);font-stretch:62%;font-weight:900;color:rgba(240,205,87,.4)}
+#stage .sp-content .name{color:var(--light);text-shadow:.045em .035em 0 var(--spot-red)}
+#stage .cf{border-radius:0}
+
+/* glitch: a misprint instead of a broken tv signal, the red and the teal plates slipping */
+#stage .gl{background:#191512}
+#stage .gl-nosig,#stage .mono{font-family:var(--font-headline);font-stretch:112%;font-weight:800;letter-spacing:.14em;text-shadow:none}
+#stage .mono{color:var(--spot-yellow)}
+#stage .gl .portrait{border-color:var(--light);border-radius:50%;filter:grayscale(1) contrast(1.5)}
+#stage .glitch{color:var(--light);text-shadow:.4vw 0 var(--spot-red),-.4vw 0 var(--spot-teal)}
+#stage .glitch::before{color:#3f8c86}
+#stage .glitch::after{color:var(--spot-red)}
+
+/* hyperspeed */
+#stage .hs{background:#0e0c0a}
+#stage .ring{border-color:var(--light);box-shadow:none}
+
+/* sleigh: a flat printed night */
+#stage .sl{background:#191512}
+#stage .sl-star{background:var(--light);box-shadow:none}
+#stage .sl-moon{background:var(--spot-yellow);box-shadow:none}
+#stage .sl-hills{background:var(--light);box-shadow:none}
+#stage .sl-sleigh{filter:grayscale(1) contrast(1.2)}
+#stage .sl-trail{background:var(--spot-red)}
+#stage .sl-sign{background:#191512;border:.5vh solid var(--light);border-radius:0;box-shadow:.9vh .9vh 0 var(--spot-red)}
+
+/* gift: a striped parcel on a teal raster */
+#stage .gf{background-color:#191512;background-image:radial-gradient(circle,#1f403d 0 33%,transparent 35%);background-size:1.4vw 1.4vw}
+#stage .gf-body{border-radius:0;border:.5vh solid var(--light);box-shadow:1vh 1vh 0 var(--light);
+  background:linear-gradient(90deg,transparent 43%,#f0cd57 43% 57%,transparent 57%),repeating-linear-gradient(45deg,#c5281c 0 3vh,#96201a 3vh 6vh)}
+#stage .gf-lid{border-radius:0;border:.5vh solid var(--light);box-shadow:none;background:linear-gradient(90deg,transparent 44%,#f0cd57 44% 56%,transparent 56%),#c5281c}
+#stage .gf-bow{filter:grayscale(1) contrast(1.2)}
+
+/* naughty: the list is a page of the paper, and the stamp is its red ink */
+#stage .nl{background:#0e0c0a}
+#stage .nl-scroll{background:#e3d6b9;color:#16130f;border-radius:0;border:.6vh solid #16130f;box-shadow:1.4vh 1.4vh 0 var(--spot-red)}
+#stage .nl-title{font-family:var(--font-masthead);font-weight:400;color:#16130f}
+#stage .nl-row{font:600 4.4vh var(--font-text);border-bottom:.2vh solid rgba(22,19,15,.4)}
+#stage .nl-thief{font-family:var(--font-headline);font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:7.5vh;color:#16130f}
+#stage .nl-thief .chip{border-color:#16130f}
+#stage .nl-stamp{font-family:var(--font-headline);font-stretch:62%;font-weight:900;color:var(--spot-red);border-color:var(--spot-red);border-radius:0}
+#stage .nl-sub{color:#16130f;font-style:italic}
+#stage .nl-sub b{color:var(--spot-red)}

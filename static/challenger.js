@@ -163,7 +163,7 @@ function subline(d){
   return 'vill ha DITT paket';
 }
 function confetti(parent, n=70){
-  const colors = ['#ffd23f','#ff2d55','#fff','#2fd27a','#2f7bff','#ff7a18'];
+  const colors = ['#f0cd57','#c5281c','#f6eedb','#2c6460'];   // the paper's inks
   for(let i=0;i<n;i++){
     const c = el('div','cf',parent);
     c.style.background = colors[i % colors.length];
@@ -384,7 +384,7 @@ const ANIMS = {
     const c2 = cv.getContext('2d'), F = Math.max(W,H)*.5;
     const stars = Array.from({length:520}, () => ({x:(Math.random()-.5)*W*2, y:(Math.random()-.5)*H*2, z:Math.random()*W+1, h:Math.random()}));
     const HIT = 1250, start = performance.now();
-    c2.fillStyle = '#05001a'; c2.fillRect(0,0,W,H);
+    c2.fillStyle = '#0e0c0a'; c2.fillRect(0,0,W,H);
     (function f(now){
       if(!run.alive) return;
       const t = Math.max(0, performance.now() - start);
