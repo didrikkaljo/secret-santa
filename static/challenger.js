@@ -157,7 +157,8 @@ const nameHeight = d => d.stealerPhoto ? 20 : 30;
 function subline(d){
   const v = d.victim && `${chip(d.victimPhoto)}<b>${esc(d.victim)}</b>`, g = d.gift && `${chip(d.giftPhoto,'gift')}<b>${esc(d.gift)}</b>`;
   if(v && g) return `vill ta ${g} från ${v}`;
-  if(v) return `vill ta ${v}s paket`;
+  const theirs = /[sxz]$/i.test(d.victim || '') ? '' : 's';   // Swedish genitive: Linus paket, Nikos paket
+  if(v) return `vill ta ${v}${theirs} paket`;
   if(g) return `vill ha ${g}`;
   return 'vill ha DITT paket';
 }

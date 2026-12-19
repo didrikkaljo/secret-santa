@@ -58,6 +58,7 @@ body::after{background-size:260px 220px;opacity:.18;animation-duration:46s;filte
 .award-title{font:700 2.9vh/1.05 'Mountains of Christmas',Georgia,serif;color:var(--gold)}
 .award-who{font-size:2.3vh;font-weight:900}
 .award-why{font-size:1.7vh;color:var(--muted);font-weight:700}
+#saveMemento{margin-top:auto;align-self:flex-start;background:var(--gold);color:#1a1300;border-radius:99px;padding:.8vh 1.8vh;font-size:1.9vh;font-weight:900;cursor:pointer}
 .power-banner.feat{background:linear-gradient(135deg,#7a1020,#1a1236 60%,#16422b);box-shadow:0 0 0 .5vh var(--gold),0 0 12vh rgba(231,184,79,.55)}
 /* who the duelists are, from personas.json */
 .persona{margin-top:.8vh;line-height:1.3}
@@ -141,6 +142,8 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .prize{text-align:center}
 .prize img{width:15vh;height:15vh;object-fit:cover;border-radius:1.6vh;border:.4vh solid var(--gold);display:block;margin:0 auto .6vh}
 .prize .display{font-size:2.6vh}
+.prize .bets{font-size:1.8vh;font-weight:900;color:var(--gold);margin-top:.6vh}
+.side .backers{font-size:1.9vh;font-weight:700;color:var(--muted);margin-top:.5vh}
 .board{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:2vh;padding:2.4vh 3vw;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;text-align:center;gap:1.4vh;min-height:0}
 .board .kind{font-size:2vh}
 .board .headline{font-size:6.2vh;line-height:1.05}
@@ -190,13 +193,26 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 #unlock p{font-size:3vh;color:var(--muted)}
 #unlock.gone{display:none}
 #unlock #awakeHint{color:var(--gold)}
+/* the room's reactions float up from the bottom, with who threw them */
+.thrown{position:fixed;bottom:-14vh;z-index:450;pointer-events:none;display:flex;flex-direction:column;align-items:center;
+  animation:float-up 3.4s cubic-bezier(.3,.6,.4,1) forwards}
+.thrown .e{font-size:9vh;line-height:1;animation:wobble .6s ease-in-out infinite alternate}
+.thrown .by{font-size:1.8vh;font-weight:900;background:rgba(0,0,0,.65);border-radius:99px;padding:.2vh 1vh;margin-top:.4vh;white-space:nowrap}
+@keyframes float-up{0%{transform:translateY(0) scale(.6);opacity:0}12%{opacity:1;transform:translateY(-16vh) scale(1)}75%{opacity:1}100%{transform:translateY(-80vh) scale(1.1);opacity:0}}
+@keyframes wobble{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+#unlock #voiceHint{font-size:2.4vh}
+.toast{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);z-index:460;background:rgba(0,0,0,.8);color:var(--gold);
+  font-size:2.6vh;font-weight:900;padding:1.2vh 2.4vh;border-radius:99px;animation:fidget 2.4s ease forwards;pointer-events:none}
+@keyframes fidget{0%{opacity:0}10%,80%{opacity:1}100%{opacity:0}}
 </style>
 </head>
 <body>
 <div id="root"></div>
-<div id="unlock"><div class="display">Kör igång showen</div><p>Klicka var som helst för att slå på ljudet. Tryck F för helskärm.</p><p id="awakeHint" hidden></p></div>
+<div id="unlock"><div class="display">Kör igång showen</div><p>Klicka var som helst för att slå på ljudet. Tryck F för helskärm.</p><p id="awakeHint" hidden></p><p id="voiceHint"></p></div>
 <div id="stage"></div>
 <script src="/static/challenger.js"></script>
+<script src="/static/narrator.js"></script>
+<script src="/static/memento.js"></script>
 <script>
 (() => {
 const root = document.getElementById('root');
@@ -210,6 +226,8 @@ const player = id => view.players.find(p => p.id === id);
 const nameOf = id => player(id)?.name ?? 'någon';
 const giftN = n => view.gifts.find(g => g.number === n);
 const fmt = n => Number(n).toLocaleString('sv-SE');
+/* Swedish genitive: Linus paket, Max paket, Nikos paket. A name ending in s, x or z takes no extra s. */
+const genitive = name => /[sxz]$/i.test(name) ? name : name + 's';
 /* The jokes, picked by a stable seed so a line stays put until the situation changes. */
 const pickOne = (lines, seed) => lines[Math.abs([...String(seed)].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 7)) % lines.length];
 const QUIPS = {
@@ -336,7 +354,7 @@ function table(){
 function lastSteal(){
   const last = view.last_steal;
   if (!last) return '';
-  const what = last.shielded ? `studsade på <b>${esc(nameOf(last.owner))}</b>s sköld 🛡️`
+  const what = last.shielded ? `studsade på <b>${esc(genitive(nameOf(last.owner)))}</b> sköld 🛡️`
     : last.stealer_won ? `tog paket ${last.gift} från <b>${esc(nameOf(last.owner))}</b>. God jul på dig, ${esc(nameOf(last.owner))}` : `försökte ta paket ${last.gift} från <b>${esc(nameOf(last.owner))}</b>. ${pickOne(QUIPS.triedSteal, last.id)}`;
   return `<div class="ticker">Senaste stölden: <b>${esc(nameOf(last.stealer))}</b> ${what}</div>`;
 }
@@ -368,7 +386,8 @@ function finale(){
     <div class="prizes"><h2 class="mono">🏆 Kvällens priser</h2>
       ${champion ? `<div class="champion">${face(champion, 'width:9vh')}<div><div class="mono">Flest stilpoäng</div>
         <div class="display champion-name">${esc(champion.name)}</div><div class="award-why">${pointsOf(champion.id)} stilpoäng</div></div></div>` : ''}
-      ${prizes || '<div class="award-why">Inga priser i år. Ni var för snälla.</div>'}</div>
+      ${prizes || '<div class="award-why">Inga priser i år. Ni var för snälla.</div>'}
+      <div id="saveMemento">📸 Spara kvällens bild (B)</div></div>
   </div>`;
 }
 
@@ -381,13 +400,23 @@ function duel(){
     if (finished) classes.push(d.winner === id ? 'won' : 'out');
     return `<div class="${classes.join(' ')}">${face(player(id), 'width:16vh')}<div class="who">
       <div class="role mono">${role === 'stealer' ? 'Utmanare' : 'Försvarare'}</div>
-      <div class="nm">${esc(nameOf(id))}</div><div class="mark">${mark(s, d, id)}</div>${d ? '' : personaCard(player(id))}</div></div>`;
+      <div class="nm">${esc(nameOf(id))}</div><div class="mark">${mark(s, d, id)}</div>${backers(s, id)}${d ? '' : personaCard(player(id))}</div></div>`;
   };
   return `<div class="duel">
     <div class="versus">${side(s.stealer, 'stealer')}
-      <div class="prize"><img src="${photo(esc(g?.photo))}" alt=""><div class="display">Paket ${s.gift}</div></div>
+      <div class="prize"><img src="${photo(esc(g?.photo))}" alt=""><div class="display">Paket ${s.gift}</div>${betsSoFar(s)}</div>
       ${side(s.owner, 'owner')}</div>
     <div class="board">${board(s, d)}</div></div>`;
+}
+
+/* Satsningar: how many have bet while it is open, then who backed whom under each duelist */
+function betsSoFar(s){
+  if (!s.bets_count || !s.betting_open) return '';
+  return `<div class="bets mono">💰 ${s.betted.length ? `${s.betted.length} har satsat` : 'Satsa på mobilen'}</div>`;
+}
+function backers(s, id){
+  const backedThem = s.bets_count && s.bets ? Object.keys(s.bets).filter(bettor => s.bets[bettor] === id) : [];
+  return backedThem.length ? `<div class="backers">💰 Tror på hen: ${backedThem.map(b => esc(nameOf(b))).join(', ')}</div>` : '';
 }
 
 const DUELS = {
@@ -612,7 +641,7 @@ function runCountUp(){
     if (counterIsAboutToMove) Challenger.fx.riser(LEAD_IN_SECONDS, r.count_up.stops_at - r.count_up.starts_at - LEAD_IN_SECONDS);
   }
   if (over && !countUpCues.over) {
-    if (s.duel.status === 'finished') { Challenger.fx.impact(0, 1.1); Challenger.fx.sting(.05, 130); }
+    if (s.duel.status === 'finished') { Challenger.fx.impact(0, 1.1); Challenger.fx.sting(.05, 130); narrateResult(s); }
     countUpCues.over = true;
     return render();   // the point and the duel's result may show now
   }
@@ -646,21 +675,54 @@ function noticeFeats(now, before){
   const someoneJustSaidDone = said && (!saidBefore || saidBefore.id !== said.id);
   if (someoneJustSaidDone && now.phase !== 'ended') {
     feat = {icon: '✅', kicker: 'Klar', title: `${esc(nameOf(said.player))} stjäl inte mer`, detail: pickOne(QUIPS.saidDone, said.id), until: Date.now() + 4000};
+    Narrator.say('saidDone', {name: nameOf(said.player)});
     clearTimeout(featEnd); featEnd = setTimeout(render, 4100);
     return;
   }
   const settled = now.last_steal;
   const isNewlySettled = settled && (!before.last_steal || before.last_steal.id !== settled.id);
   if (isNewlySettled && settled.revenge) {
+    Narrator.say('revenge', {name: nameOf(settled.stealer)});
     celebrate('😈', 'Hämnd!', `${esc(nameOf(settled.stealer))} tar tillbaka sitt paket!`, `${esc(nameOf(settled.owner))} fick det bara låna. +3 stilpoäng`);
     return;
   }
   const runsBefore = (before.style && before.style.in_a_row) || {}, runsNow = (now.style && now.style.in_a_row) || {};
   const hattrick = Object.keys(runsNow).find(id => runsNow[id] === 3 && runsBefore[id] !== 3);
+  if (hattrick) Narrator.say('hattrick', {name: nameOf(hattrick)});
   if (hattrick) celebrate('🔥', 'Hattrick!', `${esc(nameOf(hattrick))} har vunnit tre dueller i rad!`, 'Någon måste stoppa hen. +3 stilpoäng');
 }
 
+/* ---------------- the narrator ----------------
+   Says each moment once: the start, an unwrap, a steal (after its takeover), the duel picked, the result,
+   a gift locking, a superpower, last call and the end. The lines are in narrator.js. */
+const narrated = new Set();
+function narrateResult(s){
+  const key = `result-${s.id}-${s.rematched ? 1 : 0}`;
+  if (narrated.has(key)) return;
+  narrated.add(key);
+  const stealerWon = s.duel.winner === s.stealer;
+  Narrator.say(stealerWon ? 'stealerWins' : 'ownerDefends', {stealer: nameOf(s.stealer), owner: nameOf(s.owner)});
+}
+function narrate(now, before){
+  if (!before) return;   // a page that just opened has missed the moment
+  if (before.phase === 'lobby' && now.phase !== 'lobby') Narrator.say('gameStarts');
+  const unwrapped = now.gifts.find(g => !before.gifts.some(earlier => earlier.number === g.number));
+  if (unwrapped) Narrator.say('unwrapped', {name: nameOf(unwrapped.holder), gift: unwrapped.number});
+  const s = now.steal, sameStealBefore = before.steal && s && before.steal.id === s.id ? before.steal : null;
+  if (s && !sameStealBefore) Narrator.say('stealStarts', {stealer: nameOf(s.stealer), owner: nameOf(s.owner)}, (s.takeover_ends_at - serverNow()) * 1000 + 400);
+  const duelWasJustPicked = s && s.duel && s.duel.kind && !(sameStealBefore && sameStealBefore.duel);
+  if (duelWasJustPicked) Narrator.sayDuel(s.duel.kind === 'quiz' ? s.duel.subject : s.duel.kind, {picker: nameOf(s.picker)});
+  if (s && s.duel && duelIsShownAsFinished(s.duel)) narrateResult(s);
+  const justLocked = now.gifts.find(g => isLocked(g) && !isLocked(before.gifts.find(earlier => earlier.number === g.number) || {}));
+  if (justLocked) Narrator.say('locked', {gift: justLocked.number, holder: nameOf(justLocked.holder)});
+  const powerWasJustUsed = now.last_power && (!before.last_power || before.last_power.id !== now.last_power.id);
+  if (powerWasJustUsed) Narrator.say('power', {name: nameOf(now.last_power.player), power: now.last_power.title});
+  if (before.phase !== 'last_call' && now.phase === 'last_call') Narrator.say('lastCall');
+  if (before.phase !== 'ended' && now.phase === 'ended') Narrator.say('ended');
+}
+
 function reactTo(now, before){
+  narrate(now, before);
   noticeFeats(now, before);
   const powerWasJustUsed = now.last_power && (!before || !before.last_power || before.last_power.id !== now.last_power.id);
   if (powerWasJustUsed) { Challenger.fx.glitch(0, .7); Challenger.fx.impact(.15, 1); }
@@ -688,6 +750,20 @@ function reactTo(now, before){
   else if (roundJustClosed) Challenger.fx.impact(0, .8);
 }
 
+/* ---------------- the room's reactions ---------------- */
+const MOST_REACTIONS_IN_THE_AIR = 40;   // a room of thumbs must not bury the game
+function throwReaction(thrown){
+  const roomIsFull = document.querySelectorAll('.thrown').length >= MOST_REACTIONS_IN_THE_AIR;
+  if (!view || roomIsFull) return;
+  const flying = document.createElement('div');
+  flying.className = 'thrown';
+  flying.style.left = (4 + Math.random() * 88) + 'vw';
+  flying.style.animationDuration = (3 + Math.random() * 1.2).toFixed(2) + 's';
+  flying.innerHTML = `<div class="e">${esc(thrown.emoji)}</div><div class="by">${esc(nameOf(thrown.player))}</div>`;
+  document.body.appendChild(flying);
+  flying.addEventListener('animationend', e => { if (e.target === flying) flying.remove(); });
+}
+
 /* ---------------- connection ---------------- */
 let stream = null, lastHeard = 0;
 function connect(){
@@ -708,6 +784,7 @@ function connect(){
     reactTo(view, previous);
     render();
   });
+  stream.addEventListener('reaction', e => { lastHeard = Date.now(); throwReaction(JSON.parse(e.data)); });
 }
 fetch('/api/info').then(r => r.json()).then(info => { if (info.play_url) playUrl = info.play_url; render(); }).catch(() => {});
 
@@ -730,7 +807,35 @@ if (!browserCanKeepScreenAwake) {
 document.addEventListener('visibilitychange', keepScreenAwake);
 keepScreenAwake();
 unlock.addEventListener('click', () => { Challenger.unlock(); keepScreenAwake(); unlock.classList.add('gone'); });
+const voiceHint = document.getElementById('voiceHint');
+const showVoiceStatus = () => { voiceHint.textContent = Narrator.status().text; };
+Narrator.onChange(showVoiceStatus);
+showVoiceStatus();
+function toast(text){
+  const note = document.createElement('div');
+  note.className = 'toast'; note.textContent = text;
+  document.body.appendChild(note);
+  note.addEventListener('animationend', () => note.remove());
+}
+/* Kvällens bild, downloaded from the end screen */
+let savingMemento = false;
+async function saveMemento(){
+  if (!view || view.phase !== 'ended' || savingMemento) return;
+  savingMemento = true;
+  toast('📸 Skapar kvällens bild…');
+  try {
+    const blob = await Memento.asBlob(await Memento.make(view));
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob); link.download = Memento.fileName();
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  } catch (e) { toast('Bilden gick inte att skapa. Försök igen.'); }
+  savingMemento = false;
+}
+document.addEventListener('click', e => { if (e.target.closest('#saveMemento')) saveMemento(); });
 document.addEventListener('keydown', e => {
+  if (e.key === 'b' || e.key === 'B') saveMemento();
+  if (e.key === 'r' || e.key === 'R') { Narrator.toggle(); toast((Narrator.status().on ? '🎙️ ' : '🔇 ') + Narrator.status().text); }
   if (e.key === 'f' || e.key === 'F') {
     const toggled = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
     toggled && toggled.catch && toggled.catch(() => {});

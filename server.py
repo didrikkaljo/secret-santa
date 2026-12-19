@@ -151,6 +151,10 @@ class Handler(BaseHTTPRequestHandler):
             self.live.use_power(player_id, str(body["kind"]), body)
         elif path == "/api/next_round":
             self.live.next_round(player_id)
+        elif path == "/api/bet":
+            self.live.place_bet(player_id, str(body["for"]))
+        elif path == "/api/react":
+            self.live.react(player_id, body.get("emoji"))
         else:
             raise RuleError("Okänt drag.")
         return {}

@@ -24,7 +24,9 @@ Host key:    <key>
 
 1. Öppna **Big screen** på datorn som är kopplad till TV:n. Klicka en gång för att slå på ljudet och tryck F för
    helskärm. På `localhost` håller sidan skärmen vaken under hela spelet. Webbläsare tillåter det bara där eller på
-   https, så på en annan adress kan skärmen somna.
+   https, så på en annan adress kan skärmen somna. Startrutan säger om berättarrösten är på. Tryck **R** för att
+   stänga av eller slå på den. Den använder Macens svenska röst Alva. Den låter bättre om du laddar ner
+   "Alva (Förbättrad)" under Systeminställningar → Hjälpmedel → Uppläst innehåll → Systemröst → Hantera röster.
 2. Alla skannar QR-koden, väljer vem de är (om `personas.json` finns), skriver ett smeknamn och tar en selfie. På
    selfien går det att lägga klistermärken och ett färgfilter. Paketfotona skickas som de är.
 3. När alla är med trycker någon på **Starta spelet** på sin mobil.
@@ -99,11 +101,20 @@ Settings, all optional, as environment variables:
 6. **En vunnen stöld** byter paketen. Om den som stal inte hade något paket än tar försvararen dennes plats i kön.
 7. **Stilpoäng och priser.** Utöver paketen samlar alla stilpoäng: lyckad stöld 2, försvarat paket 2, hämnd (att sno
    tillbaka sitt eget paket) 3 extra, en sköld som studsar 1, varje röst i en scenduell 1, en reaktion under 250 ms 1,
-   och tre vunna dueller i rad (hattrick) 3. TV:n visar topplistan under spelet och en banner vid hämnd och hattrick.
-   På slutskärmen delas priserna ut: flest stilpoäng, Kvällens tjuv, Mest girig, Största offret, Försvarsmuren,
-   Kvällens skådespelare, Snabbast i stan, Hämnaren och Pacifisten.
-8. **Slutet.** När sista paketet är öppnat blir det automatiskt sista chansen. Den som inte vill stjäla mer trycker
-   **Jag är klar**. När ingen har några stölder kvar slutar spelet, och storskärmen visar vem som går hem med vad.
+   och tre vunna dueller i rad (hattrick) 3. Rätt satsning ger 1. TV:n visar topplistan under spelet och en banner vid
+   hämnd och hattrick. På slutskärmen delas priserna ut: flest stilpoäng, Kvällens tjuv, Mest girig, Största offret,
+   Försvarsmuren, Kvällens skådespelare, Snabbast i stan, Hämnaren, Kvällens orakel, Satsade på fel häst och
+   Pacifisten.
+8. **Satsa på duellen.** De som inte är med i en duell satsar på mobilen på vem som vinner, en gång per duell och
+   tills första ronden är avgjord. Vem man satsat på är hemligt tills satsningen stänger. I 50/50 och scendueller
+   dömer ni själva, så där går det inte att satsa, och satsningar som gjordes innan duellen valdes räknas inte.
+9. **Reaktioner.** Längst ner på mobilen finns knappar med emojis som flyger upp över storskärmen med ditt namn
+   under. De två som duellerar har inte knapparna, eftersom de behöver tummarna till svaren.
+10. **Slutet.** När sista paketet är öppnat blir det automatiskt sista chansen. Den som inte vill stjäla mer trycker
+    **Jag är klar**. När ingen har några stölder kvar slutar spelet, och storskärmen visar vem som går hem med vad.
+11. **Kvällens bild.** På slutskärmen sparar **B** (eller knappen) en bild av hela kvällen: vem som fick vad,
+    stilpoängen och priserna. På mobilen trycker man **Skapa bilden** och håller sedan fingret på bilden för att
+    spara den.
 
 ## When something goes wrong
 

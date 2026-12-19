@@ -102,15 +102,27 @@ li .mini{width:auto;margin:0;padding:8px 14px;font-size:15px}
 .spark{position:fixed;z-index:50;pointer-events:none;font-size:22px;line-height:1;transform:translate(-50%,-50%);
   animation:spark .9s cubic-bezier(.15,.7,.3,1) forwards}
 @keyframes spark{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--turn)) scale(.4);opacity:0}}
+.memento{display:block;width:100%;border-radius:12px;margin-top:12px;-webkit-touch-callout:default}
 .fidget-note{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;pointer-events:none;
   background:rgba(0,0,0,.75);color:var(--gold);font-weight:800;padding:10px 16px;border-radius:99px;white-space:nowrap;animation:fidget-note 2.6s ease forwards}
 @keyframes fidget-note{0%{opacity:0;transform:translate(-50%,10px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.spark{animation-duration:.01s}}
+/* reactions for the big screen, always within reach of a thumb */
+#reactbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;gap:6px;
+  padding:14px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(6,19,13,.94) 30%)}
+#reactbar[hidden]{display:none}
+#reactbar button{flex:1;max-width:58px;height:50px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.35);
+  font-size:26px;line-height:1;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#reactbar button.sent{animation:sent .35s ease}
+@keyframes sent{50%{transform:scale(1.35)}}
+body.reacting main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
 <main id="app"><p>Laddar…</p></main>
+<nav id="reactbar" hidden></nav>
 <script src="/static/stickers.js"></script>
+<script src="/static/memento.js"></script>
 <script>
 (() => {
 const app = document.getElementById('app');
@@ -158,6 +170,8 @@ const RPS = [['sten', '✊', 'Sten'], ['sax', '✌️', 'Sax'], ['påse', '✋',
 const rpsLabel = v => { const found = RPS.find(([key]) => key === v); return found ? `${found[1]} ${found[2]}` : esc(v); };
 
 const fmt = n => Number(n).toLocaleString('sv-SE');
+/* Swedish genitive: Linus paket, Max paket, Nikos paket. A name ending in s, x or z takes no extra s. */
+const genitive = name => /[sxz]$/i.test(name) ? name : name + 's';
 /* A year is written 1492, not "1 492 år": a guesstimate asked in years with an answer that is a year. */
 const isAYear = r => Boolean(r) && ['år', 'årtal'].includes(r.unit);  // the banks ask years only as "Vilket år…?"
 const yearRound = () => { const s = view && view.steal, d = s && s.duel; return d && d.round && isAYear(d.round) ? d.round : null; };
@@ -182,6 +196,9 @@ const QUIPS = {
   doneStealing: ['Se nöjd ut med det du har.', 'Så ädelt av dig.', 'Luta dig tillbaka och njut av kaoset.'],
   locked: ['Inga ångerknappar här.', 'Nu är det för sent att ångra sig.', 'Spikat.'],
   voted: ['Helt opartiskt, förstås.', 'Ingen behöver veta vem du röstade på. Utom alla.', 'Demokrati, fast i en familj.'],
+  betPlaced: ['Spelproblem? Nej då, tradition.', 'Pengarna är låtsas. Skammen är äkta.', 'Lojalitet har inget med saken att göra.', 'Hoppas du vet något vi inte vet.'],
+  betWon: ['Du borde jobba med det här.', 'Ren skicklighet. Inte alls tur.', 'Familjens nya orakel.'],
+  betLost: ['Hästen hade en dålig dag.', 'Du satsade med hjärtat. Det var felet.', 'Nästa gång kanske.'],
 };
 let lastHeard = 0;        // when the server last sent anything; it pings every 5 seconds
 let checking = false;
@@ -242,6 +259,7 @@ function connect(){
     view = JSON.parse(e.data);
     noticeDone(view, before);
     clockOffset = view.now - Date.now() / 1000;
+    if (view.phase !== 'ended' && memento.url) memento = {making: false, url: null};   // a new game, a new picture
     const targetIsGone = stealTarget !== null && !view.gifts.some(g => g.number === stealTarget);
     if (targetIsGone || view.steal) stealTarget = null;
     render();
@@ -323,11 +341,13 @@ function draw(){
   const typing = document.activeElement && document.activeElement.id === 'typed';
   const reconnecting = streamIsSilent() ? '<p class="error">Återansluter…</p>' : '';
   app.innerHTML = header(me) + reconnecting + body(me) + (notice ? `<p class="error">${esc(notice)}</p>` : '');
+  showTheReactionsTo(me);
   const field = document.getElementById('typed');
   if (field && typing) { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }
 }
 
 function renderJoin(){
+  showTheReactionsTo(null);
   const typedName = document.getElementById('name')?.value ?? '';
   const pickAPersonaFirst = joinOptions.length > 0 && !joinPersona;
   if (pickAPersonaFirst) {
@@ -376,7 +396,7 @@ function header(me){
 function body(me){
   if (view.phase === 'lobby') return lobby();
   if (view.phase === 'ended') return ended(me);
-  if (view.steal) return powerNews() + doneNewsCard() + stealScreen(me) + powerCard(me) + afterTheSteal(me);
+  if (view.steal) return powerNews() + doneNewsCard() + stealScreen(me) + betCard(me) + powerCard(me) + afterTheSteal(me);
   return powerNews() + doneNewsCard() + turnCard(me) + powerCard(me) + lastStealCard() + stealList(me);
 }
 
@@ -481,7 +501,23 @@ function ended(me){
   return `<div class="card hot"><h2>Spelet är slut</h2><p class="big">${mine ? `Du går hem med paket ${mine.number}.` : 'Du har inget paket.'}</p>
     <p>${mine ? pickOne(QUIPS.ended, me.id) : pickOne(QUIPS.noGift, me.id)}</p>
     ${mine ? `<img class="thumb" style="width:100%;height:auto;margin-top:12px" src="/photos/${esc(mine.photo)}" alt="">` : ''}</div>
-    ${myPoints(me) ? `<div class="card"><h2>⭐ Stilpoäng</h2><p class="big">${myPoints(me)} poäng</p></div>` : ''}${myAwards(me)}`;
+    ${myPoints(me) ? `<div class="card"><h2>⭐ Stilpoäng</h2><p class="big">${myPoints(me)} poäng</p></div>` : ''}${myAwards(me)}${mementoCard()}`;
+}
+
+/* Kvällens bild: made on the phone from the end screen's view. A long press saves it to the photos. */
+let memento = {making: false, url: null};
+function mementoCard(){
+  if (memento.url) return `<div class="card hot"><h2>📸 Kvällens bild</h2><img class="memento" src="${memento.url}" alt="Kvällens bild">
+    <p class="hint">Håll fingret på bilden för att spara den i Bilder.</p>
+    <a class="btn ghost" href="${memento.url}" download="${Memento.fileName()}">Ladda ner bilden</a></div>`;
+  return `<div class="card hot"><h2>📸 Kvällens bild</h2><p>Hela kvällen i en bild: vem som fick vad, stilpoängen och priserna. Perfekt för familjechatten.</p>
+    <button class="btn" data-do="memento" ${memento.making ? 'disabled' : ''}>${memento.making ? 'Skapar bilden…' : 'Skapa bilden'}</button></div>`;
+}
+async function makeMemento(){
+  memento.making = true; render();
+  try { memento.url = URL.createObjectURL(await Memento.asBlob(await Memento.make(view))); }
+  catch (e) { notice = 'Bilden gick inte att skapa. Försök igen.'; tellTheHost('memento failed: ' + e.message); }
+  memento.making = false; render();
 }
 
 /* What a waiting player should be doing, by their place in line: 1 is on stage, 2 picks a gift, 3 gets ready. */
@@ -531,7 +567,7 @@ function afterTheSteal(me){
 function lastStealCard(){
   const last = view.last_steal;
   if (!last) return '';
-  const what = last.shielded ? `studsade på <b>${name(last.owner)}</b>s sköld 🛡️ och fick inte paket ${last.gift}.`
+  const what = last.shielded ? `studsade på <b>${esc(genitive(player(last.owner)?.name ?? 'någon'))}</b> sköld 🛡️ och fick inte paket ${last.gift}.`
     : last.stealer_won ? `tog paket ${last.gift} från <b>${name(last.owner)}</b>. God jul på dig, ${name(last.owner)}.` : `försökte ta paket ${last.gift} från <b>${name(last.owner)}</b>. Försökte.`;
   return `<div class="card"><h2>Senaste stölden</h2><p><b>${name(last.stealer)}</b> ${what}</p></div>`;
 }
@@ -580,6 +616,25 @@ function candyCane(s){
   const elapsed = Math.min(total, (Date.now() - resultSeenAt[key]) / 1000);
   return `<div class="candy"><div class="candy-bar" style="animation-duration:${total}s;animation-delay:-${elapsed.toFixed(2)}s"></div></div>
     <div class="candy-text">🍬 ${s.duel && s.duel.winner === s.stealer ? 'Paketen flyttas strax…' : 'Tillbaka till bordet strax…'}</div>`;
+}
+
+/* Satsningar: the others back one of the two duelists, for a style point. Not in a duel the room judges. */
+function betCard(me){
+  const s = view.steal, d = s.duel;
+  const iDuel = s.stealer === me.id || s.owner === me.id;
+  const mine = view.you.bet;
+  if (iDuel) return '';
+  if (!s.bets_count) return mine ? '<div class="card"><h2>💰 Din satsning</h2><p>Ni dömer den här duellen själva, så satsningarna räknas inte.</p></div>' : '';
+  if (mine) {
+    const resultIsUp = d && duelIsShownAsFinished(d);
+    const outcome = !resultIsUp ? `<p>${s.betting_open ? 'Satsningen stänger när första ronden är avgjord.' : 'Satsningen är stängd.'} ${pickOne(QUIPS.betPlaced, s.id + me.id)}</p>`
+      : d.winner === mine ? `<p class="big">Rätt! +1 stilpoäng.</p><p>${pickOne(QUIPS.betWon, s.id + me.id)}</p>`
+      : `<p class="big">Fel häst.</p><p>${pickOne(QUIPS.betLost, s.id + me.id)}</p>`;
+    return `<div class="card"><h2>💰 Din satsning</h2><p class="big">Du satsar på ${name(mine)}</p>${outcome}</div>`;
+  }
+  if (!s.betting_open) return '';
+  return `<div class="card hot"><h2>💰 Satsa på vinnaren</h2><p>Rätt satsning ger 1 stilpoäng. Du kan satsa tills första ronden är avgjord.</p>
+    ${[s.stealer, s.owner].map(id => `<button class="btn ghost vote" data-do="bet" data-for="${id}" ${busy ? 'disabled' : ''}>${face(player(id), 'small')} ${name(id)}</button>`).join('')}</div>`;
 }
 
 /* The defender picks the duel, once the takeover on the big screen is over. */
@@ -776,11 +831,30 @@ function stageVotes(s, d){ return howTheyVoted(s, d.votes); }
 
 const score = (s, d) => `<p style="margin-top:8px">${name(s.stealer)} <b>${d.score[s.stealer] || 0}</b> – <b>${d.score[s.owner] || 0}</b> ${name(s.owner)}</p>`;
 
+/* ---------------- reactions for the big screen ---------------- */
+/* Everyone can heckle, except the two in a running duel: their thumbs are needed for the answers. */
+const REACTIONS = ['😂', '👏', '🔥', '😱', '🙄', '💀', '🎅'];
+const reactBar = document.getElementById('reactbar');
+reactBar.innerHTML = REACTIONS.map(emoji => `<button type="button" data-react="${emoji}" aria-label="Reagera med ${emoji}">${emoji}</button>`).join('');
+function showTheReactionsTo(me){
+  const s = view && view.steal, d = s && s.duel;
+  const iAmInARunningDuel = Boolean(me && d && d.status === 'running' && (s.stealer === me.id || s.owner === me.id));
+  const shown = Boolean(me) && !iAmInARunningDuel;
+  reactBar.hidden = !shown;
+  document.body.classList.toggle('reacting', shown);
+}
+reactBar.addEventListener('click', e => {
+  const button = e.target.closest('[data-react]');
+  if (!button) return;
+  button.classList.remove('sent'); void button.offsetWidth; button.classList.add('sent');
+  post('/api/react', {emoji: button.dataset.react}).catch(() => {});   // a lost emoji is not worth a word
+});
+
 /* ---------------- fiddling ---------------- */
 const SPARKS = ['❄️', '❄️', '✨', '⭐', '🎄', '🎁', '🔔'];
 const FIDGET_REMARKS = {20: 'Snön tar aldrig slut. Tyvärr.', 50: 'Femtio snöflingor. Allt väl hemma?', 100: 'Hundra! Någon har tråkigt.', 200: 'Okej, nu räcker det. Eller inte.'};
 let fidgets = 0;
-const isSomethingToTap = target => Boolean(target.closest('button, a, input, label, select, textarea, .pad, [data-do]'));
+const isSomethingToTap = target => Boolean(target.closest('button, a, input, label, select, textarea, .pad, .memento, [data-do]'));
 document.addEventListener('pointerdown', e => {
   const isOnTheBackground = !isSomethingToTap(e.target) && !e.target.closest('.pe');
   if (!isOnTheBackground) return;
@@ -846,6 +920,8 @@ app.addEventListener('click', e => {
   if (what === 'next_round') return move('/api/next_round');
   if (what === 'count_votes') return move('/api/count_votes');
   if (what === 'vote') return move('/api/vote', {for: target.dataset.for});
+  if (what === 'bet') return move('/api/bet', {for: target.dataset.for});
+  if (what === 'memento') return makeMemento();
   if (what === 'pass') { rememberMyPick('passade'); return move('/api/answer', {pass: true}); }
   if (what === 'answer') { rememberMyPick(target.dataset.value); return move('/api/answer', {value: target.dataset.value}); }
   if (what === 'send_typed') {

@@ -190,7 +190,7 @@ function stealCard(){
     const aQuestionIsOpen = running && r && r.is_open;
     const theNextQuestionIsDue = running && r && !r.is_open;
     const isJudgedOnTypedGuesses = d.kind === 'guesstimate';
-    const guessField = id => `<input id="guess_${id}" class="guess" type="text" inputmode="decimal" autocomplete="off" placeholder="${nameOf(id)}s gissning" value="${esc(drafts['guess_' + id] || '')}">`;
+    const guessField = id => `<input id="guess_${id}" class="guess" type="text" inputmode="decimal" autocomplete="off" placeholder="${/[sxz]$/i.test(nameOf(id)) ? nameOf(id) : nameOf(id) + 's'} gissning" value="${esc(drafts['guess_' + id] || '')}">`;
     if (aQuestionIsOpen && isJudgedOnTypedGuesses) controls += `${guessField(s.stealer)}${guessField(s.owner)}
       <button class="btn go" data-do="submit_guesses">Skicka · räkna upp på storskärmen</button>`;
     else if (aQuestionIsOpen) controls += `

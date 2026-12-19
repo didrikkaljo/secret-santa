@@ -21,6 +21,7 @@ POINTS = {
     "stage_vote": 1,  # each vote from the room in a stage duel
     "quick": 1,  # a reaction under QUICK_REACTION_MS
     "hattrick": 3,  # three duels won in a row
+    "right_bet": 1,  # backed the winner of a duel you were watching
 }
 QUICK_REACTION_MS = 250
 HATTRICK = 3
@@ -52,6 +53,9 @@ def style(state: State) -> dict[str, Any]:
         for player_id, reaction_ms in settled["fastest_reaction"].items():
             if reaction_ms < QUICK_REACTION_MS:
                 points[player_id] += POINTS["quick"]
+        for bettor, backed in settled.get("bets", {}).items():
+            if backed == winner:
+                points[bettor] += POINTS["right_bet"]
         in_a_row[winner] += 1
         in_a_row[loser] = 0
         if in_a_row[winner] == HATTRICK:
@@ -73,6 +77,11 @@ def awards(state: State) -> list[dict[str, Any]]:
     defended = Counter(settled["owner"] for settled in duels if not settled["stealer_won"])
     stage_votes = Counter(chosen for settled in duels for chosen in settled["stage_votes"].values())
     revenges = Counter(settled["stealer"] for settled in duels if settled["revenge"])
+    right_bets: Counter[str] = Counter()
+    wrong_bets: Counter[str] = Counter()
+    for settled in duels:
+        for bettor, backed in settled.get("bets", {}).items():
+            (right_bets if backed == duel_winner(settled) else wrong_bets)[bettor] += 1
     fastest = {}
     for settled in duels:
         for player_id, reaction_ms in settled["fastest_reaction"].items():
@@ -93,6 +102,8 @@ def awards(state: State) -> list[dict[str, Any]]:
         ("⚡", "Snabbast i stan", sorted(p for p, ms in fastest.items() if ms == quickest and p in state["players"]),
          f"reagerade på {round(quickest)} ms" if quickest is not None else ""),
         ("😈", "Hämnaren", most(revenges), "snodde tillbaka sitt eget paket"),
+        ("🔮", "Kvällens orakel", most(right_bets), "satsade rätt flest gånger"),
+        ("🐴", "Satsade på fel häst", most(wrong_bets), "satsade fel flest gånger"),
         ("🕊️", "Pacifisten", sorted(never_tried) if log else [], "försökte aldrig stjäla något"),
     ]
     return [

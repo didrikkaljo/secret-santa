@@ -14,6 +14,8 @@ A phone-and-big-screen Christmas game. `README.md` has the game rules as players
 | `game/powers.py` | The superpowers: dealt one each at the start, used once, announced when used |
 | `game/personas.py` | Loads `personas.json`: who plays, their handicaps, and the family questions |
 | `game/awards.py` | Stilpoäng and the end screen's awards, counted from `state["log"]`, the record of every settled steal |
+| `game/bets.py` | Satsningar: the others bet on a duel's winner until its first round is over; not on duels the room judges |
+| `game/reactions.py` | Which emojis a phone may throw at the big screen, and how often. Not part of the state |
 | `game/asked.py` | What earlier games asked, kept in `asked-questions.json`, so a new game does not repeat it |
 | `game/questions.py` | Draws a question from a bank, without repeats until the bank is used up |
 | `game/tasks.py` | Loads the banks and draws stage tasks |
@@ -27,6 +29,8 @@ A phone-and-big-screen Christmas game. `README.md` has the game rules as players
 | `static/play.html` | Phone page |
 | `static/challenger.js`, `.css` | The nine takeover animations and all sound, synthesized in the browser |
 | `static/stickers.js` | The photo editor on the phone: colour filters and Christmas stickers, all done on the phone |
+| `static/narrator.js` | The big screen's Swedish voice: says what happened, then a dry remark. R turns it off |
+| `static/memento.js` | Kvällens bild: the end of the evening drawn on a canvas, saved from the big screen or a phone |
 
 ## How it fits together
 
@@ -36,17 +40,18 @@ A phone-and-big-screen Christmas game. `README.md` has the game rules as players
 - **One live game.** `LiveGame` applies a move under one lock, writes the new state as the next file in
   `data/states/`, and sends every listener its view. Rewinding is a new change, so nothing is ever lost.
 - **Server-sent events.** `/events` sends the full view on every change and a ping every 5 seconds with the version
-  number. Pages reconnect after 12 seconds of silence and fetch again when they are behind. A page never needs
-  history: the latest view is everything.
+  number. The big screen also gets `reaction` events, the emojis thrown from the phones: they change nothing, are
+  never recorded, and so carry no version. Pages reconnect after 12 seconds of silence and fetch again when they are
+  behind. A page never needs history: the latest view is everything.
 - **The phones run the game.** Nobody has to sit out as host: any player starts the game, the defender picks the
   duel, the duelists answer on their phones and the others vote. The rules judge every answer on the server, so a
   phone sends what was answered, never who won. Lag must not decide a round: quiz answers are ordered by when the
   server received them, and the reaction test is timed on the phone itself. Anyone can move a duel on or count the
   votes so far, so a locked phone cannot hold up the game. The host page stays as the way to fix a stuck game.
 - **Secrecy.** The banks never leave the server except to the host. A round's answer, what each duelist answered,
-  and who voted for whom stay hidden until the round is closed. Which superpower a player holds is theirs alone until
-  they use it, and a Fusklapp's struck-out options reach only its user. Any new field that reaches players goes
-  through `game/public_view.py`.
+  and who voted for whom stay hidden until the round is closed. Whom a player bet on stays hidden until betting
+  closes. Which superpower a player holds is theirs alone until they use it, and a Fusklapp's struck-out options
+  reach only its user. Any new field that reaches players goes through `game/public_view.py`.
 - **Personas are private.** `personas.json` is about real people and is never committed; the fork is public.
   `personas.example.json` shows the shape. The family questions' answers are in the banks, so they never reach a phone.
 - **The clock.** The only thing that moves on its own is resolving a finished steal, after its result has been on

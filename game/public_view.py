@@ -14,7 +14,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from game import awards, duel, powers, rounds, rules
+from game import awards, bets, duel, powers, rounds, rules
 
 State = dict[str, Any]
 
@@ -50,7 +50,12 @@ def _public_player(player: dict[str, Any]) -> dict[str, Any]:
 def player_view(state: State, player_id: str) -> dict[str, Any]:
     """The public view plus which player this phone is."""
     view = public_view(state)
-    view["you"] = {"id": player_id, "power": _own_power(state["players"].get(player_id, {})), "struck_out": _struck_out_for(state, player_id)}
+    view["you"] = {
+        "id": player_id,
+        "power": _own_power(state["players"].get(player_id, {})),
+        "struck_out": _struck_out_for(state, player_id),
+        "bet": ((state.get("steal") or {}).get("bets") or {}).get(player_id),
+    }
     return view
 
 
@@ -82,6 +87,19 @@ def _public_steal(steal: dict[str, Any] | None) -> dict[str, Any] | None:
         "picker": steal.get("picker", steal["owner"]),
         "rematched": bool(steal.get("rematched")),
         "duel": _public_duel(steal["duel"]) if duel.duel_has_started(steal) else None,
+        **_public_bets(steal),
+    }
+
+
+def _public_bets(steal: dict[str, Any]) -> dict[str, Any]:
+    """Who has bet is public at once. On whom, only when betting has closed, so nobody can copy the room."""
+    placed = steal.get("bets", {})
+    still_open = bets.betting_is_open(steal)
+    return {
+        "betting_open": still_open,
+        "bets_count": not bets.the_room_is_judging(steal),
+        "betted": sorted(placed),
+        "bets": None if still_open else dict(placed),
     }
 
 

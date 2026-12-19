@@ -255,6 +255,52 @@ def test_a_cheat_sheet_strikes_out_two_wrong_options_on_its_users_phone_and_nowh
     assert status == 400 and "redan använt" in answer["error"]
 
 
+def everything_sent_to(subscriber):
+    sent = []
+    while not subscriber.events.empty():
+        sent.append(subscriber.events.get_nowait())
+    return sent
+
+
+def test_a_reaction_reaches_only_the_big_screen_changes_nothing_and_a_flood_is_dropped(table):
+    tokens = seated(table, 2)
+    ada, bo = tokens
+    big_screen = table.live.subscribe(live_game.PUBLIC)
+    bos_phone = table.live.subscribe(live_game.PLAYER, bo)
+    everything_sent_to(big_screen), everything_sent_to(bos_phone)
+    version_before = table.live.version()
+
+    table.must(tokens[ada], "react", emoji="😂")
+    table.must(tokens[ada], "react", emoji="🔥")  # within half a second of the last one
+    table.clock.advance(0.5)
+    table.must(tokens[ada], "react", emoji="👏")
+
+    thrown = [json.loads(data) for event, data in everything_sent_to(big_screen)]
+    assert thrown == [{"player": ada, "emoji": "😂"}, {"player": ada, "emoji": "👏"}]
+    assert everything_sent_to(bos_phone) == [] and table.live.version() == version_before
+    status, answer = table.play(tokens[ada], "react", emoji="🍆")
+    assert status == 400 and "reaktionen" in answer["error"]
+    assert table.play("not-a-token", "react", emoji="😂")[0] == 401
+
+
+def test_a_watcher_bets_from_the_phone_and_only_their_own_phone_says_on_whom(table):
+    tokens = seated(table, 3)
+    ada, bo, cy = tokens
+    table.must(tokens[cy], "start")
+    for player in tokens:
+        table.must(tokens[player], "unwrap", photo=A_PHOTO)
+    table.must(tokens[bo], "steal", gift=1)
+
+    table.must(tokens[cy], "bet", **{"for": bo})
+
+    assert table.first_event(f"?token={tokens[cy]}")["you"]["bet"] == bo
+    for other_phone in (f"?token={tokens[ada]}", ""):
+        shown = table.first_event(other_phone)["steal"]
+        assert shown["betted"] == [cy] and shown["bets"] is None
+    status, answer = table.play(tokens[ada], "bet", **{"for": ada})
+    assert status == 400 and "egen duell" in answer["error"]
+
+
 def test_host_routes_need_the_key_and_player_routes_need_a_token(table):
     seated(table, 2)
     assert table.request("POST", "/api/host/start", {})[0] == 401

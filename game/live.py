@@ -18,6 +18,7 @@ from typing import Any, Callable
 
 from game import (
     asked,
+    bets,
     duel,
     host_actions,
     identity,
@@ -25,6 +26,7 @@ from game import (
     phone_duel,
     powers,
     public_view,
+    reactions,
     rounds,
     rules,
     store,
@@ -32,7 +34,7 @@ from game import (
 from game.errors import require
 
 PUBLIC, PLAYER, HOST = "public", "player", "host"
-STATE_EVENT, GONE_EVENT = "state", "gone"
+STATE_EVENT, GONE_EVENT, REACTION_EVENT = "state", "gone", "reaction"
 
 # Every change is recorded. The host's live list shows only the latest; the rest is one request away.
 CHANGES_SHOWN_LIVE = 100
@@ -117,6 +119,7 @@ class LiveGame:
             self.state = asked.seeded(self.state, self.asked)
             self._record("new game")
         self._first_seen: dict[tuple, float] = {}
+        self._last_reaction_at: dict[str, float] = {}
 
     # --- who is who ---------------------------------------------------------
 
@@ -213,6 +216,25 @@ class LiveGame:
         with self.lock:
             new = phone_duel.next_round(self.state, player_id, self.banks, self.rng, self.clock())
             self._commit(new, f"{self._name(player_id)} opened the next round")
+
+    def place_bet(self, player_id: str, backed_id: str) -> None:
+        with self.lock:
+            new = bets.place_bet(self.state, player_id, backed_id)
+            self._commit(new, f"{self._name(player_id)} bet on {self._name(backed_id)}")
+
+    def react(self, player_id: str, emoji: object) -> None:
+        """An emoji for the big screen. Not a change to the game: nothing is recorded, and one too soon is dropped."""
+        with self.lock:
+            rules.player_in(self.state, player_id)
+            require(reactions.is_a_reaction(emoji), "Den reaktionen finns inte.")
+            now = self.clock()
+            if not reactions.may_react_again(self._last_reaction_at.get(player_id), now):
+                return
+            self._last_reaction_at[player_id] = now
+            thrown = json.dumps({"player": player_id, "emoji": emoji})
+            for subscriber in self.subscribers:
+                if subscriber.kind == PUBLIC:
+                    subscriber.events.put((REACTION_EVENT, thrown))
 
     # --- host ---------------------------------------------------------------
 

@@ -16,7 +16,7 @@ import copy
 import random
 from typing import Any
 
-from game import duel
+from game import bets, duel
 from game.errors import require
 
 State = dict[str, Any]
@@ -342,6 +342,7 @@ def _log_settled_steal(state: State, steal: dict[str, Any], *, stealer_won: bool
         "revenge": is_revenge,
         "stage_votes": dict(played.get("votes", {})) if played.get("kind") == duel.STAGE else {},
         "fastest_reaction": _fastest_reactions(played),
+        "bets": {} if shielded else bets.bets_that_count(steal),
     }
     log.append(settled)
     return settled
