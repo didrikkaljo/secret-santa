@@ -224,7 +224,9 @@ body>.grain{position:fixed}
 .ask .door{position:relative;min-height:5.6rem;font-size:2.5rem;padding:.3rem 1.2rem;gap:1rem}
 .ask .door .disc{font-size:2.3rem}
 .door.locked{opacity:.4}
-.door-lock{position:absolute;right:.6rem;bottom:.2rem;font-size:.85rem;letter-spacing:.08em}
+/* the lock is read under the title, never over it: "Känner du familjen?" takes two lines */
+.door-words{display:flex;flex-direction:column;gap:.2rem}
+.door-lock{font-size:.85rem;letter-spacing:.08em}
 .ask h2.picks{font-size:6.2rem;margin:.6rem 0 1.2rem}
 /* the picked kind alone on the screen for a moment, as a title card, before the duel's first round */
 .reveal{position:fixed;z-index:420;animation:reveal-fade 2.8s ease forwards;pointer-events:none}
@@ -676,8 +678,8 @@ function calendar(picker){
   const tooEasy = (picker && picker.persona && picker.persona.cant_pick) || [];
   return `<div class="calendar">${doorsOffered().map(([key, title], i) => {
     const isTooEasy = tooEasy.includes(key);
-    return `<div class="door choice sheet ${isTooEasy ? 'locked' : ''}"><span class="disc">${i + 1}</span><span class="door-title">${title}</span>
-      ${isTooEasy ? `<span class="door-lock label">För lätt för ${esc(picker.name)}</span>` : ''}</div>`;
+    return `<div class="door choice sheet ${isTooEasy ? 'locked' : ''}"><span class="disc">${i + 1}</span><span class="door-words"><span class="door-title">${title}</span>
+      ${isTooEasy ? `<span class="door-lock label">För lätt för ${esc(picker.name)}</span>` : ''}</span></div>`;
   }).join('')}</div>`;
 }
 /* the picked door alone on the screen for a moment, as a title card, before the duel's first round */
