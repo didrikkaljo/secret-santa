@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import http.client
 import json
+import shutil
+import ssl
+import threading
 
 import pytest
 
+import server
 from game import side
 from game import live as live_game
 from game.errors import RuleError
-from tests.test_server import Table, everything_sent_to, seated
+from tests.test_server import HOST_KEY, Table, everything_sent_to, seated
 
 KEY, SEED = "round-key", 7
 
@@ -204,6 +209,105 @@ def test_the_evenings_table_survives_a_restart(tmp_path):
     first.side._save_scores()
     again = live_game.LiveGame({}, tmp_path / "photos", data_folder=tmp_path / "data")
     assert again.side.side["table"] == {"Linus": 2}
+
+
+# --- tilt over https, beside the http game ------------------------------------------
+
+
+def test_round_trips_over_https_are_shown_apart_from_those_over_http():
+    room = opened_by("p1", "p2", "p3")
+    room = side.hold(room, "p1", True, rtt=40)
+    room = side.hold(room, "p2", True, rtt=20, secure=True)
+    room = side.hold(room, "p3", True, rtt=24, secure=True)
+    shown = side.view(room, {}, for_the_screen=True)
+    assert shown["median_rtt"] == 40 and shown["median_rtt_https"] == 24
+
+
+@pytest.fixture
+def https(table, tmp_path):
+    """An https listener on the same game as the table's http one, with a certificate only this test trusts."""
+    if shutil.which("openssl") is None:
+        pytest.skip("openssl is not installed")
+    certificate = server.certificate_for(tmp_path / "https", "127.0.0.1")
+    listener = server.make_https_server(table.live, HOST_KEY, certificate, address="127.0.0.1", port=0)
+    threading.Thread(target=listener.serve_forever, daemon=True).start()
+    trusting = ssl.create_default_context(cafile=str(certificate[0]))
+    connection = http.client.HTTPSConnection("127.0.0.1", listener.server_address[1], context=trusting, timeout=5)
+    yield connection
+    connection.close()
+    listener.shutdown()
+    listener.server_close()
+
+
+def over(connection, method, path, body=None, token=None):
+    """One request on a connection that stays open, as the tilt controller sends them."""
+    headers = {"Content-Type": "application/json", **({"X-Token": token} if token else {})}
+    connection.request(method, path, body=json.dumps(body) if body is not None else None, headers=headers)
+    response = connection.getresponse()
+    return response.status, response.read(), response
+
+
+def test_a_phone_on_https_and_a_phone_on_http_play_the_same_round(table, https):
+    tokens = seated(table, 2)
+    ada, bo = tokens
+    big_screen = table.live.subscribe(live_game.PUBLIC)
+
+    status, page, _ = over(https, "GET", "/sidospel")
+    assert status == 200 and "Slå på lutningen" in page.decode()
+    table.must(tokens[ada], "side/join")
+    table.must(tokens[ada], "side/hold", down=True, rtt=30)
+    for move, body in (("join", {}), ("hold", {"down": True, "rtt": 22})):
+        status, _, response = over(https, "POST", f"/api/side/{move}", body, tokens[bo])
+        assert status == 200 and response.version == 11 and not response.will_close  # one connection throughout
+    table.must(tokens[ada], "side/go")
+    table.clock.advance(side.COUNTDOWN_SECONDS)
+    table.live.side.tick()
+    everything_sent_to(big_screen)
+
+    status, _, _ = over(https, "POST", "/api/side/input", {"turn": 0.37, "seq": 5}, tokens[bo])
+    assert status == 200
+    table.must(tokens[ada], "side/input", turn=-1, seq=1)
+    assert side_events(big_screen) == [
+        {"kind": "input", "player": bo, "turn": 0.37, "seq": 5},
+        {"kind": "input", "player": ada, "turn": -1.0, "seq": 1},
+    ]
+    shown = table.live.side.view_for_phone()
+    assert shown["round"]["players"] == [ada, bo]
+    assert shown["median_rtt"] == 30 and shown["median_rtt_https"] == 22
+
+
+def test_the_https_stream_ends_its_connection_since_it_has_no_length(table, https):
+    tokens = seated(table, 1)
+    (ada,) = tokens
+    https.request("GET", f"/events?token={tokens[ada]}")
+    response = https.getresponse()
+    assert response.status == 200 and response.getheader("Connection") == "close"
+
+
+def test_without_https_there_is_no_tilt_and_the_http_game_is_as_before(table, tmp_path, monkeypatch):
+    tokens = seated(table, 1)
+    (ada,) = tokens
+    assert table.must(tokens[ada], "side/join")["tilt_url"] is None
+    assert server.open_https(table.live, HOST_KEY, tmp_path / "off", "127.0.0.1", port=0, enabled=False) is None
+    monkeypatch.setattr(server.shutil, "which", lambda name: None)
+    assert server.open_https(table.live, HOST_KEY, tmp_path / "no-openssl", "127.0.0.1", port=0) is None
+    assert not (tmp_path / "no-openssl").exists()
+
+
+def test_luta_leads_to_the_https_listener_when_it_is_on(tmp_path):
+    if shutil.which("openssl") is None:
+        pytest.skip("openssl is not installed")
+    live = live_game.LiveGame({}, tmp_path / "photos")
+    opened = server.open_https(live, HOST_KEY, tmp_path / "https", "127.0.0.1", port=0)
+    assert opened is not None
+    listener, tilt_url = opened
+    try:
+        assert tilt_url.startswith("https://127.0.0.1:") and tilt_url.endswith("/sidospel")
+        assert server.certificate_for(tmp_path / "https", "127.0.0.1") is not None  # made once, then reused
+        assert len(list((tmp_path / "https").glob("cert-*.pem"))) == 1
+    finally:
+        listener.shutdown()
+        listener.server_close()
 
 
 # --- the pens, run in node ------------------------------------------------------

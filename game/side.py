@@ -32,7 +32,7 @@ def new_side(table: dict[str, int] | None = None) -> Side:
     return {
         "open": False,
         "phase": LOBBY,
-        "members": {},  # player_id -> {"holding": bool, "rtt": ms or None}
+        "members": {},  # player_id -> {"holding": bool, "rtt": ms or None, "secure": over https}
         "phase_ends": None,
         "round": None,  # {"id", "players", "key", "seed", "started_at"}
         "next_round_id": 1,
@@ -56,7 +56,7 @@ def join(side: Side, player_id: str, santa_phase: str) -> Side:
     require(may_open(santa_phase), "Sidospelet går bara före och efter julklapparna.")
     new = copy.deepcopy(side)
     new["open"] = True
-    new["members"].setdefault(player_id, {"holding": False, "rtt": None})
+    new["members"].setdefault(player_id, {"holding": False, "rtt": None, "secure": False})
     return new
 
 
@@ -80,14 +80,19 @@ def member_in(side: Side, player_id: str) -> None:
     require(side["open"] and player_id in side["members"], "Öppna sidospelet först.")
 
 
-def hold(side: Side, player_id: str, holding: bool, rtt: object = None) -> Side:
-    """A thumb on the screen or off it. Whoever is holding when the countdown ends is in the round."""
+def hold(side: Side, player_id: str, holding: bool, rtt: object = None, secure: bool = False) -> Side:
+    """A thumb on the screen or off it. Whoever is holding when the countdown ends is in the round.
+
+    The phone's round trip comes along, and whether it came over https (the tilt controller), so the big screen
+    can show the two apart.
+    """
     member_in(side, player_id)
     new = copy.deepcopy(side)
     member = new["members"][player_id]
     member["holding"] = bool(holding)
     if isinstance(rtt, (int, float)) and 0 <= rtt < 10_000:
         member["rtt"] = round(float(rtt))
+        member["secure"] = bool(secure)
     return new
 
 
@@ -205,6 +210,14 @@ def view(side: Side, players: dict[str, dict[str, Any]], *, for_the_screen: bool
         player_id: {"name": player["name"], "selfie": player.get("selfie")}
         for player_id, player in players.items()
     }
-    rtts = sorted(member["rtt"] for member in side["members"].values() if member["rtt"] is not None)
-    shown["median_rtt"] = rtts[len(rtts) // 2] if rtts else None
+    shown["median_rtt"] = _median_rtt(side, secure=False)
+    shown["median_rtt_https"] = _median_rtt(side, secure=True)
     return shown
+
+
+def _median_rtt(side: Side, *, secure: bool) -> int | None:
+    rtts = sorted(
+        member["rtt"] for member in side["members"].values()
+        if member["rtt"] is not None and bool(member.get("secure")) == secure
+    )
+    return rtts[len(rtts) // 2] if rtts else None

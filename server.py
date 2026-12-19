@@ -11,8 +11,12 @@ import json
 import os
 import queue
 import secrets
+import shutil
 import socket
+import ssl
+import subprocess
 import sys
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -43,6 +47,7 @@ CONTENT_TYPES = {
 MAX_BODY_BYTES = 9 * 1024 * 1024  # a photo as base64 inside JSON
 SLOW_REQUEST_SECONDS = 1.0  # a move that takes longer is printed, with where the time went
 PING_SECONDS = 5  # how fast a dropped phone is noticed; a page that hears no ping reconnects
+HTTPS_IDLE_SECONDS = 60  # a kept-alive https connection nobody uses is closed, so its thread ends
 
 
 class NotAllowed(Exception):
@@ -52,6 +57,8 @@ class NotAllowed(Exception):
 class Handler(BaseHTTPRequestHandler):
     live: live_game.LiveGame
     host_key: str
+    secure = False  # True on the https listener, which only sidospelet's tilt controller uses
+    tilt_url: str | None = None  # where "Luta" leads; None when there is no https listener
 
     # --- GET ----------------------------------------------------------------
 
@@ -180,10 +187,11 @@ class Handler(BaseHTTPRequestHandler):
             return {}
         if move == "join":
             room.join(player_id)
-        elif move == "leave":
+            return {"side": room.view_for_phone(), "tilt_url": self.tilt_url}
+        if move == "leave":
             room.leave(player_id)
         elif move == "hold":
-            room.hold(player_id, bool(body.get("down")), body.get("rtt"))
+            room.hold(player_id, bool(body.get("down")), body.get("rtt"), secure=self.secure)
         elif move == "go":
             room.go(player_id)
         else:
@@ -220,6 +228,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Accel-Buffering", "no")
+            if self.secure:
+                # The https listener keeps connections open, and a stream has no length: it ends the connection.
+                self.send_header("Connection", "close")
+                self.close_connection = True
             self.end_headers()
             # Small events back to back: without this, Nagle can hold one back for up to 40 ms mid-turn.
             self.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
@@ -312,11 +324,90 @@ class GameServer(ThreadingHTTPServer):
         super().handle_error(request, client_address)
 
 
-def make_server(live: live_game.LiveGame, host_key: str, address: str = "0.0.0.0", port: int = 8080) -> ThreadingHTTPServer:
-    bound_handler = type("BoundHandler", (Handler,), {"live": live, "host_key": host_key})
+class SecureHandler(Handler):
+    """The same routes over https, for the tilt controller. HTTP/1.1, so a turn does not pay for a new handshake."""
+
+    protocol_version = "HTTP/1.1"
+    secure = True
+    timeout = HTTPS_IDLE_SECONDS
+
+
+class SecureGameServer(GameServer):
+    def handle_error(self, request: Any, client_address: Any) -> None:
+        if isinstance(sys.exc_info()[1], ssl.SSLError):
+            return  # a phone that has not accepted the certificate yet drops the connection; that is expected
+        super().handle_error(request, client_address)
+
+
+def make_server(
+    live: live_game.LiveGame, host_key: str, address: str = "0.0.0.0", port: int = 8080, tilt_url: str | None = None
+) -> ThreadingHTTPServer:
+    bound_handler = type("BoundHandler", (Handler,), {"live": live, "host_key": host_key, "tilt_url": tilt_url})
     server = GameServer((address, port), bound_handler)
     server.daemon_threads = True
     return server
+
+
+def make_https_server(
+    live: live_game.LiveGame, host_key: str, certificate: tuple[Path, Path], address: str = "0.0.0.0", port: int = 8443,
+    tilt_url: str | None = None,
+) -> ThreadingHTTPServer:
+    """A second listener on the same game, over TLS. Only sidospelet's tilt controller is sent here."""
+    bound_handler = type("BoundSecureHandler", (SecureHandler,), {"live": live, "host_key": host_key, "tilt_url": tilt_url})
+    server = SecureGameServer((address, port), bound_handler)
+    server.daemon_threads = True
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(*certificate)
+    # The handshake happens in the connection's own thread, so a phone stuck at the warning blocks nobody else.
+    server.socket = context.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
+    return server
+
+
+def certificate_for(folder: Path, hostname: str) -> tuple[Path, Path] | None:
+    """A self-signed certificate for this address, made with openssl the first time. None if it cannot be made.
+
+    Named after the address, so moving to another network makes a new one rather than one Safari rejects outright.
+    """
+    certificate, key = folder / f"cert-{hostname}.pem", folder / f"key-{hostname}.pem"
+    if certificate.exists() and key.exists():
+        return certificate, key
+    if shutil.which("openssl") is None:
+        return None
+    is_an_address = hostname.replace(".", "").isdigit()
+    names = f"{'IP' if is_an_address else 'DNS'}:{hostname},IP:127.0.0.1,DNS:localhost"
+    folder.mkdir(parents=True, exist_ok=True)
+    try:
+        subprocess.run(
+            [
+                "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "60",
+                "-keyout", str(key), "-out", str(certificate), "-subj", "/CN=sidospelet",
+                "-addext", f"subjectAltName={names}",
+            ],
+            check=True, capture_output=True, timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return certificate, key
+
+
+def open_https(
+    live: live_game.LiveGame, host_key: str, folder: Path, hostname: str, port: int, enabled: bool = True
+) -> tuple[ThreadingHTTPServer, str] | None:
+    """The https listener and the address "Luta" leads to, or None: then everyone steers with their thumbs."""
+    if not enabled:
+        return None
+    certificate = certificate_for(folder, hostname)
+    if certificate is None:
+        print("Https:       off (no certificate: is openssl installed?). Sidospelet is played with thumbs.")
+        return None
+    tilt_url = f"https://{hostname}:{port}/sidospel"
+    try:
+        server = make_https_server(live, host_key, certificate, port=port, tilt_url=tilt_url)
+    except (OSError, ssl.SSLError) as failure:
+        print(f"Https:       off ({failure}). Sidospelet is played with thumbs.")
+        return None
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, tilt_url
 
 
 def _address_on_the_wifi() -> str:
@@ -345,11 +436,18 @@ def main() -> None:
         quick_questions=os.environ.get("SANTA_QUICK", "1") != "0",
     )
     live.run_clock()
-    server = make_server(live, host_key, port=port)
+    https = open_https(
+        live, host_key, data_folder / "https", urlparse(base).hostname or "127.0.0.1",
+        port=int(os.environ.get("SANTA_HTTPS_PORT", "8443")), enabled=os.environ.get("SANTA_HTTPS", "1") != "0",
+    )
+    tilt_url = https[1] if https else None
+    server = make_server(live, host_key, port=port, tilt_url=tilt_url)
     print(f"Phones:      {base}/play")
     print(f"Big screen:  http://localhost:{port}/screen  (on this computer, so it stays awake; elsewhere {base}/screen)")
     print(f"Host:        {base}/host#{host_key}")
     print(f"Host key:    {host_key}")
+    if tilt_url:
+        print(f"Tilt:        {tilt_url}  (sidospelet only; phones accept the certificate once)")
     if set_up["personas"]:
         print(f"Personas:    {', '.join(p['name'] for p in set_up['personas'])} ({len(set_up['about_us'])} family questions)")
     else:

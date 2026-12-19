@@ -34,6 +34,11 @@ body.steering .halves{display:grid}
 body.steering .pad,body.steering .go{display:none}
 .go{flex:none;width:auto;margin:1.2rem 2.2rem calc(1.2rem + env(safe-area-inset-bottom)) 1.6rem;height:7rem}
 .go .headline{font-size:4rem}
+.mode{flex:none;display:none;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1.6rem;
+  border-bottom:.2rem solid var(--print);font-size:1.6rem}
+.mode.shown{display:flex}
+.mode button{background:none;border:.25rem solid var(--print);padding:.5rem .9rem;font-size:1.4rem}
+body.steering .mode{display:none}
 .message{position:fixed;inset:auto 0 0 0;padding:1rem 1.6rem;background:var(--print);color:var(--paper);font-size:1.6rem;display:none}
 </style>
 </head>
@@ -42,6 +47,7 @@ body.steering .pad,body.steering .go{display:none}
   <span class="who"><i class="swatch" id="swatch"></i><span id="name"></span></span>
   <button class="back" id="back">Tillbaka till julklapparna</button>
 </div>
+<div class="mode" id="mode"><span id="modeText"></span><button class="allow-tap" id="modeButton"></button></div>
 <div class="pad" id="pad"><div><div class="headline" id="padTitle">Håll här</div><p class="deck" id="padText">Håll tummen här för att vara med i nästa omgång.</p></div></div>
 <div class="halves" id="halves"><div data-turn="-1"><span><b>↶</b>Vänster</span></div><div data-turn="1"><span><b>↷</b>Höger</span></div></div>
 <button class="press go" id="go"><span class="headline">Kör</span></button>
@@ -53,15 +59,33 @@ const COLOURS = ['#c5281c', '#2c9a8f', '#f0cd57', '#eadfc6', '#7fa7d9', '#d98fc0
 const $ = id => document.getElementById(id);
 const SEAT = new URLSearchParams(location.search).get('seat');
 const TOKEN_KEY = SEAT ? `secret-santa-token-seat-${SEAT}` : 'secret-santa-token';
-let token = null;
-try { token = localStorage.getItem(TOKEN_KEY); } catch (e) {}
-if (!token) location.replace('/play' + location.search);
+// The tilt controller is this page over https, on its own port. Its localStorage is not the http page's, so the
+// link carries the token in the fragment (never sent to the server, never in a log) and the way back to the game.
+const IS_TILT_PAGE = location.protocol === 'https:';
+const HTTP_ORIGIN_KEY = 'sidospel-http-origin';
+const handedOver = new URLSearchParams(location.hash.slice(1));
+if (handedOver.get('token')) {
+  try {
+    localStorage.setItem(TOKEN_KEY, handedOver.get('token'));
+    if (handedOver.get('back')) localStorage.setItem(HTTP_ORIGIN_KEY, handedOver.get('back'));
+  } catch (e) {}
+}
+if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+let token = handedOver.get('token');
+try { token = token || localStorage.getItem(TOKEN_KEY); } catch (e) {}
+function toTheGame() {
+  let httpOrigin = '';
+  try { httpOrigin = IS_TILT_PAGE ? (localStorage.getItem(HTTP_ORIGIN_KEY) || '') : ''; } catch (e) {}
+  location.replace(httpOrigin + '/play' + location.search);
+}
+if (!token) toTheGame();
 
 let me = null, side = null;
 const roundTrips = [];
 
 // Nothing on this page may scroll, zoom or select: a non-passive touchstart is the only way to stop all of it in Safari.
-document.addEventListener('touchstart', event => event.preventDefault(), { passive: false });
+// The one exception is the tilt button: Safari asks for the sensor only from a real click.
+document.addEventListener('touchstart', event => { if (!event.target.closest('.allow-tap')) event.preventDefault(); }, { passive: false });
 document.addEventListener('touchmove', event => event.preventDefault(), { passive: false });
 document.addEventListener('gesturestart', event => event.preventDefault());
 document.addEventListener('contextmenu', event => event.preventDefault());
@@ -74,7 +98,7 @@ async function send(move, body = {}) {
   roundTrips.push(performance.now() - started);
   if (roundTrips.length > 15) roundTrips.shift();
   const answer = await response.json().catch(() => ({}));
-  if (response.status === 401) { location.replace('/play' + location.search); return null; }
+  if (response.status === 401) { toTheGame(); return null; }
   if (!response.ok) { say(answer.error || 'Det gick inte.'); return null; }
   if (answer.side) onSide(answer.side);
   return answer;
@@ -99,7 +123,7 @@ function colourOf(playerId) {
 function onSide(view) {
   if (view.kind === 'input') return;
   side = view;
-  if (!view.open) { location.replace('/play' + location.search); return; }
+  if (!view.open) { toTheGame(); return; }
   if (me && view.people[me]) {
     $('name').textContent = view.people[me].name;
     document.body.style.setProperty('--you', colourOf(me));
@@ -131,23 +155,34 @@ $('go').addEventListener('click', () => send('go'));
 $('go').addEventListener('touchend', event => { event.preventDefault(); send('go'); });
 $('back').addEventListener('click', leave);
 $('back').addEventListener('touchend', event => { event.preventDefault(); leave(); });
-async function leave() { await send('leave'); location.replace('/play' + location.search); }
+async function leave() { await send('leave'); toTheGame(); }
 
 // --- steering: left half, right half, both or none -------------------------------
 
 const thumbs = new Map();   // pointer id -> -1 or 1
 // Counted from the clock, so a reloaded phone never starts below what the big screen has already seen.
-let seq = Date.now(), sentTurn = null, resend = null;
-function currentTurn() {
+let seq = Date.now(), sentTurn = null, sentAt = 0, resend = null;
+const SMALLEST_CHANGE = 0.05, FEWEST_MS_BETWEEN_TILTS = 50;
+function thumbsTurn() {
   const sides = new Set(thumbs.values());
   if (sides.size !== 1) return 0;
   return [...sides][0];
 }
+// A thumb on the screen goes before the tilt, so the halves always work.
+function currentTurn() {
+  if (thumbs.size || !tilt.on) return thumbsTurn();
+  return tilt.turn;
+}
 function steer(force) {
   const turn = currentTurn();
   for (const half of $('halves').children) half.classList.toggle('on', [...thumbs.values()].includes(Number(half.dataset.turn)));
-  if (turn === sentTurn && !force) return;
+  const changedEnough = sentTurn === null || Math.abs(turn - sentTurn) > SMALLEST_CHANGE || (turn === 0) !== (sentTurn === 0);
+  if (!changedEnough && !force) return;
+  const tiltIsSteering = tilt.on && !thumbs.size;
+  const tooSoon = tiltIsSteering && performance.now() - sentAt < FEWEST_MS_BETWEEN_TILTS;
+  if (tooSoon && !force) return;
   sentTurn = turn;
+  sentAt = performance.now();
   seq += 1;
   send('input', { turn, seq });
 }
@@ -169,13 +204,67 @@ for (const ending of ['pointerup', 'pointercancel']) {
 function startSteering() {
   if (resend) return;
   sentTurn = null;
-  resend = setInterval(() => { if (thumbs.size) steer(true); }, 250);
+  resend = setInterval(() => { if (thumbs.size || tilt.on) steer(true); }, 250);
 }
 function stopSteering() {
   clearInterval(resend);
   resend = null;
   thumbs.clear();
 }
+
+// --- tilt: only on the https page, and only after a tap asks for the sensor -------------
+
+const DEAD_ZONE = 4, FULL_TURN_AT = 25;   // degrees; from the trial on Didrik's iPhone, to be trimmed in the game
+const tilt = { on: false, turn: 0, listening: false };
+let tiltUrl = null;
+function sidewaysTilt(event) {
+  const angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  if (angle === 90) return event.beta;
+  if (angle === -90 || angle === 270) return -event.beta;
+  return event.gamma;
+}
+function onTilt(event) {
+  if (event.gamma === null) return;
+  const degrees = sidewaysTilt(event);
+  const pastDeadZone = Math.max(0, Math.abs(degrees) - DEAD_ZONE);
+  tilt.turn = Math.sign(degrees) * Math.min(1, pastDeadZone / (FULL_TURN_AT - DEAD_ZONE));
+  if (tilt.on && resend) steer();
+}
+async function switchTiltOn() {
+  const hasTheSensor = typeof DeviceOrientationEvent !== 'undefined';
+  if (!window.isSecureContext || !hasTheSensor) { say('Den här mobilen ger inte lutningen. Styr med tummarna.'); return; }
+  const mustAsk = typeof DeviceOrientationEvent.requestPermission === 'function';
+  let answer = 'granted';
+  try { if (mustAsk) answer = await DeviceOrientationEvent.requestPermission(); } catch (e) { answer = 'denied'; }
+  if (answer !== 'granted') { say('Lutningen fick inte slås på. Styr med tummarna.'); return; }
+  if (!tilt.listening) { window.addEventListener('deviceorientation', onTilt); tilt.listening = true; }
+  tilt.on = true;
+  showMode();
+}
+function goToTiltPage() {
+  const fragment = new URLSearchParams({ token, back: location.origin });
+  location.href = tiltUrl + location.search + '#' + fragment;
+}
+function showMode() {
+  const offered = IS_TILT_PAGE || Boolean(tiltUrl);
+  $('mode').classList.toggle('shown', offered);
+  if (!offered) return;
+  if (!IS_TILT_PAGE) {
+    $('modeText').textContent = 'Styr med tummarna';
+    $('modeButton').textContent = 'Luta i stället';
+  } else if (tilt.on) {
+    $('modeText').textContent = 'Styr genom att luta';
+    $('modeButton').textContent = 'Tummar i stället';
+  } else {
+    $('modeText').textContent = 'Lutningen är av';
+    $('modeButton').textContent = 'Slå på lutningen';
+  }
+}
+$('modeButton').addEventListener('click', () => {
+  if (!IS_TILT_PAGE) goToTiltPage();
+  else if (tilt.on) { tilt.on = false; showMode(); }
+  else switchTiltOn();
+});
 
 // --- the stream -------------------------------------------------------------------
 
@@ -186,16 +275,17 @@ function connect() {
   stream.addEventListener('side', event => { lastHeard = Date.now(); onSide(JSON.parse(event.data)); });
   stream.addEventListener('state', event => { lastHeard = Date.now(); });
   stream.addEventListener('ping', () => { lastHeard = Date.now(); });
-  stream.addEventListener('gone', () => { stream.close(); location.replace('/play' + location.search); });
+  stream.addEventListener('gone', () => { stream.close(); toTheGame(); });
 }
 setInterval(() => { if (Date.now() - lastHeard > 12000) { lastHeard = Date.now(); connect(); } }, 2000);
 
 (async function start() {
   const who = await fetch('/api/me?token=' + encodeURIComponent(token)).then(r => r.json()).catch(() => ({}));
-  if (!who.player) { location.replace('/play' + location.search); return; }
+  if (!who.player) { toTheGame(); return; }
   me = who.player;
   const joined = await send('join');
-  if (!joined) { setTimeout(() => location.replace('/play' + location.search), 2500); return; }
+  if (joined) { tiltUrl = joined.tilt_url || null; showMode(); }
+  if (!joined) { setTimeout(() => toTheGame(), 2500); return; }
   connect();
 })();
 </script>

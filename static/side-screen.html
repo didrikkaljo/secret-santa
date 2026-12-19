@@ -101,7 +101,8 @@ function onInput(steering) {
 function render() {
   document.body.dataset.phase = side.phase;
   const match = side.match || { rounds_played: 0 };
-  $('match').textContent = `Omgång ${Math.min(match.rounds_played + 1, 5)} av 5` + (side.median_rtt != null ? ` · ${side.median_rtt} ms` : '');
+  const roundTrips = [['http', side.median_rtt], ['https', side.median_rtt_https]].filter(([, ms]) => ms != null);
+  $('match').textContent = `Omgång ${Math.min(match.rounds_played + 1, 5)} av 5` + roundTrips.map(([kind, ms]) => ` · ${kind} ${ms} ms`).join('');
   $('people').innerHTML = Object.entries(side.members).map(([id, member]) =>
     `<span class="person${member.holding ? ' holding' : ''}"><i class="swatch" style="background:${colourOf(id)}"></i>${escape(nameOf(id))}</span>`
   ).join('');

@@ -540,10 +540,10 @@ class SideRoom:
         with self.lock:
             self._change(side.leave(self.side, player_id), players)
 
-    def hold(self, player_id: str, holding: bool, rtt: object) -> None:
+    def hold(self, player_id: str, holding: bool, rtt: object, secure: bool = False) -> None:
         _, players = self._santa()
         with self.lock:
-            self._change(side.hold(self.side, player_id, holding, rtt), players)
+            self._change(side.hold(self.side, player_id, holding, rtt, secure), players)
 
     def go(self, player_id: str) -> None:
         _, players = self._santa()
