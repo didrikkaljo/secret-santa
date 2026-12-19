@@ -6,142 +6,203 @@
 <title>Secret Santa · förjul</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="/static/theme.css">
+<link rel="stylesheet" href="/static/julbladet.css">
 <style>
-/* colours, typefaces and the shared parts come from theme.css; each player's phone tints the background (wearMyColour) */
-:root{--red:#c8102e;--snow:#ffffff}
+/* The parts come from julbladet.css, the day edition; below is this page's own layout, after the phones on the
+   pattern sheet. A phone is a remote control: a top line, one headline, one thing to press, three fields. */
 *{box-sizing:border-box;margin:0;padding:0}
-html{background:radial-gradient(120% 80% at 50% -10%,var(--glow) 0%,var(--bg) 55%,var(--deep) 100%) fixed;min-height:100%;
+/* 1rem is a tenth of a pixel on a phone 375 wide; a wide window stops growing at the column's 520 */
+html{font-size:min(calc(100vw/37.5),calc(520px/37.5));height:100%;background:#2b2622;
   -webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
-/* a game, not a document: no double-tap zoom, no sideways drift, no pull-to-refresh, no grey tap flash */
-body{color:var(--ink);font:400 17px/1.45 var(--font-body);min-height:100vh;overflow-x:hidden;
-  overscroll-behavior:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.btn,.tag,h1,h2,.pad,.face,.thumb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* a game, not a document: no double-tap zoom, no sideways drift, no pull-to-refresh, no grey tap flash.
+   The frame stands still and only .screen scrolls, so the fields never cover anything */
+body{position:relative;display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:520px;margin:0 auto;overflow:hidden;
+  font-size:1.95rem;line-height:1.26;overscroll-behavior:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,label,h1,.pad,.iris,.print-photo,.fields,.top{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{border-radius:0;font:inherit;color:inherit}
 img{max-width:100%}
-/* falling snow: two layers of dots drifting at different speeds; behind everything, and never in the way of a tap */
-body::before,body::after{content:'';position:fixed;inset:-100% 0 0 0;pointer-events:none;z-index:0;
-  background-image:radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent 51%),radial-gradient(3px 3px at 90px 80px,#fff 50%,transparent 51%),
-    radial-gradient(2px 2px at 160px 140px,#fff 50%,transparent 51%),radial-gradient(2.5px 2.5px at 230px 50px,#fff 50%,transparent 51%);
-  background-size:260px 200px;opacity:.35;animation:snow 22s linear infinite}
-body::after{background-size:180px 160px;opacity:.22;animation-duration:34s;filter:blur(.6px)}
-@keyframes snow{to{transform:translateY(50%)}}
-@media (prefers-reduced-motion:reduce){body::before,body::after{animation:none}}
-main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
-h1{font:400 24px/1.15 var(--font-name)}
-h1.title-mark{font-size:36px;text-align:center;margin:18px 0 10px;white-space:nowrap}
-h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:8px;opacity:.9}
-/* which round it is: the theme's round dots */
-.round-h{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
-.round-h .rounds{font-size:13px}
-/* the seconds left to answer, counted down against the server's clock */
-.countdown{margin-left:auto;font:600 15px/1 var(--font-body);font-variant-numeric:tabular-nums;letter-spacing:0;text-transform:none;
-  color:var(--gold);border:1px solid currentColor;border-radius:99px;padding:4px 10px}
-.countdown.hurry{color:var(--stealer-edge);animation:hurry 1s ease-in-out infinite alternate}
-@keyframes hurry{to{opacity:.55}}
-p{color:var(--muted)}
-p b,li b{color:var(--ink)}
-a{color:var(--gold)}
-.card{position:relative;background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-/* the cards that ask something of you wear a coloured edge on top */
-.card.hot,.card.alarm,.card.power{border:0;padding-top:20px;overflow:hidden}
-.card.hot::before,.card.alarm::before,.card.power::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:var(--gold)}
-.card.alarm::before{background:var(--red)}
-.card.hot{box-shadow:0 0 0 1px var(--gold),0 8px 30px rgba(231,184,79,.18)}
-.card.alarm{box-shadow:0 0 0 1px var(--red),0 8px 30px rgba(200,16,46,.25)}
-.card.power{background:linear-gradient(160deg,#2a1a4a,#1a1236);box-shadow:0 0 0 1px #9c7bff,0 8px 30px rgba(156,123,255,.25)}
-.card.power::before{background:#9c7bff}
-.card.power h2{color:#c9b8ff}
-.card.power.used{background:var(--panel);box-shadow:none;border:1px solid var(--line);padding-top:16px}
-.card.power.used::before{display:none}
-.card.news{background:linear-gradient(90deg,#9c7bff,#c8102e);color:#fff;font-size:18px;border:0;animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
-.card.news b{color:#fff}
-@keyframes pop{from{transform:scale(.85);opacity:0}}
-.hint{font-size:14px;margin-top:8px;font-style:italic}
-.me{display:flex;align-items:center;gap:12px}
-.face{width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--panel-2);border:2px solid var(--gold);flex:none}
-.face.small{width:34px;height:34px;border-width:1px}
-.tag{display:inline-block;font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--muted);margin:4px 6px 0 0;background:rgba(0,0,0,.15)}
-.tag.on{color:var(--gold);border-color:var(--gold)}
-.btn{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;padding:15px 16px;background:linear-gradient(180deg,#f3cd6a,var(--gold));color:#2a1a00;font:700 18px var(--font-body);text-align:center;cursor:pointer;box-shadow:0 3px 0 #a17a22}
-.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #a17a22}
-.btn.red{background:linear-gradient(180deg,#e0233f,var(--red));color:#fff;box-shadow:0 3px 0 #7a0a1c}
-.btn.ghost{background:rgba(0,0,0,.2);color:var(--ink);border:1px solid var(--line);box-shadow:none}
-.btn.picked{outline:3px solid var(--green)}
-.btn.struck{text-decoration:line-through;opacity:.3}
-.btn:disabled{opacity:.45}
-/* picking the duel: advent calendar doors, numbered as on the big screen */
-.doors{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.btn.door{margin:0;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;text-align:left;min-height:122px;
-  background:linear-gradient(160deg,#8e1a35,#4c0c1c);color:var(--ink);box-shadow:inset 0 0 0 2px rgba(231,184,79,.8),0 3px 0 #2c0612}
-.btn.door.plum{background:linear-gradient(160deg,#5b2a66,#2b1033);box-shadow:inset 0 0 0 2px rgba(231,184,79,.8),0 3px 0 #160819}
-.btn.door .n{position:absolute;top:8px;right:10px;font:700 22px/1 var(--font-title);color:var(--gold)}
-.btn.door .icon{font-size:30px;line-height:1}
-.btn.door b{font-size:17px;line-height:1.15}
-.btn.door small{font:400 13px/1.3 var(--font-body);color:rgba(255,248,234,.82)}
-.vote{display:flex;align-items:center;gap:12px;text-align:left}
-.rps{display:flex;gap:10px}
-.rps .btn{font-size:34px;padding:14px 0}
-.rps .btn small{display:block;font-size:14px}
-input[type=text]{width:100%;margin-top:8px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:14px;font:700 18px var(--font-body)}
-input[type=text]:focus{outline:2px solid var(--gold)}
+a{color:inherit}
 input[type=file]{display:none}
-ul{list-style:none}
-li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
-li:first-child{border-top:0}
-li .grow{flex:1;min-width:0}
-li .mini{width:auto;margin:0;padding:8px 14px;font-size:15px}
-.thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--panel-2);flex:none;border:1px solid var(--gold)}
-.error{margin-top:12px;color:#ffb3c0;font-weight:600}
-.btn.right{background:var(--green);color:#03170b;opacity:1}
-.answer{font-size:30px;line-height:1.1;font-weight:700;color:var(--gold);margin:12px 0 6px}
-.past{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:15px}
-.past div{margin-top:6px}
-.past b.is{color:var(--gold)}
-.big{font-size:22px;font-weight:700;color:var(--ink)}
-.huge{font-size:34px;line-height:1.1;font-weight:700;color:var(--ink);margin:6px 0 8px}
-.step{padding:22px 18px}
-.q{font-size:24px;font-weight:700;color:var(--ink);margin:6px 0 2px}
-.preview{display:block;width:120px;height:120px;border-radius:50%;object-fit:cover;margin:14px auto 0;border:3px solid var(--gold)}
-/* the Christmas figures to join as, four to a row; the picked one in gold */
-.figures{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px}
-.figure{background:none;border:3px solid transparent;border-radius:50%;padding:0;aspect-ratio:1;overflow:hidden;cursor:pointer}
-.figure img{width:100%;height:100%;display:block;border-radius:50%}
-.figure.picked{border-color:var(--gold);box-shadow:0 0 0 3px rgba(231,184,79,.35)}
-.figure-name{text-align:center;font-weight:600;margin-top:4px}
-.pad{margin-top:12px;height:46vh;min-height:240px;border-radius:18px;display:flex;align-items:center;justify-content:center;text-align:center;
-  font:700 30px/1.2 var(--font-body);user-select:none;-webkit-user-select:none;touch-action:manipulation;cursor:pointer}
-.pad.ready{background:rgba(0,0,0,.25);border:2px dashed var(--gold);color:var(--gold)}
-.pad.wait{background:var(--red);color:#fff}
-.pad.go{background:var(--green);color:#03170b}
-.pad.done{background:rgba(0,0,0,.25);color:var(--ink)}
-.locked{color:var(--muted);font-size:14px;font-weight:600}
-.candy{height:14px;border-radius:99px;background:rgba(0,0,0,.35);overflow:hidden;margin-top:12px;box-shadow:inset 0 0 0 1px var(--line)}
-.candy-bar{height:100%;border-radius:99px;background:repeating-linear-gradient(-45deg,var(--red) 0 10px,#fff 10px 20px);animation:candy linear forwards}
-@keyframes candy{from{width:100%}to{width:0}}
-.candy-text{font-size:14px;color:var(--muted);margin-top:6px;font-weight:600}
+/* #app is redrawn whole, the reaction row is not: the row is slotted in between the screen and the fields */
+#app{display:contents}
+.top{flex:none;display:flex;justify-content:space-between;align-items:center;gap:1.2rem;
+  padding:calc(1.5rem + env(safe-area-inset-top)) 2.2rem .9rem;border-bottom:var(--stroke) solid var(--print)}
+.top .label{white-space:nowrap}
+.top .label:first-child{overflow:hidden;text-overflow:ellipsis}
+.top .masthead-type{font-size:3.4rem}
+.wire-note{flex:none;background:var(--print);color:var(--paper);padding:.7rem 2.2rem .5rem;font-size:1.1rem}
+.screen{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+/* what is asked of you fills the screen; the rest lies under it, its first line showing so it is found */
+.fold{min-height:100%;display:flex;flex-direction:column;padding-bottom:.2rem}
+/* only a screen with something to press is held to the window's height; a short notice lets the rest follow at once */
+.fold.peek{min-height:0;padding-bottom:2rem}
+.fold.peek:has(.act,.answers,.bets,.pad,.keep){min-height:calc(100% - 4.2rem);padding-bottom:.2rem}
+.fold>*{flex:none}
+.fold>p:last-child{padding-bottom:1.6rem}
+.below{border-top:var(--stroke) solid var(--print);padding-bottom:2.4rem}
+.below>.label{display:block;padding:1.6rem 2.2rem 0}
+.below>.label+.label{padding-top:2.4rem}
+.error{flex:none;order:1;background:var(--spot-red);color:var(--light);border-top:var(--stroke) solid var(--print);
+  padding:.9rem 2.2rem .8rem;font-weight:600;font-size:1.8rem;line-height:1.2}
+.plain{padding:3rem 2.2rem;font-style:italic}
+
+/* a little more air between the lines than the sheet's .84, so the dots of an Ö clear the line above */
+h1{font-size:6.8rem;line-height:.95;padding:1.8rem 2.2rem 0;overflow-wrap:anywhere}
+.screen p{padding:1rem 2.2rem 0}
+.screen p b{font-weight:600}
+.screen p.deck{font-size:2.1rem}
+.screen p.hint{font-size:1.5rem;font-style:italic;padding-top:0;padding-bottom:1.4rem}
+.kind+h1{padding-top:.6rem}
+.figure-name{text-align:center;font-size:2.8rem}
+.notes{padding:1.4rem 2.2rem 0;display:grid;gap:.8rem;justify-items:start}
+.notes .narration{animation:land .3s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes land{from{transform:scale(.85) rotate(-3deg);opacity:0}}
+
+/* the one thing to press: it takes the room that is left, between a thumb's height and the sheet's 17.8rem */
+.act{flex:1 0 auto;display:flex;margin-top:auto;min-height:13.6rem;max-height:21.8rem;padding:1.8rem 2.2rem 2.2rem 1.6rem}
+.act.small{max-height:15rem}
+.act .press{flex:1}
+.press>span{text-align:center}
+.press i.label{display:block;font-style:normal;margin-top:.5rem;font-size:1.2rem}
+/* the second, confirming tap */
+.press.armed{background-color:var(--spot-yellow);background-image:none;color:var(--dark)}
+.press.armed .headline{text-shadow:none}
+.press.off{opacity:.5}
+/* something else one may do: a plain framed button */
+.minor{display:block;width:calc(100% - 4.2rem);margin:1.6rem 2.4rem 0 1.8rem;padding:1.3rem 1.4rem 1.1rem;font-family:var(--font-headline);
+  font-stretch:78%;font-weight:800;font-size:2.3rem;line-height:1.1;text-align:center;text-decoration:none;color:var(--print);cursor:pointer}
+.minor.armed,.mini.armed{background:var(--spot-red);color:var(--light)}
+.minor.picked{background:var(--spot-yellow);color:var(--dark)}
+.minor:disabled,.mini:disabled{opacity:.5}
+.minor+p,.rows+p{padding-top:1.8rem}
+.minor:last-child,.gifts:last-child,.rows:last-child{margin-bottom:2.2rem}
+input[type=text]{display:block;width:calc(100% - 4.2rem);margin:1.6rem 2.4rem 0 1.8rem;padding:1.2rem 1.4rem 1rem;border-radius:0;-webkit-appearance:none;
+  appearance:none;font-family:var(--font-headline);font-stretch:78%;font-weight:800;font-size:3rem;color:var(--print)}
+input[type=text]::placeholder{color:var(--print);opacity:.4}
+input[type=text]:focus{outline:.4rem solid var(--spot-yellow);outline-offset:0}
+
+/* a duel on the phone: the seconds, the question, the answers down to the fields */
+.timer{margin:1.4rem 2.2rem 0}
+.timer>i{animation:drain linear forwards}
+@keyframes drain{from{width:100%}to{width:0}}
+.question{font-size:3.5rem;padding:1.4rem 2.2rem 0;overflow-wrap:anywhere}
+.answers{display:grid;gap:1.2rem;grid-auto-rows:minmax(6.4rem,1fr);padding:1.6rem 2.4rem 1.8rem 1.8rem;flex:1 0 auto}
+.answers.three{grid-auto-rows:minmax(9rem,1fr)}
+.answers .choice{width:100%;font-size:2.9rem;line-height:1;padding-top:.6rem;padding-bottom:.5rem;overflow-wrap:anywhere}
+.answers .choice .disc{font-size:3rem}
+.answers.three .choice{justify-content:center;font-size:5rem;font-stretch:62%;font-weight:900;text-transform:uppercase}
+.answers .choice:disabled{cursor:default}
+.countdown.hurry{animation:hurry 1s ease-in-out infinite alternate}
+@keyframes hurry{to{opacity:.45}}
+.pad{flex:1 0 24rem;margin:1.8rem 2.4rem 2.2rem 1.6rem;padding:0 1.6rem;display:grid;place-items:center;text-align:center;font-size:5.6rem;
+  border:var(--stroke) solid var(--print);box-shadow:.8rem .8rem 0 var(--print);background:var(--sheet);touch-action:manipulation;cursor:pointer}
+.pad.wait{background:var(--spot-red);color:var(--light)}
+.pad.go{background:var(--spot-teal);color:var(--light)}
+.pad.done{box-shadow:none;cursor:default}
+.answer{padding:1.2rem 2.2rem 0}
+.answer .nameplate{font-size:4rem;transform:rotate(-1.5deg);max-width:100%;overflow-wrap:anywhere}
+.score{display:flex;align-items:center;justify-content:center;gap:.8rem;padding:1.2rem 2.2rem 0}
+.score>b{flex:1;min-width:0;font-size:3rem;overflow-wrap:anywhere}
+.score>b:first-child{text-align:right}
+.score .burst{width:9.4rem;height:9.4rem;flex:none;transform:rotate(-8deg)}
+.score .burst .headline{font-size:3.3rem;padding-top:.3rem}
+.past{padding:1.2rem 2.2rem 0;font-size:1.7rem;line-height:1.25}
+.past div{margin-top:.7rem}
+/* a candy cane is eaten while a result is up */
+.candy{margin-top:1.8rem}
+.candy>i{background:repeating-linear-gradient(-45deg,var(--spot-red) 0 1rem,var(--sheet) 1rem 2rem)}
+.candy-text{display:block;padding:.8rem 2.2rem 0;font-size:1.1rem}
+
+/* the two duelists as panels: to bet on, or to vote for */
+.bets{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin:1.6rem 2.4rem 1.8rem 1.6rem;flex:1 0 23rem;max-height:34rem}
+.bets>button{font-size:1rem;position:relative;border:var(--stroke) solid var(--print);padding:0;cursor:pointer;min-width:0}
+.bets .iris{position:absolute;width:12.4rem;height:12.4rem;left:50%;margin-left:-6.2rem;top:3.4rem}
+.bets .nameplate{position:absolute;left:-.4rem;right:-.4rem;bottom:-.4rem;text-align:center;padding:.9rem 0 .2rem;white-space:nowrap;overflow:hidden}
+.bets .mine{box-shadow:var(--drop) var(--drop) 0 var(--print)}
+.bets .narration{position:absolute;left:-.4rem;top:-.4rem;font-size:1.25rem;padding:.4rem .7rem .3rem;z-index:4}
+.bets>button:disabled{cursor:default;color:inherit}
+.bets .other{opacity:.5}
+/* where the screen is about something else: the two names only */
+.bets.small{flex:none;height:6.6rem;margin-top:1rem}
+.bets.small>button{font-size:.78rem}
+.bets.small .iris{display:none}
+
+/* a list to pick from: a number or nothing, a name, a line about it */
+.rows{display:grid;gap:1.2rem;padding:1.6rem 2.4rem 0 1.8rem}
+.row{display:flex;align-items:center;gap:1.4rem;width:100%;padding:1rem 1.4rem .9rem;text-align:left;color:var(--print);cursor:pointer}
+.row>span:last-child{flex:1;min-width:0}
+.row b{display:block;font-family:var(--font-headline);font-stretch:66%;font-weight:900;font-size:3rem;text-transform:uppercase;line-height:1}
+.row small{display:block;font-family:var(--font-text);font-size:1.55rem;line-height:1.18;margin-top:.3rem}
+.row:disabled{opacity:.45;box-shadow:none;cursor:default}
+.row.struck b{text-decoration:line-through}
+/* the gifts on the table: a printed thumb, the gift and who has it, and a small button to steal it */
+.gifts{list-style:none;padding:.4rem 2.2rem 0}
+.gifts li{display:flex;align-items:center;gap:1.3rem;padding:1.3rem 0;border-top:.2rem solid var(--print)}
+.gifts li:first-child{border-top:0}
+.gifts .print-photo{width:7rem;height:7rem;flex:none}
+.gifts .grow{flex:1;min-width:0;font-size:1.6rem;line-height:1.15;font-style:italic}
+.gifts .grow b{display:block;font:600 2rem/1.08 var(--font-text);margin-bottom:.3rem}
+.mini{flex:none;margin-right:var(--drop);padding:1rem 1.3rem .7rem;font-family:var(--font-headline);font-stretch:70%;font-weight:900;font-size:2.3rem;
+  text-transform:uppercase;line-height:1;color:var(--print);cursor:pointer}
+.gifts .burst{width:7.4rem;height:7.4rem;flex:none;transform:rotate(-10deg)}
+.gifts .burst .headline{font-size:2.1rem}
+.gifts .frozen{flex:none;font-size:2rem;background:var(--spot-teal);color:var(--light);padding:.5rem .8rem .3rem}
+
+/* joining: the figures to join as, four to a row; the picked one in a yellow ring */
+.figures{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4rem;padding:1.4rem 2.4rem 0}
+.figure{display:block;width:100%;aspect-ratio:1;padding:0;cursor:pointer}
+.figure.picked{box-shadow:0 0 0 .5rem var(--spot-yellow),0 0 0 .9rem var(--print)}
+.preview{display:block;width:13rem;height:13rem;margin:1.6rem auto 0}
+.people{display:grid;grid-template-columns:repeat(4,1fr);gap:1.2rem .6rem;padding:1rem 2.2rem 0;text-align:center}
+.people .iris{display:block;width:6rem;height:6rem;margin:0 auto .5rem;border-width:.3rem}
+.people b{display:block;font-size:2rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.people i{display:block;font-size:1.3rem;line-height:1.1}
+.kind{display:block;padding:1.6rem 2.2rem 0}
+
+/* the end: the gift you go home with, the awards, Kvällens bild */
+.keep{margin:1.6rem 2.4rem 2.2rem 2.2rem;position:relative;flex:1 0 22rem;max-height:34rem}
+.keep .print-photo{position:absolute;inset:0}
+.keep .burst{position:absolute;width:12rem;height:12rem;right:-1.4rem;top:-1.6rem;transform:rotate(9deg);z-index:3}
+.keep .burst b{font-size:5rem;line-height:.8;padding-top:.6rem}
+.keep .burst .label{display:block;font-size:.9rem;text-align:center}
+.award{padding:1.2rem 2.2rem 0}
+.award b{display:block;font-size:3.4rem}
+.award .deck{padding:.3rem 0 0}
+.memento{display:block;width:calc(100% - 4.4rem);margin:1.6rem 2.2rem 0;border:.35rem solid var(--print);-webkit-touch-callout:default}
+
+/* the three fields along the bottom; a field that opens something is a button */
+.fields{flex:none;order:3;padding-bottom:env(safe-area-inset-bottom)}
+.fields>*{min-width:0;padding-left:.5rem;padding-right:.5rem}
+.fields>button{cursor:pointer}
+.fields b{height:2.5rem;line-height:2.5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fields span{display:block;line-height:1.15;margin-top:.3rem}
+.fields .now{background:var(--spot-yellow);color:var(--dark)}
+.fields .armed{background:var(--spot-red);color:var(--light)}
+.fields .opened{background:var(--print);color:var(--paper)}
+.fields .used b{text-decoration:line-through;opacity:.45}
+.fields>button:disabled{opacity:.5}
+
 /* something to fiddle with while waiting: a tap on the background throws snow and stars */
 .spark{position:fixed;z-index:50;pointer-events:none;font-size:22px;line-height:1;transform:translate(-50%,-50%);
   animation:spark .9s cubic-bezier(.15,.7,.3,1) forwards}
 @keyframes spark{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--turn)) scale(.4);opacity:0}}
-.memento{display:block;width:100%;border-radius:12px;margin-top:12px;-webkit-touch-callout:default}
-.fidget-note{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;pointer-events:none;
-  background:rgba(0,0,0,.75);color:var(--gold);font-weight:600;padding:10px 16px;border-radius:99px;white-space:nowrap;animation:fidget-note 2.6s ease forwards}
+.fidget-note{position:fixed;left:50%;bottom:calc(16rem + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;pointer-events:none;
+  background:var(--spot-yellow);color:var(--dark);border:.25rem solid var(--print);box-shadow:.3rem .3rem 0 var(--print);padding:.6rem 1.1rem .4rem;
+  font:italic 700 1.7rem/1.08 var(--font-lettering);text-transform:uppercase;white-space:nowrap;animation:fidget-note 2.6s ease forwards}
 @keyframes fidget-note{0%{opacity:0;transform:translate(-50%,10px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.spark{animation-duration:.01s}}
 /* reactions for the big screen, always within reach of a thumb */
-#reactbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;gap:6px;
-  padding:14px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--deep) 30%)}
+#reactbar{flex:none;order:2;display:flex;justify-content:space-between;padding:1rem 1.6rem .9rem;border-top:.2rem solid var(--print)}
 #reactbar[hidden]{display:none}
-#reactbar button{flex:1;max-width:58px;height:50px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.35);
-  font-size:26px;line-height:1;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#reactbar button{flex:1;border:0;background:none;font-size:2.9rem;line-height:1.2;cursor:pointer;touch-action:manipulation}
 #reactbar button.sent{animation:sent .35s ease}
 @keyframes sent{50%{transform:scale(1.35)}}
-body.reacting main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 </style>
 </head>
-<body>
-<main id="app"><p>Laddar…</p></main>
+<body class="newsprint">
+<main id="app"><p class="plain">Laddar…</p></main>
 <nav id="reactbar" hidden></nav>
+<div class="grain"></div>
 <script src="/static/stickers.js"></script>
 <script src="/static/memento.js"></script>
 <script>
@@ -174,6 +235,8 @@ let joinOptions = [];     // the personas set up before the evening; none means 
 let joinPersona = null;   // the persona this phone is joining as
 let armedPower = null;    // a superpower target waiting for the second, confirming tap
 let swapPicks = [];       // the two players picked for Byteshandel
+let opened = null;        // 'power' or 'gift' while the panel behind that field is open
+let openedDuring = null;  // what was going on when it was opened
 let typed = {key: null, text: ''};   // what is typed in a maths or guesstimate round, kept across redraws
 const myPicks = {};       // round key -> what this phone answered, to show it until the round closes
 
@@ -191,7 +254,7 @@ const DUELS = {
 };
 const DUEL_ORDER = ['trivia', 'nintendo', 'makeup_and_series', 'about_us', 'maths', 'guesstimate', 'reaction', 'rps', 'fifty_fifty', 'stage'];
 const RPS = [['sten', '✊', 'Sten'], ['sax', '✌️', 'Sax'], ['påse', '✋', 'Påse']];
-const rpsLabel = v => { const found = RPS.find(([key]) => key === v); return found ? `${found[1]} ${found[2]}` : esc(v); };
+const rpsLabel = v => { const found = RPS.find(([key]) => key === v); return found ? found[2] : esc(v); };
 
 const fmt = n => Number(n).toLocaleString('sv-SE');
 /* Swedish genitive: Linus paket, Max paket, Nikos paket. A name ending in s, x or z takes no extra s. */
@@ -353,76 +416,63 @@ function render(){
   try { draw(); }
   catch (e) {
     tellTheHost(`render failed: ${e.message} | ${(e.stack || '').split('\n').slice(0, 3).join(' ')}`);
-    app.innerHTML = '<div class="card alarm"><h2>Något gick fel på sidan</h2><button class="btn" onclick="location.reload()">Ladda om</button></div>';
+    app.innerHTML = '<div class="screen"><section class="fold"><h1 class="headline">Något gick fel på sidan</h1><div class="act"><button class="press raster-red" onclick="location.reload()"><b class="headline" style="font-size:6.6rem">Ladda om</b></button></div></section></div>';
   }
 }
 
+/* What is going on in the game. When it changes, a panel opened from a field closes and the screen is read from
+   its top again; until then a redraw leaves the screen where the thumb scrolled it. */
+const momentNow = () => `${view.phase}|${view.turn}|${view.steal ? `${view.steal.id}|${view.steal.duel ? view.steal.duel.status : ''}` : ''}`;
+let momentDrawn = null;
+
 function draw(){
   if (!keyring.get()) return renderJoin();
-  if (!view) { app.innerHTML = '<p>Ansluter…</p>'; return; }
+  if (!view) { app.innerHTML = '<p class="plain">Ansluter…</p>'; return; }
   const me = view.players.find(p => p.id === view.you.id);
   if (!me) return letGo();
-  wearMyColour(me);
   const typing = document.activeElement && document.activeElement.id === 'typed';
-  const reconnecting = streamIsSilent() ? '<p class="error">Återansluter…</p>' : '';
-  app.innerHTML = header(me) + reconnecting + body(me) + (notice ? `<p class="error">${esc(notice)}</p>` : '');
+  const thePanelIsStale = opened && momentNow() !== openedDuring;
+  if (thePanelIsStale) opened = null;
+  const drawing = `${momentNow()}|${opened}`;
+  const scrolledTo = drawing === momentDrawn ? (app.querySelector('.screen')?.scrollTop || 0) : 0;
+  const reconnecting = streamIsSilent() ? '<div class="wire-note label">Återansluter…</div>' : '';
+  app.innerHTML = header(me) + reconnecting + body(me) + (notice ? `<p class="error">${esc(notice)}</p>` : '') + fields(me);
+  momentDrawn = drawing;
+  if (scrolledTo) app.querySelector('.screen').scrollTop = scrolledTo;
   showTheReactionsTo(me);
   const field = document.getElementById('typed');
   if (field && typing) { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }
 }
 
-/* Every player's phone in a colour of its own, so the phones on the table can be told apart: dark and warm enough
-   for the gold and the cream text to read on all of them. By join order, the first in the house colours: background, cards, lines, glow, deep, muted text. */
-const PHONE_COLOURS = [
-  ['#140a0e', '#26121a', '#2e1620', '#4a2633', '#3a1622', '#0a0507', '#bda8ad'],   // the house: burgundy brown
-  ['#0a1426', '#12223d', '#172b4b', '#26406a', '#1a3360', '#050a14', '#b8c4d8'],   // midnight blue
-  ['#0a1f15', '#12301f', '#173d28', '#24503a', '#16422b', '#06130d', '#b9cdbf'],   // fir green
-  ['#1a0b20', '#2a1233', '#33183f', '#4f2a5f', '#3d1a4a', '#0c0510', '#cdb8d4'],   // plum
-  ['#061c1e', '#0d2f33', '#123b40', '#1f5a60', '#0f4448', '#030d0e', '#b3cfd0'],   // deep teal
-  ['#1c1208', '#2e1f10', '#3a2814', '#5a3f20', '#4a3214', '#0d0804', '#d6c6ae'],   // chestnut
-  ['#12122a', '#1d1d42', '#242450', '#383873', '#26265a', '#08081a', '#c2c2dc'],   // indigo
-  ['#220b16', '#381427', '#451a31', '#66294a', '#521c38', '#10050a', '#dab8c8'],   // rose
-];
-function wearMyColour(me){
-  const joinedAs = parseInt(String(me.id).replace(/\D/g, ''), 10) || 1;
-  const [bg, panel, panel2, line, glow, deep, muted] = PHONE_COLOURS[(joinedAs - 1) % PHONE_COLOURS.length];
-  const style = document.documentElement.style;
-  for (const [name, value] of Object.entries({bg, panel, 'panel-2': panel2, line, glow, deep, muted})) style.setProperty(`--${name}`, value);
-}
-
 function renderJoin(){
   showTheReactionsTo(null);
   const typedName = document.getElementById('name')?.value ?? '';
+  const top = '<div class="top"><span class="masthead-type">Julbladet</span><span class="label red">Gå med</span></div>';
+  const refused = notice ? `<p class="error">${esc(notice)}</p>` : '';
   const pickAPersonaFirst = joinOptions.length > 0 && !joinPersona;
   if (pickAPersonaFirst) {
-    app.innerHTML = `<h1 class="title-mark">Secret <span>Santa</span></h1>
-      <div class="card"><h2>Vem är du?</h2>${joinOptions.map(p => `<button class="btn ghost" data-do="persona" data-persona="${esc(p.id)}" ${p.taken ? 'disabled' : ''}>
-        ${esc(p.name)}${p.taken ? ' · redan med' : ''}</button>`).join('')}
-      ${notice ? `<p class="error">${esc(notice)}</p>` : ''}</div>`;
+    app.innerHTML = top + screenOf(`${headline('Vem är du?')}
+      <div class="rows">${joinOptions.map(p => `<button class="row sheet" data-do="persona" data-persona="${esc(p.id)}" ${p.taken ? 'disabled' : ''}>
+        <span><b>${esc(p.name)}</b>${p.taken ? '<small>redan med</small>' : ''}</span></button>`).join('')}</div>`) + refused;
     return;
   }
   const chosen = joinOptions.find(p => p.id === joinPersona);
-  app.innerHTML = `
-    <h1 class="title-mark">Secret <span>Santa</span></h1>
-    <div class="card">
-      <h2>Gå med i spelet</h2>
-      ${chosen ? `<p class="big">Hej ${esc(chosen.name)}!</p><p>Fel person? <a href="#" data-do="persona" data-persona="">Byt</a></p>` : ''}
-      <input id="name" type="text" maxlength="24" placeholder="${chosen ? 'Ditt smeknamn i kväll' : 'Ditt namn'}" autocomplete="off" value="${esc(typedName)}">
-      <p>Välj din julfigur:</p>
-      <div class="figures">${Object.entries(FIGURES).map(([key, label]) => `<button class="figure ${joinFigure === key && !joinSelfie ? 'picked' : ''}"
+  app.innerHTML = top + screenOf(`
+      ${headline(chosen ? `Hej ${esc(chosen.name)}!` : 'Gå med i spelet')}
+      ${chosen ? `<p>Fel person? <a href="#" data-do="persona" data-persona="">Byt</a></p>` : ''}
+      <input class="sheet" id="name" type="text" maxlength="24" placeholder="${chosen ? 'Ditt smeknamn i kväll' : 'Ditt namn'}" autocomplete="off" value="${esc(typedName)}">
+      <span class="label kind">Välj din julfigur</span>
+      <div class="figures">${Object.entries(FIGURES).map(([key, label]) => `<button class="figure iris ${joinFigure === key && !joinSelfie ? 'picked' : ''}"
         data-do="figure" data-figure="${key}" aria-label="${label}"><img src="/static/figures/${key}.svg" alt=""></button>`).join('')}</div>
-      ${joinFigure && !joinSelfie ? `<p class="figure-name">${FIGURES[joinFigure]}</p>` : ''}
-      ${joinSelfie ? `<img class="preview" src="${joinSelfie}" alt="Din selfie">` : ''}
-      <label class="btn ghost">${joinSelfie ? 'Ta om selfien' : 'Eller ta en selfie'}
+      ${joinFigure && !joinSelfie ? `<p class="figure-name headline">${FIGURES[joinFigure]}</p>` : ''}
+      ${joinSelfie ? `<span class="preview iris"><img src="${joinSelfie}" alt="Din selfie"></span>` : ''}
+      <label class="minor sheet">${joinSelfie ? 'Ta om selfien' : 'Eller ta en selfie'}
         <input id="selfie" type="file" accept="image/*" capture="user"></label>
-      <button class="btn" data-do="join" ${busy || !(joinSelfie || joinFigure) ? 'disabled' : ''}>${busy ? 'Går med…' : 'Gå med'}</button>
-      ${notice ? `<p class="error">${esc(notice)}</p>` : ''}
-    </div>`;
+      ${press(busy ? 'Går med…' : 'Gå med', `data-do="join" ${busy || !(joinSelfie || joinFigure) ? 'disabled' : ''}`)}`) + refused;
 }
 
-const face = (p, cls = '') => p && p.selfie
-  ? `<img class="face ${cls}" src="/photos/${esc(p.selfie)}" alt="">`
-  : `<span class="face ${cls}"></span>`;
+const portrait = p => p && p.selfie ? `<img src="/photos/${esc(p.selfie)}" alt="">` : '';
+const face = (p, cls = '') => `<span class="iris face ${cls}">${portrait(p)}</span>`;
 const player = id => view.players.find(p => p.id === id);
 const name = id => esc(player(id)?.name ?? 'någon');
 const gift = n => view.gifts.find(g => g.number === n);
@@ -436,58 +486,140 @@ const isFrozen = g => (g.frozen_for_steals || 0) > 0;
 const stealsLeft = p => p.steal_attempts_left || 0;
 const stealsTag = n => n === 0 ? 'Inga stölder kvar' : n === 1 ? '1 stöld kvar' : `${n} stölder kvar`;
 
-function header(me){
+/* ---- the parts every screen is built from ---- */
+/* the lettering shrinks with the length of what it says, so the longest word, label, name or title still fits its line */
+const longestWord = text => Math.max(...text.replace(/&\w+;/g, '·').split(/[\s-]+/).map(word => word.length));
+const headlineLettering = text => Math.min(text.length > 30 ? 5.2 : 6.8, 68 / longestWord(text)).toFixed(1);
+const headline = text => `<h1 class="headline" style="font-size:${headlineLettering(text)}rem">${text}</h1>`;
+const pressLettering = label => Math.min(8, 66 / label.length).toFixed(1);
+const plateLettering = text => Math.min(4.6, 35 / text.length).toFixed(1);
+const fieldLettering = text => Math.min(2.5, 21 / String(text).length).toFixed(1);
+/* the one thing to press. A second, confirming tap is the same block in yellow */
+const press = (label, attrs, {sub = '', armed = false, off = false, small = false, tag = 'button', inside = ''} = {}) =>
+  `<div class="act ${small ? 'small' : ''}"><${tag} class="press raster-red ${armed ? 'armed' : ''} ${off ? 'off' : ''}" ${attrs}><span><b class="headline" style="font-size:${pressLettering(label)}rem">${label}</b>${sub ? `<i class="label">${sub}</i>` : ''}</span>${inside}</${tag}></div>`;
+const minor = (label, attrs, cls = '') => `<button class="minor sheet ${cls}" ${attrs}>${label}</button>`;
+/* what is asked of the player fills the screen; what else there is lies below it, to scroll to */
+const screenOf = (fold, below = '') => `<div class="screen"><section class="fold ${below ? 'peek' : ''}">${fold}</section>${below ? `<section class="below">${below}</section>` : ''}</div>`;
+/* a duelist as a panel to press: the challenger on red, the defender on teal, as on the big screen */
+const duelistPanel = (s, id, attrs, {mine = false, other = false, note = ''} = {}) =>
+  `<button class="${id === s.stealer ? 'raster-red' : 'raster-teal'} ${mine ? 'mine' : ''} ${other ? 'other' : ''}" ${attrs}>${note ? `<span class="narration lettering">${note}</span>` : ''}
+    <div class="iris">${portrait(player(id))}</div><div class="nameplate headline" style="font-size:${plateLettering(player(id)?.name ?? 'någon')}em">${name(id)}</div></button>`;
+
+function stateNow(me){
+  if (opened === 'power') return 'Superkraft';
+  if (opened === 'gift') return 'Ditt paket';
+  if (view.phase === 'lobby') return 'Väntar på start';
+  if (view.phase === 'ended') return 'Spelet är slut';
+  const s = view.steal, d = s && s.duel;
+  if (d && duelIsShownAsFinished(d)) return 'Duellen är avgjord';
+  if (d && d.kind === 'stage') return 'Scenduell';
+  if (d) return roundHeading(s, d) + countdown(d.round);
+  if (s) return 'Stöld pågår';
+  if (quickIsShown(view.quick)) return 'Snabbfråga' + countdown(view.quick);
+  if (view.turn === null) return 'Sista chansen';
   const placeInLine = view.line.indexOf(me.id) + 1;
-  const place = me.gift !== null ? `Har ${quoted(me.gift)}` : placeInLine === 1 ? 'Din tur' : placeInLine > 1 ? `Nr ${placeInLine} i kön` : 'Väntar på start';
-  return `<div class="me">${face(me)}<div>
-    <h1>${esc(me.name)}</h1>
-    ${me.persona ? `<span class="tag">${esc(me.persona.name)}</span>` : ''}<span class="tag">${place}</span><span class="tag ${stealsLeft(me) ? 'on' : ''}">${stealsTag(stealsLeft(me))}</span>${myPoints(me) ? `<span class="tag on">⭐ ${myPoints(me)} stilpoäng</span>` : ''}
-  </div></div>`;
+  return placeInLine === 1 ? 'Din tur' : placeInLine === 2 ? 'Näst på tur' : placeInLine > 2 ? `Nr ${placeInLine} i kön` : 'Paket öppnas';
+}
+function header(me){
+  return `<div class="top"><span class="label">${esc(me.name)}</span><span class="label red">${stateNow(me)}</span></div>`;
+}
+
+/* The three fields along the bottom: steals left, the superpower, your gift. In a duel of your own they hold the
+   score and passing instead. A field that opens something is a button. */
+const field = (value, what, attrs = '', cls = '') => {
+  const tag = attrs ? 'button' : 'div';
+  return `<${tag} class="${cls}" ${attrs}><b style="font-size:${fieldLettering(value)}rem">${value}</b><span>${what}</span></${tag}>`;
+};
+/* The powers that belong to one moment are used straight from the field, with a second tap: there is no time to
+   open a panel in the middle of a question. What they say on the button is here; when they can be used is in powerControls. */
+const MOMENT_POWERS = {shield: 'Stoppa stölden', challengers_pick: 'Jag väljer duell', cheat_sheet: 'Ta bort två fel svar', rematch: 'Kräv omspel!'};
+function powerOfTheMoment(me){
+  const power = view.you.power;
+  const controls = power && !power.used && power.kind in MOMENT_POWERS ? powerControls(me, power) : '';
+  const canBeUsedNow = controls.includes('data-power-key');
+  return canBeUsedNow ? controls : '';
+}
+function powerField(me){
+  const power = view.you.power;
+  if (!power) return field('–', 'superkraft');
+  if (power.used) return field(esc(power.title), 'använd', 'data-do="open" data-what="power"', `used ${opened === 'power' ? 'opened' : ''}`);
+  const isArmed = armedPower === power.kind;
+  if (powerOfTheMoment(me) && isArmed) return field('Säker?', MOMENT_POWERS[power.kind], `data-do="power" data-power-key="${power.kind}" ${busy ? 'disabled' : ''}`, 'armed');
+  if (powerOfTheMoment(me)) return field(esc(power.title), 'använd nu', `data-do="arm_power" data-power-key="${power.kind}"`, 'now');
+  return field(esc(power.title), 'superkraft', 'data-do="open" data-what="power"', opened === 'power' ? 'opened' : '');
+}
+function fields(me){
+  const s = view.steal, d = s && s.duel, r = d && d.round;
+  const left = stealsLeft(me);
+  const steals = field(left, left === 1 ? 'stöld kvar' : 'stölder kvar');
+  const myGift = me.gift === null ? field('–', 'ditt paket') : field(`Nr ${me.gift}`, 'ditt paket', 'data-do="open" data-what="gift"', opened === 'gift' ? 'opened' : '');
+  const iAmInARunningDuel = Boolean(d) && d.status === 'running' && d.kind !== 'stage' && (s.stealer === me.id || s.owner === me.id);
+  if (!iAmInARunningDuel) return `<div class="fields">${steals}${powerField(me)}${myGift}</div>`;
+  const [theirs, mine] = [d.score[s.stealer] || 0, d.score[s.owner] || 0];
+  const standing = theirs === mine ? 'lika' : `${name(theirs > mine ? s.stealer : s.owner)} leder`;
+  const score = countUpIsRunning(d) ? field('…', 'räknas på tv:n') : field(`${theirs}–${mine}`, standing);
+  const iCanPass = d.kind === 'quiz' && Boolean(r) && r.is_open && !r.answered.includes(me.id);
+  const pass = iCanPass ? field('Passa', 'räknas som fel', `data-do="pass" ${busy ? 'disabled' : ''}`) : myGift;
+  return `<div class="fields">${score}${pass}${powerField(me)}</div>`;
 }
 
 function body(me){
+  if (opened === 'power') return screenOf(powerCard(me));
+  if (opened === 'gift') return screenOf(giftCard(me));
   if (view.phase === 'lobby') return lobby();
   if (view.phase === 'ended') return ended(me);
-  if (view.steal) return powerNews() + doneNewsCard() + stealScreen(me) + betCard(me) + powerCard(me) + afterTheSteal(me);
-  return quickCard(me) + powerNews() + doneNewsCard() + turnCard(me) + powerCard(me) + lastStealCard() + stealList(me);
+  const said = powerNews() + doneNewsCard();
+  const notes = said ? `<div class="notes">${said}</div>` : '';
+  if (view.steal) return stealScreen(me, notes);
+  if (quickIsShown(view.quick)) return screenOf(quickScreen(me));
+  return screenOf(notes + turnCard(me), lastStealCard() + stealList(me));
 }
 
-/* ---- snabbfråga: between duels everyone answers one question, for stilpoäng ---- */
+/* ---- snabbfråga: between duels everyone answers one question, for stilpoäng. It takes the whole screen ---- */
 const myQuickPicks = {};  // question id -> what this phone answered, to show it until the question closes
 let quickEnd = null;
 const quickIsShown = q => Boolean(q) && (q.is_open || serverNow() < q.shown_until);
-function quickCard(me){
+function quickScreen(me){
   const q = view.quick;
   clearTimeout(quickEnd);
-  if (!quickIsShown(q)) return '';
-  const head = `<h2 class="round-h">⚡ Snabbfråga${countdown(q)}</h2><p class="q">${esc(q.question)}</p>`;
   if (!q.is_open) {
     quickEnd = setTimeout(render, (q.shown_until - serverNow()) * 1000 + 150);
-    return `<div class="card hot">${head}<p class="answer">Rätt svar: ${esc(q.answer)}</p>${myQuickResult(q, me)}${whoWasRight(q)}</div>`;
+    return `${headline(myQuickResult(q, me))}<p>${esc(q.question)}</p>
+      <div class="answer"><span class="nameplate headline">${esc(q.answer)}</span></div>${whoWasRight(q)}`;
   }
-  if (q.answered.includes(me.id)) {
-    const mine = myQuickPicks[q.id] !== undefined ? `<p class="big" style="margin-top:10px">Ditt svar: ${esc(myQuickPicks[q.id])}</p>` : '';
+  const iHaveAnswered = q.answered.includes(me.id);
+  if (iHaveAnswered) {
     const waitingFor = view.players.filter(p => !q.answered.includes(p.id)).map(p => esc(p.name));
-    return `<div class="card hot">${head}${mine}<p>Låst! ${pickOne(QUIPS.locked, 'quick' + q.id)}</p>
-      ${waitingFor.length ? `<p style="margin-top:10px">Väntar på ${waitingFor.join(', ')}.</p>` : ''}</div>`;
+    return `${timerBar(q, QUICK_SECONDS)}${asked(q)}${options(q, myQuickPicks[q.id] ?? null, [], 'quick_answer')}
+      <p><b>Låst!</b> ${pickOne(QUIPS.locked, 'quick' + q.id)}${waitingFor.length ? ` Väntar på ${waitingFor.join(', ')}.` : ''}</p>`;
   }
-  const firstToo = q.points.first ? ` Den som är först med rätt svar får ${q.points.first} till.` : '';
-  return `<div class="card hot">${head}
-    <p style="margin-top:6px">Alla svarar. Rätt svar ger ${q.points.right} stilpoäng.${firstToo}</p>
-    ${q.options.map(option => `<button class="btn ghost" data-do="quick_answer" data-value="${esc(option)}" ${busy ? 'disabled' : ''}>${esc(option)}</button>`).join('')}</div>`;
+  const firstToo = q.points.first ? ` Först med rätt svar får ${q.points.first} till.` : '';
+  return `${timerBar(q, QUICK_SECONDS)}${asked(q)}<p>Alla svarar. Rätt svar ger ${q.points.right} stilpoäng.${firstToo}</p>${options(q, undefined, [], 'quick_answer')}`;
 }
 function myQuickResult(q, me){
   const mine = (q.answers || {})[me.id];
-  if (mine === undefined) return '<p class="big">Du hann inte svara.</p>';
-  if (!q.right.includes(me.id)) return `<p class="big">Du svarade ${esc(mine)}. Det var fel.</p>`;
+  if (mine === undefined) return 'Du hann inte svara';
+  if (!q.right.includes(me.id)) return 'Fel svar';
   const wasFirst = q.first === me.id;
   const earned = q.points.right + (wasFirst ? q.points.first : 0);
-  return `<p class="big">${wasFirst ? 'Du var först med rätt svar!' : 'Du svarade rätt!'} +${earned} stilpoäng</p>`;
+  return `${wasFirst ? 'Först och rätt!' : 'Rätt!'} +${earned} stilpoäng`;
 }
 function whoWasRight(q){
-  if (!q.right.length) return '<p style="margin-top:8px">Ingen hade rätt.</p>';
+  if (!q.right.length) return '<p>Ingen hade rätt.</p>';
   const inOrder = [q.first, ...q.right.filter(id => id !== q.first)];
-  return `<p style="margin-top:8px">Hade rätt: ${inOrder.map((id, i) => `<b>${name(id)}</b>${i === 0 ? ' (först)' : ''}`).join(', ')}.</p>`;
+  return `<p>Hade rätt: ${inOrder.map((id, i) => `<b>${name(id)}</b>${i === 0 ? ' (först)' : ''}`).join(', ')}.</p>`;
+}
+
+/* Behind the field "ditt paket": the gift, how safe it is, and the style points. */
+function giftCard(me){
+  const mine = gift(me.gift);
+  const back = minor('Tillbaka', 'data-do="close"');
+  if (!mine) return back;
+  const safety = isLocked(mine) ? 'Det är låst: ingen kan ta det.' : isFrozen(mine) ? 'Det är fryst just nu.'
+    : mine.times_stolen ? 'Det har stulits en gång. En stöld till och det är låst.' : `Ett paket som stulits ${STEALS_BEFORE_A_GIFT_LOCKS} gånger är låst.`;
+  const points = myPoints(me) ? `<p>Du har <b>${myPoints(me)} stilpoäng</b>.</p>` : '';
+  return `${headline(giftName(mine.number))}<p>${safety}</p>${points}
+    <div class="keep"><div class="print-photo"><img src="/photos/${esc(mine.photo)}" alt=""></div></div>${back}`;
 }
 
 /* ---- superpowers ---- */
@@ -505,7 +637,7 @@ function noticeDone(now, before){
   doneNewsEnd = setTimeout(render, DONE_NEWS_MS + 100);
 }
 const doneNewsCard = () => doneNews && Date.now() < doneNews.until
-  ? `<div class="card news">✅ <b>${name(doneNews.player)}</b> är klar och stjäl inte mer.</div>` : '';
+  ? `<span class="narration lettering">${name(doneNews.player)} är klar och stjäl inte mer.</span>` : '';
 
 function powerNews(){
   const used = view.last_power;
@@ -514,20 +646,21 @@ function powerNews(){
   clearTimeout(powerNewsEnd);
   powerNewsEnd = setTimeout(render, (used.at + POWER_NEWS_SECONDS - serverNow()) * 1000 + 100);
   const target = used.kind === 'freeze' ? ` på ${quoted(used.target)}` : used.kind === 'swap' && used.target ? `: ${used.target.map(name).join(' och ')} bytte paket` : '';
-  return `<div class="card news">⚡ <b>${name(used.player)}</b> använde <b>${esc(used.title)}</b>${target}!</div>`;
+  return `<span class="narration lettering">${name(used.player)} använde ${esc(used.title)}${target}!</span>`;
 }
 
 function powerCard(me){
   const power = view.you.power;
-  if (!power) return '';
-  if (power.used) return `<div class="card power used"><h2>Din superkraft</h2><p><b>${esc(power.title)}</b> är använd.</p></div>`;
-  return `<div class="card power"><h2>⚡ Din hemliga superkraft</h2><p class="big">${esc(power.title)}</p><p>${esc(power.text)}</p>${powerControls(me, power)}</div>`;
+  const back = minor('Tillbaka', 'data-do="close"');
+  if (!power) return back;
+  if (power.used) return `${headline(esc(power.title))}<p><b>${esc(power.title)}</b> är använd.</p>${back}`;
+  return `<span class="label red kind">Din hemliga superkraft</span>${headline(esc(power.title))}<p>${esc(power.text)}</p>${powerControls(me, power)}${back}`;
 }
 
-const powerHint = text => `<p class="hint">${text}</p>`;
+const powerHint = text => `<p class="deck">${text}</p>`;
 const powerButton = (key, label, extra = '') => armedPower === key
-  ? `<button class="btn red" data-do="power" data-power-key="${key}" ${extra} ${busy ? 'disabled' : ''}>Säker? ${label}</button>`
-  : `<button class="btn" data-do="arm_power" data-power-key="${key}">${label}</button>`;
+  ? minor(`Säker? ${label}`, `data-do="power" data-power-key="${key}" ${extra} ${busy ? 'disabled' : ''}`, 'armed')
+  : minor(label, `data-do="arm_power" data-power-key="${key}"`);
 const canBeMoved = g => !isLocked(g) && !isFrozen(g);
 
 function powerControls(me, power){
@@ -535,73 +668,76 @@ function powerControls(me, power){
   const iDuel = s && (s.stealer === me.id || s.owner === me.id);
   switch (power.kind) {
     case 'shield':
-      return s && s.owner === me.id && !d ? powerButton('shield', '🛡️ Stoppa stölden') : powerHint('Används när någon försöker stjäla ditt paket, innan duellen.');
+      return s && s.owner === me.id && !d ? powerButton('shield', MOMENT_POWERS.shield) : powerHint('Används när någon försöker stjäla ditt paket, innan duellen.');
     case 'challengers_pick':
-      return s && s.stealer === me.id && !d && s.picker !== me.id ? powerButton('challengers_pick', '🎯 Jag väljer duell') : powerHint('Används när du själv stjäl, innan duellen är vald.');
+      return s && s.stealer === me.id && !d && s.picker !== me.id ? powerButton('challengers_pick', MOMENT_POWERS.challengers_pick) : powerHint('Används när du själv stjäl, innan duellen är vald.');
     case 'cheat_sheet': {
       const r = d && d.round;
       const usable = iDuel && r && r.is_open && r.options && !r.answered.includes(me.id);
-      return usable ? powerButton('cheat_sheet', '📜 Ta bort två fel svar') : powerHint('Används i din egen duell när en flervalsfråga visas.');
+      return usable ? powerButton('cheat_sheet', MOMENT_POWERS.cheat_sheet) : powerHint('Används i din egen duell när en flervalsfråga visas.');
     }
     case 'rematch': {
       const iLost = iDuel && d && d.status === 'finished' && d.winner !== me.id && !s.rematched;
-      return iLost ? powerButton('rematch', '🔁 Kräv omspel!') : powerHint('Knappen dyker upp här om du förlorar en duell. Var snabb!');
+      return iLost ? powerButton('rematch', MOMENT_POWERS.rematch) : powerHint('Knappen dyker upp här om du förlorar en duell. Var snabb!');
     }
     case 'freeze': {
       if (!inPlay) return '';
       const freezable = view.gifts.filter(g => !isLocked(g) && !isFrozen(g) && !(s && s.gift === g.number));
       if (!freezable.length) return powerHint('Inget paket går att frysa just nu.');
-      return freezable.map(g => powerButton('freeze:' + g.number, `❄️ Frys ${quoted(g.number)} (${name(g.holder)})`, `data-gift="${g.number}"`)).join('');
+      return freezable.map(g => powerButton('freeze:' + g.number, `Frys ${quoted(g.number)} (${name(g.holder)})`, `data-gift="${g.number}"`)).join('');
     }
     case 'shuffle':
-      return inPlay && !s ? powerButton('shuffle', '🎲 Blanda alla paket!') : powerHint('Kan användas när ingen stöld pågår.');
+      return inPlay && !s ? powerButton('shuffle', 'Blanda alla paket!') : powerHint('Kan användas när ingen stöld pågår.');
     case 'swap': {
       if (!inPlay || s) return powerHint('Kan användas när ingen stöld pågår.');
       const candidates = view.players.filter(p => p.id !== me.id && p.gift !== null && canBeMoved(gift(p.gift)));
       if (candidates.length < 2) return powerHint('Det finns inte två paket att byta just nu.');
-      const picks = candidates.map(p => `<button class="btn ghost ${swapPicks.includes(p.id) ? 'picked' : ''}" data-do="swap_pick" data-player="${p.id}">${esc(p.name)} · ${quoted(p.gift)}</button>`).join('');
-      const ready = swapPicks.length === 2 ? powerButton('swap', `🔄 Byt mellan ${swapPicks.map(name).join(' och ')}`) : powerHint('Välj två spelare.');
+      const picks = candidates.map(p => minor(`${esc(p.name)} · ${quoted(p.gift)}`, `data-do="swap_pick" data-player="${p.id}"`, swapPicks.includes(p.id) ? 'picked' : '')).join('');
+      const ready = swapPicks.length === 2 ? powerButton('swap', `Byt mellan ${swapPicks.map(name).join(' och ')}`) : powerHint('Välj två spelare.');
       return picks + ready;
     }
   }
   return '';
 }
 
+const goesByAnotherName = p => Boolean(p.persona) && p.persona.name.toLowerCase() !== p.name.trim().toLowerCase();
 function lobby(){
   const enough = view.players.length >= 2;
   const start = confirming === 'start'
-    ? `<button class="btn red" data-do="start" ${busy ? 'disabled' : ''}>Säker? Alla är med?</button>`
-    : `<button class="btn" data-do="confirm" data-what="start" ${enough ? '' : 'disabled'}>Starta spelet</button>`;
-  return `<div class="card hot"><h2>Du är med</h2><p class="big">Starta när alla har gått med.</p><p>${pickOne(QUIPS.lobby, view.players.length)}</p>
-      <p>Alla kan trycka på start. Turordningen lottas.</p>${start}</div>
-    <div class="card"><h2>${view.players.length} med i spelet</h2><ul>${view.players.map(p =>
-      `<li>${face(p, 'small')}<span class="grow"><b>${esc(p.name)}</b>${p.persona ? ` <span style="color:var(--muted)">(${esc(p.persona.name)})</span>` : ''}</span></li>`).join('')}</ul></div>`;
+    ? press('Säker?', `data-do="start" ${busy ? 'disabled' : ''}`, {sub: 'Alla är med?', armed: true})
+    : press('Starta spelet', `data-do="confirm" data-what="start" ${enough ? '' : 'disabled'}`);
+  return screenOf(`${headline('Starta när alla är med')}<p class="deck">${pickOne(QUIPS.lobby, view.players.length)}</p>
+      <p>Alla kan trycka på start. Turordningen lottas.</p>
+      <span class="label kind">${view.players.length} med i spelet</span><div class="people">${view.players.map(p =>
+      `<div>${face(p)}<b class="headline">${esc(p.name)}</b>${goesByAnotherName(p) ? `<i>${esc(p.persona.name)}</i>` : ''}</div>`).join('')}</div>${start}`);
 }
 
 const myPoints = me => (view.style && view.style.points[me.id]) || 0;
 function myAwards(me){
   const mine = (view.awards || []).filter(award => award.players.includes(me.id));
-  if (!mine.length) return '<div class="card"><h2>Dina priser</h2><p>Inga priser i år. Det är deltagandet som räknas. Säger vi.</p></div>';
-  return `<div class="card hot"><h2>🏆 Dina priser</h2>${mine.map(award =>
-    `<p class="big" style="margin-top:8px">${award.icon} ${esc(award.title)}</p><p>${esc(award.why)}</p>`).join('')}</div>`;
+  if (!mine.length) return '<span class="label">Dina priser</span><p>Inga priser i år. Det är deltagandet som räknas. Säger vi.</p>';
+  return `<span class="label">Dina priser</span>${mine.map(award =>
+    `<div class="award"><b class="headline">${esc(award.title)}</b><p class="deck">${esc(award.why)}</p></div>`).join('')}`;
 }
 
 function ended(me){
   const mine = me.gift !== null ? gift(me.gift) : null;
-  return `<div class="card hot"><h2>Spelet är slut</h2><p class="big">${mine ? `Du går hem med ${quoted(mine.number)}.` : 'Du har inget paket.'}</p>
-    <p>${mine ? pickOne(QUIPS.ended, me.id) : pickOne(QUIPS.noGift, me.id)}</p>
-    ${mine ? `<img class="thumb" style="width:100%;height:auto;margin-top:12px" src="/photos/${esc(mine.photo)}" alt="">` : ''}</div>
-    ${myPoints(me) ? `<div class="card"><h2>⭐ Stilpoäng</h2><p class="big">${myPoints(me)} poäng</p></div>` : ''}${myAwards(me)}${mementoCard()}`;
+  const points = myPoints(me);
+  const stamp = points ? `<div class="burst"><span><span><b class="headline">${points}</b><i class="label">stilpoäng</i></span></span></div>` : '';
+  const keep = mine ? `<div class="keep"><div class="print-photo"><img src="/photos/${esc(mine.photo)}" alt=""></div>${stamp}</div>`
+    : points ? `<p>Du fick <b>${points} stilpoäng</b>.</p>` : '';
+  return screenOf(`${headline(mine ? `Du går hem med ${quoted(mine.number)}` : 'Du har inget paket')}
+    <p class="deck">${mine ? pickOne(QUIPS.ended, me.id) : pickOne(QUIPS.noGift, me.id)}</p>${keep}`, myAwards(me) + mementoCard());
 }
 
 /* Kvällens bild: made on the phone from the end screen's view. A long press saves it to the photos. */
 let memento = {making: false, url: null};
 function mementoCard(){
-  if (memento.url) return `<div class="card hot"><h2>📸 Kvällens bild</h2><img class="memento" src="${memento.url}" alt="Kvällens bild">
-    <p class="hint">Håll fingret på bilden för att spara den i Bilder.</p>
-    <a class="btn ghost" href="${memento.url}" download="${Memento.fileName()}">Ladda ner bilden</a></div>`;
-  return `<div class="card hot"><h2>📸 Kvällens bild</h2><p>Hela kvällen i en bild: vem som fick vad, stilpoängen och priserna. Perfekt för familjechatten.</p>
-    <button class="btn" data-do="memento" ${memento.making ? 'disabled' : ''}>${memento.making ? 'Skapar bilden…' : 'Skapa bilden'}</button></div>`;
+  if (memento.url) return `<span class="label">Kvällens bild</span><img class="memento" src="${memento.url}" alt="Kvällens bild">
+    <p>Håll fingret på bilden för att spara den i Bilder.</p>
+    <a class="minor sheet" href="${memento.url}" download="${Memento.fileName()}">Ladda ner bilden</a>`;
+  return `<span class="label">Kvällens bild</span><p>Hela kvällen i en bild: vem som fick vad, stilpoängen och priserna. Perfekt för familjechatten.</p>
+    ${press(memento.making ? 'Skapar bilden…' : 'Skapa bilden', `data-do="memento" ${memento.making ? 'disabled' : ''}`, {small: true})}`;
 }
 async function makeMemento(){
   memento.making = true; render();
@@ -615,34 +751,31 @@ function turnCard(me){
   if (view.turn === null) return lastCallCard(me);
   const placeInLine = view.line.indexOf(me.id) + 1;
   const isOnStage = placeInLine === 1, isNext = placeInLine === 2, isNextButOne = placeInLine === 3;
-  const nowUnwrapping = `<p style="margin-top:10px">Öppnar nu: <b>${name(view.turn)}</b></p>`;
-  if (isOnStage) return `<div class="card hot step"><h2>Din tur</h2>
-    <p class="huge">Öppna ditt paket inför alla</p>
-    <p>${pickOne(QUIPS.onStage, view.gifts.length)}</p>
+  const nowUnwrapping = `<p>Öppnar nu: <b>${name(view.turn)}</b></p>`;
+  if (isOnStage) return `${headline('Öppna ditt paket inför alla')}
     <p>Ta sedan ett foto av det. Turen går vidare när fotot är uppladdat.</p>
-    <label class="btn">${busy ? 'Laddar upp…' : 'Ta fotot'}
-      <input id="giftphoto" type="file" accept="image/*" capture="environment" ${busy ? 'disabled' : ''}></label></div>`;
-  if (isNext) return `<div class="card hot step"><h2>Du är näst på tur</h2>
-    <p class="huge">Välj ett paket under granen</p>
-    <p>Låt det vara inslaget. Du öppnar det när det är din tur. ${pickOne(QUIPS.pickGift, view.gifts.length)}</p>${nowUnwrapping}</div>`;
-  if (isNextButOne) return `<div class="card step"><h2>Gör dig redo</h2>
-    <p class="huge">Du väljer paket om en tur</p>
-    <p>Håll dig nära granen.</p>${nowUnwrapping}</div>`;
+    <p class="deck">${pickOne(QUIPS.onStage, view.gifts.length)}</p>
+    ${press(busy ? 'Laddar upp…' : 'Ta fotot', '', {tag: 'label', off: busy,
+      inside: `<input id="giftphoto" type="file" accept="image/*" capture="environment" ${busy ? 'disabled' : ''}>`})}`;
+  if (isNext) return `${headline('Välj ett paket under granen')}
+    <p>Låt det vara inslaget. Du öppnar det när det är din tur.</p><p class="deck">${pickOne(QUIPS.pickGift, view.gifts.length)}</p>${nowUnwrapping}`;
+  if (isNextButOne) return `${headline('Du väljer paket om en tur')}
+    <p>Håll dig nära granen.</p>${nowUnwrapping}`;
   const turnsUntilIPick = placeInLine - 2;
-  const myWait = placeInLine > 3 ? `<p style="margin-top:10px">Du väljer paket om ${turnsUntilIPick} turer.</p>` : '';
-  return `<div class="card"><h2>Öppnar nu</h2><p class="big">${name(view.turn)}</p>${myWait}</div>`;
+  const myWait = placeInLine > 3 ? `<p>Du väljer paket om ${turnsUntilIPick} turer.</p>` : '';
+  return `${headline(`${name(view.turn)} öppnar sitt paket`)}${myWait}`;
 }
 
 /* With no host, the game ends when everyone who could still steal has said they are done. */
 function lastCallCard(me){
   const stillIn = view.players.filter(p => stealsLeft(p) > 0);
   const doneOnes = view.players.filter(p => stealsLeft(p) === 0);
-  const waitingFor = (stillIn.length ? `<p style="margin-top:10px">Kan fortfarande stjäla: ${stillIn.map(p => `<b>${esc(p.name)}</b>`).join(', ')}</p>` : '')
-    + (doneOnes.length ? `<p style="margin-top:6px">Klara ✅ ${doneOnes.map(p => `<b>${esc(p.name)}</b>${p.said_done ? '' : ' (slut på stölder)'}`).join(', ')}</p>` : '');
-  const done = !stealsLeft(me) ? '<p style="margin-top:10px">Du är klar. Spelet slutar när alla är klara. ' + pickOne(QUIPS.doneStealing, me.id) + '</p>'
-    : confirming === 'done' ? `<button class="btn red" data-do="done" ${busy ? 'disabled' : ''}>Säker? Dina stölder försvinner</button>`
-    : `<button class="btn ghost" data-do="confirm" data-what="done">Jag är klar, stjäl inte mer</button>`;
-  return `<div class="card hot"><h2>Sista chansen</h2><p class="big">Alla paket är öppnade. Sista chansen att stjäla!</p><p>${pickOne(QUIPS.lastCall, view.version >> 3)}</p>${waitingFor}${done}</div>`;
+  const waitingFor = (stillIn.length ? `<p>Kan fortfarande stjäla: ${stillIn.map(p => `<b>${esc(p.name)}</b>`).join(', ')}</p>` : '')
+    + (doneOnes.length ? `<p>Klara: ${doneOnes.map(p => `<b>${esc(p.name)}</b>${p.said_done ? '' : ' (slut på stölder)'}`).join(', ')}</p>` : '');
+  if (!stealsLeft(me)) return `${headline('Du är klar')}<p>Spelet slutar när alla är klara.</p><p class="deck">${pickOne(QUIPS.doneStealing, me.id)}</p>${waitingFor}`;
+  const done = confirming === 'done' ? press('Säker?', `data-do="done" ${busy ? 'disabled' : ''}`, {sub: 'Dina stölder försvinner', armed: true, small: true})
+    : press('Jag är klar', 'data-do="confirm" data-what="done"', {sub: 'stjäl inte mer', small: true});
+  return `${headline('Sista chansen att stjäla')}<p>Alla paket är öppnade. Stjäl nedan, eller säg att du är klar.</p><p class="deck">${pickOne(QUIPS.lastCall, view.version >> 3)}</p>${waitingFor}${done}`;
 }
 
 /* turns pause during a steal, but the next players should still know what is coming for them */
@@ -651,15 +784,15 @@ function afterTheSteal(me){
   const comingUp = placeInLine === 1 ? 'du öppnar ditt paket inför alla.'
     : placeInLine === 2 ? 'du är näst på tur. Välj ett paket under granen.'
     : placeInLine === 3 ? 'gör dig redo. Du väljer paket om en tur.' : '';
-  return comingUp ? `<div class="card"><h2>Efter stölden</h2><p><b>${esc(me.name)}</b>, ${comingUp}</p></div>` : '';
+  return comingUp ? `<span class="label">Efter stölden</span><p><b>${esc(me.name)}</b>, ${comingUp}</p>` : '';
 }
 
 function lastStealCard(){
   const last = view.last_steal;
   if (!last) return '';
-  const what = last.shielded ? `studsade på <b>${esc(genitive(player(last.owner)?.name ?? 'någon'))}</b> sköld 🛡️ och fick inte ${quoted(last.gift)}.`
+  const what = last.shielded ? `studsade på <b>${esc(genitive(player(last.owner)?.name ?? 'någon'))}</b> sköld och fick inte ${quoted(last.gift)}.`
     : last.stealer_won ? `tog ${quoted(last.gift)} från <b>${name(last.owner)}</b>. God jul på dig, ${name(last.owner)}.` : `försökte ta ${quoted(last.gift)} från <b>${name(last.owner)}</b>. Försökte.`;
-  return `<div class="card"><h2>Senaste stölden</h2><p><b>${name(last.stealer)}</b> ${what}</p></div>`;
+  return `<span class="label">Senaste stölden</span><p><b>${name(last.stealer)}</b> ${what}</p>`;
 }
 
 function stealList(me){
@@ -668,32 +801,33 @@ function stealList(me){
   const canSteal = stealsLeft(me) > 0;
   const row = g => {
     const aimed = stealTarget === g.number;
-    const button = isLocked(g) ? '<span class="locked">🔒 Låst</span>'
-      : isFrozen(g) ? `<span class="locked">❄️ Fryst ${g.frozen_for_steals}</span>`
+    const button = isLocked(g) ? '<span class="burst red"><span><b class="headline">Låst!</b></span></span>'
+      : isFrozen(g) ? `<span class="frozen headline">Fryst ${g.frozen_for_steals}</span>`
       : !canSteal ? ''
-      : aimed ? `<button class="btn red mini" data-do="steal" data-gift="${g.number}" ${busy ? 'disabled' : ''}>Säker?</button>`
-      : `<button class="btn ghost mini" data-do="aim" data-gift="${g.number}">Stjäl</button>`;
-    const stolen = g.times_stolen ? ` · stulet ${g.times_stolen}×` : '';
-    return `<li><img class="thumb" src="/photos/${esc(g.photo)}" alt="">
-      <span class="grow"><b>${giftName(g.number)}</b><br><span style="color:var(--muted)">${name(g.holder)}${stolen}</span></span>${button}</li>`;
+      : aimed ? `<button class="mini sheet armed" data-do="steal" data-gift="${g.number}" ${busy ? 'disabled' : ''}>Säker?</button>`
+      : `<button class="mini sheet" data-do="aim" data-gift="${g.number}">Stjäl</button>`;
+    const stolen = g.times_stolen ? ` · stulet ${g.times_stolen === 1 ? 'en gång' : `${g.times_stolen} gånger`}` : '';
+    return `<li><span class="print-photo"><img src="/photos/${esc(g.photo)}" alt=""></span>
+      <span class="grow"><b>${giftName(g.number)}</b>${name(g.holder)}${stolen}</span>${button}</li>`;
   };
-  const title = canSteal ? `Stjäl ett paket (${stealsTag(stealsLeft(me)).toLowerCase()})` : 'Paketen på bordet';
-  return `<div class="card"><h2>${title}</h2><p style="font-size:14px">Ett paket som stulits ${STEALS_BEFORE_A_GIFT_LOCKS} gånger är låst.</p><ul>${others.map(row).join('')}</ul></div>`;
+  const title = canSteal ? `Stjäl ett paket · ${stealsTag(stealsLeft(me)).toLowerCase()}` : 'Paketen på bordet';
+  return `<span class="label">${title}</span><p>Ett paket som stulits ${STEALS_BEFORE_A_GIFT_LOCKS} gånger är låst.</p><ul class="gifts">${others.map(row).join('')}</ul>`;
 }
 
 /* ---- a steal is running ---- */
-function stealScreen(me){
+function stealScreen(me, notes){
   const s = view.steal, d = s.duel;
   const iAmStealer = s.stealer === me.id, iAmOwner = s.owner === me.id, iDuel = iAmStealer || iAmOwner;
-  const headline = iAmStealer ? `Du försöker stjäla ${quoted(s.gift)} från ${name(s.owner)}. ${pickOne(QUIPS.stealing, s.id)}`
-    : iAmOwner ? `${name(s.stealer)} vill ha ditt paket, ${quoted(s.gift)}! ${pickOne(QUIPS.stolenFrom, s.id)}`
-    : `${name(s.stealer)} försöker stjäla ${quoted(s.gift)} från ${name(s.owner)}`;
+  const what = iAmStealer ? `<p>Du försöker stjäla ${quoted(s.gift)} från ${name(s.owner)}.</p><p class="deck">${pickOne(QUIPS.stealing, s.id)}</p>`
+    : iAmOwner ? `<p>${name(s.stealer)} vill ha ditt paket, ${quoted(s.gift)}!</p><p class="deck">${pickOne(QUIPS.stolenFrom, s.id)}</p>`
+    : `<p>${name(s.stealer)} försöker stjäla ${quoted(s.gift)} från ${name(s.owner)}.</p>`;
   let inner;
-  if (!d) inner = beforeTheDuel(s, me);
-  else if (duelIsShownAsFinished(d)) inner = `<p class="big">${name(d.winner)} vinner duellen!</p>${!iDuel ? '' : `<p>${d.winner === me.id ? pickOne(QUIPS.won, s.id) : pickOne(QUIPS.lost, s.id)}</p>`}${candyCane(s)}${d.kind === 'stage' ? stageVotes(s, d) : score(s, d) + earlierRounds(s, d)}`;
+  if (!d) inner = beforeTheDuel(s, me, what);
+  else if (duelIsShownAsFinished(d)) inner = `${headline(`${name(d.winner)} vinner duellen!`)}${!iDuel ? '' : `<p class="deck">${d.winner === me.id ? pickOne(QUIPS.won, s.id) : pickOne(QUIPS.lost, s.id)}</p>`}${candyCane(s)}${d.kind === 'stage' ? stageVotes(s, d) : score(s, d)}${betCard(me, 'small')}${powerOfTheMoment(me)}`;
   else if (d.kind === 'stage') inner = stage(s, d, me, iDuel);
   else inner = rounds(s, d, me, iDuel);
-  return `<div class="card alarm"><h2>Stöld</h2><p class="big">${headline}</p></div><div class="card hot">${inner}</div>`;
+  const played = d && d.kind !== 'stage' ? earlierRounds(s, d) : '';
+  return screenOf(notes + inner, afterTheSteal(me) + played);
 }
 
 /* While a duel's result is up, the gifts wait a few seconds before they move. A candy cane is eaten meanwhile,
@@ -704,46 +838,58 @@ function candyCane(s){
   resultSeenAt[key] = resultSeenAt[key] || Date.now();
   const total = view.result_pause || 8;
   const elapsed = Math.min(total, (Date.now() - resultSeenAt[key]) / 1000);
-  return `<div class="candy"><div class="candy-bar" style="animation-duration:${total}s;animation-delay:-${elapsed.toFixed(2)}s"></div></div>
-    <div class="candy-text">🍬 ${s.duel && s.duel.winner === s.stealer ? 'Paketen flyttas strax…' : 'Tillbaka till bordet strax…'}</div>`;
+  return `<div class="timer candy"><i class="candy-bar" style="animation-duration:${total}s;animation-delay:-${elapsed.toFixed(2)}s"></i></div>
+    <span class="label candy-text">${s.duel && s.duel.winner === s.stealer ? 'Paketen flyttas strax…' : 'Tillbaka till bordet strax…'}</span>`;
 }
 
-/* Satsningar: the others back one of the two duelists, for a style point. Not in a duel the room judges. */
-function betCard(me){
+/* Satsningar: the others back one of the two duelists, for a style point. Not in a duel the room judges.
+   On "Titta på tv:n" the two panels are the screen; where the screen is about something else they are small,
+   and a bet already placed is one line. */
+function betCard(me, size = 'large'){
   const s = view.steal, d = s.duel;
   const iDuel = s.stealer === me.id || s.owner === me.id;
   const mine = view.you.bet;
   if (iDuel) return '';
-  if (!s.bets_count) return mine ? '<div class="card"><h2>💰 Din satsning</h2><p>Ni dömer den här duellen själva, så satsningarna räknas inte.</p></div>' : '';
+  if (!s.bets_count) return mine ? '<p>Ni dömer den här duellen själva, så satsningarna räknas inte.</p>' : '';
+  const isSmall = size === 'small';
+  const panels = `<div class="bets ${isSmall ? 'small' : ''}">${[s.stealer, s.owner].map(id => duelistPanel(s, id,
+    mine ? 'disabled' : `data-do="bet" data-for="${id}" ${busy ? 'disabled' : ''}`,
+    {mine: mine === id, other: Boolean(mine) && mine !== id, note: mine === id ? 'Min satsning' : ''})).join('')}</div>`;
   if (mine) {
     const resultIsUp = d && duelIsShownAsFinished(d);
-    const outcome = !resultIsUp ? `<p>${s.betting_open ? 'Satsningen stänger när första ronden är avgjord.' : 'Satsningen är stängd.'} ${pickOne(QUIPS.betPlaced, s.id + me.id)}</p>`
-      : d.winner === mine ? `<p class="big">Rätt! +1 stilpoäng.</p><p>${pickOne(QUIPS.betWon, s.id + me.id)}</p>`
-      : `<p class="big">Fel häst.</p><p>${pickOne(QUIPS.betLost, s.id + me.id)}</p>`;
-    return `<div class="card"><h2>💰 Din satsning</h2><p class="big">Du satsar på ${name(mine)}</p>${outcome}</div>`;
+    const outcome = !resultIsUp ? `<p class="deck">${pickOne(QUIPS.betPlaced, s.id + me.id)}</p>`
+      : d.winner === mine ? `<p><b>Rätt satsat! +1 stilpoäng.</b></p><p class="deck">${pickOne(QUIPS.betWon, s.id + me.id)}</p>`
+      : `<p><b>Fel häst.</b></p><p class="deck">${pickOne(QUIPS.betLost, s.id + me.id)}</p>`;
+    return isSmall ? `<p>Du satsar på <b>${name(mine)}</b>.</p>${resultIsUp ? outcome : ''}` : outcome + panels;
   }
   if (!s.betting_open) return '';
-  return `<div class="card hot"><h2>💰 Satsa på vinnaren</h2><p>Rätt satsning ger 1 stilpoäng. Du kan satsa tills första ronden är avgjord.</p>
-    ${[s.stealer, s.owner].map(id => `<button class="btn ghost vote" data-do="bet" data-for="${id}" ${busy ? 'disabled' : ''}>${face(player(id), 'small')} ${name(id)}</button>`).join('')}</div>`;
+  const invite = isSmall ? '<p>Satsa på vinnaren:</p>'
+    : '<p>Satsa på vinnaren. Rätt satsning ger en stilpoäng.</p>';
+  return invite + panels;
 }
 
 /* The defender picks the duel, once the takeover on the big screen is over. */
 let takeoverEnd = null;
-function beforeTheDuel(s, me){
+function beforeTheDuel(s, me, what){
   const takeoverIsPlaying = serverNow() < s.takeover_ends_at;
   if (takeoverIsPlaying) { clearTimeout(takeoverEnd); takeoverEnd = setTimeout(render, (s.takeover_ends_at - serverNow()) * 1000 + 100); }
   const stealerPicks = s.picker === s.stealer;
-  if (s.picker !== me.id) return `<h2>Duell på väg</h2><p class="big">${name(s.picker)} väljer duell…</p>${stealerPicks ? '<p>🎯 Utmanarens val!</p>' : ''}`;
+  const itIsTheChallengersPick = stealerPicks ? '<p><b>Utmanarens val!</b></p>' : '';
+  if (s.picker !== me.id) {
+    const iDuel = s.stealer === me.id || s.owner === me.id;
+    if (iDuel) return `${headline(`${name(s.picker)} väljer duell`)}${what}${itIsTheChallengersPick}${powerOfTheMoment(me)}`;
+    return `${headline('Titta på tv:n')}${what}<p>${name(s.picker)} väljer duell.</p>${itIsTheChallengersPick}${betCard(me)}`;
+  }
   const tooEasy = (me.persona && me.persona.cant_pick) || [];
   const offered = DUEL_ORDER.filter(key => key !== 'about_us' || view.about_us_questions > 0);
   const doors = offered.map((key, i) => {
     const isTooEasy = tooEasy.includes(key);
-    return `<button class="btn door ${i % 2 ? 'plum' : ''}" data-do="pick" data-category="${key}" ${busy || takeoverIsPlaying || isTooEasy ? 'disabled' : ''}>
-      <span class="n">${i + 1}</span><span class="icon">${DUELS[key].icon}</span><b>${DUELS[key].title}</b>
-      <small>${isTooEasy ? 'För lätt för dig! 😏' : DUELS[key].how}</small></button>`;
+    return `<button class="row sheet ${isTooEasy ? 'struck' : ''}" data-do="pick" data-category="${key}" ${busy || takeoverIsPlaying || isTooEasy ? 'disabled' : ''}>
+      <span class="disc">${i + 1}</span><span><b>${DUELS[key].title}</b>
+      <small>${isTooEasy ? 'För lätt för dig!' : DUELS[key].how}</small></span></button>`;
   }).join('');
-  return `<h2>${stealerPicks ? 'Utmanarens val' : 'Du försvarar'}</h2><p class="big">Välj en lucka${takeoverIsPlaying ? ' (strax…)' : ''}</p>
-    <p>Oavgjort går alltid till försvararen.</p><div class="doors">${doors}</div>`;
+  return `${headline(takeoverIsPlaying ? 'Välj duell strax…' : 'Välj duell')}${what}${itIsTheChallengersPick}
+    <p>Oavgjort går alltid till försvararen.</p>${powerOfTheMoment(me)}<div class="rows">${doors}</div>`;
 }
 
 /* A guesstimate round is counted up on the big screen. Until that is over the phone keeps the result to itself. */
@@ -786,23 +932,20 @@ function earlierRounds(s, d){
   const theDecidingRound = duelIsShownAsFinished(d) && d.round ? [d.round] : [];
   const played = [...d.closed_rounds, ...theDecidingRound];
   if (!played.length) return '';
-  return `<div class="past"><h2>${theDecidingRound.length ? 'Ronderna' : 'Tidigare ronder'}</h2>${played.map(r =>
-    `<div>Rond ${r.number}: ${esc(r.question)} <b class="is">${answerOf(r)}</b> · ${r.winner ? name(r.winner) : r.counted === false ? 'oavgjort, spelas om' : 'ingen'}</div>`).join('')}</div>`;
+  return `<span class="label">${theDecidingRound.length ? 'Ronderna' : 'Tidigare ronder'}</span><div class="past">${played.map(r =>
+    `<div>Rond ${r.number}: ${esc(r.question)} <b>${answerOf(r)}</b> · ${r.winner ? name(r.winner) : r.counted === false ? 'oavgjort, spelas om' : 'ingen'}</div>`).join('')}</div>`;
 }
 
 const duelKey = d => d.kind === 'quiz' ? d.subject : d.kind;
 const roundKey = (s, r) => `${s.id}-${r.number}`;
 
-function roundHeading(s, d, title){
+/* Which round it is, for the top line. A round that did not count is played again under the same number. */
+function roundHeading(s, d){
   const current = d.round;
   const earlier = (d.closed_rounds || []).filter(r => r.counted !== false && !(current && r.number === current.number));
   const played = current ? [...earlier, current] : earlier;
-  const resultIsHidden = countUpIsRunning(d);
-  const look = r => !r ? 'later'
-    : r === current && (r.is_open || resultIsHidden || r.counted === false) ? 'now'
-    : r.winner === s.stealer ? 'stealer' : r.winner === s.owner ? 'owner' : 'none';
-  const dots = Array.from({length: Math.max(3, played.length)}, (_, i) => `<i class="round-dot ${look(played[i])}"></i>`).join('');
-  return `<h2 class="round-h">${title} · Rond ${Math.max(1, played.length)} <span class="rounds">${dots}</span>${countdown(current)}</h2>`;
+  const number = Math.max(1, played.length);
+  return `Rond ${number} av ${Math.max(3, number)}`;
 }
 
 /* The duelists have until answer_by, then the server closes the round. The number ticks on its own, without a render,
@@ -813,92 +956,107 @@ const countdown = r => {
   const isTimed = Boolean(r && r.is_open && r.answer_by);
   if (!isTimed) return '';
   const left = secondsLeft(r.answer_by);
-  return `<span class="countdown ${left <= HURRY_SECONDS ? 'hurry' : ''}" data-answer-by="${r.answer_by}">⏱ ${left} s</span>`;
+  return ` &nbsp;·&nbsp; <span class="countdown ${left <= HURRY_SECONDS ? 'hurry' : ''}" data-answer-by="${r.answer_by}">${left} s</span>`;
 };
 setInterval(() => document.querySelectorAll('[data-answer-by]').forEach(clock => {
   const left = secondsLeft(Number(clock.dataset.answerBy));
-  clock.textContent = `⏱ ${left} s`;
+  clock.textContent = `${left} s`;
   clock.classList.toggle('hurry', left <= HURRY_SECONDS);
 }), 250);
+/* The same seconds as a bar that drains. It runs as an animation started where the server's clock is, so it moves
+   evenly between redraws. */
+const ANSWER_SECONDS = 30;   // as in game/rounds.py: how long a round answered on the phones lasts
+const QUICK_SECONDS = 20;    // as in game/quick.py
+const timerBar = (r, seconds = ANSWER_SECONDS) => {
+  const isTimed = Boolean(r && r.is_open && r.answer_by);
+  if (!isTimed) return '';
+  const gone = Math.min(seconds, Math.max(0, seconds - (r.answer_by - serverNow())));
+  return `<div class="timer"><i style="animation-duration:${seconds}s;animation-delay:-${gone.toFixed(2)}s"></i></div>`;
+};
+const asked = r => `<div class="question headline sentence">${esc(r.question)}</div>`;
+const LETTERS = 'ABCDEFGH';
 
 function rounds(s, d, me, iDuel){
-  const {title, how} = DUELS[duelKey(d)];
+  const {title} = DUELS[duelKey(d)];
   const r = d.round;
-  if (!r) return `${roundHeading(s, d, title)}<p class="big">Gör er redo…</p>${score(s, d)}`;
-  const heading = roundHeading(s, d, title);
+  if (!r) return `${headline('Gör er redo…')}${score(s, d)}`;
   if (countUpIsRunning(d)) {
     showTheResultWhenTheCountUpIsOver(d);
-    return `${heading}<p class="q">${esc(r.question)}</p>${whatTheyAnswered(s, d, r)}
-      <p class="big" style="margin-top:12px">Titta på storskärmen!</p>${earlierRounds(s, d)}`;
+    return `${headline('Titta på tv:n')}<p>${esc(r.question)}</p>${whatTheyAnswered(s, d, r)}`;
   }
   if (!r.is_open) {
     const bothPassed = r.counted === false && d.kind === 'quiz';
-    const outcome = r.winner ? `${name(r.winner)} tar rond ${r.number}.` : bothPassed ? 'Båda passade! En ny fråga kommer.'
-      : r.counted === false ? 'Oavgjort! Ronden spelas om.' : `Ingen tar rond ${r.number}.`;
-    const whoTookIt = r.out_of_time ? `⏰ Tiden tog slut. ${outcome}` : outcome;
-    const answer = answerOf(r) ? `<p class="answer">${answerOf(r)}</p>` : '';
-    const question = d.kind === 'reaction' || d.kind === 'rps' ? '' : `<p class="q">${esc(r.question)}</p>`;
-    return `${heading}${question}${answer}${whatTheyAnswered(s, d, r)}${d.kind === 'fifty_fifty' ? howTheyVoted(s, r.votes) : ''}
-      <p class="big" style="margin-top:12px">${whoTookIt}</p>${roomResult(d, r, me)}${score(s, d)}
-      <button class="btn" data-do="next_round" ${busy ? 'disabled' : ''}>Nästa rond</button>${earlierRounds(s, d)}`;
+    const outcome = r.winner ? `${name(r.winner)} tar rond ${r.number}` : bothPassed ? 'Båda passade!'
+      : r.counted === false ? 'Oavgjort!' : `Ingen tar rond ${r.number}`;
+    const whatNow = r.winner ? '' : bothPassed ? '<p>En ny fråga kommer.</p>' : r.counted === false ? '<p>Ronden spelas om.</p>' : '';
+    const outOfTime = r.out_of_time ? '<p><b>Tiden tog slut.</b></p>' : '';
+    const answer = answerOf(r) ? `<div class="answer"><span class="nameplate headline">${answerOf(r)}</span></div>` : '';
+    const question = d.kind === 'reaction' || d.kind === 'rps' ? '' : `<p>${esc(r.question)}</p>`;
+    return `${headline(outcome)}${outOfTime}${whatNow}${question}${answer}${whatTheyAnswered(s, d, r)}${d.kind === 'fifty_fifty' ? howTheyVoted(s, r.votes) : ''}
+      ${roomResult(d, r, me)}${betCard(me, 'small')}${score(s, d)}
+      ${press('Nästa rond', `data-do="next_round" ${busy ? 'disabled' : ''}`)}`;
   }
-  if (d.kind === 'fifty_fifty') return `${heading}<p class="q">${esc(r.question)}</p>${voting(s, r.voted, me, iDuel, true)}${score(s, d)}${earlierRounds(s, d)}`;
-  const answering = iDuel ? answerControls(s, d, r, me) : watching(s, d, r, me);
-  return `${heading}${answering}${score(s, d)}${earlierRounds(s, d)}`;
+  if (d.kind === 'fifty_fifty') return voting(s, r.voted, me, iDuel, asked(r), true);
+  return timerBar(r) + (iDuel ? answerControls(s, d, r, me) : watching(s, d, r, me, title));
 }
 
 function waitingForTheOther(s, r, me){
   const other = s.stealer === me.id ? s.owner : s.stealer;
-  return r.answered.includes(other) ? '' : `<p style="margin-top:10px">Väntar på ${name(other)}… ${pickOne(QUIPS.waiting, roundKey(s, r))}</p>`;
+  return r.answered.includes(other) ? '' : `<p>Väntar på ${name(other)}… ${pickOne(QUIPS.waiting, roundKey(s, r))}</p>`;
+}
+
+/* the answers to pick from, down to the fields. Once picked they stay up, the pick in yellow */
+function options(r, picked, struck = [], doing = 'answer'){
+  return `<div class="answers">${r.options.map((option, i) => {
+    const struckOut = struck.includes(option), isMyPick = picked === option;
+    return `<button class="choice sheet ${struckOut ? 'struck' : ''} ${isMyPick ? 'picked' : ''}" data-do="${doing}" data-value="${esc(option)}" ${busy || struckOut || picked !== undefined ? 'disabled' : ''}>
+      <span class="disc">${LETTERS[i] || ''}</span>${esc(option)}</button>`;
+  }).join('')}</div>`;
 }
 
 function answerControls(s, d, r, me){
   const key = roundKey(s, r);
   const iHaveAnswered = r.answered.includes(me.id);
-  const question = `<p class="q">${esc(r.question)}</p>`;
   if (d.kind === 'reaction') return reactionPad(s, r, me, iHaveAnswered);
   if (iHaveAnswered) {
-    const mine = myPicks[key] !== undefined ? `<p class="big" style="margin-top:10px">Ditt svar: ${d.kind === 'rps' ? rpsLabel(myPicks[key]) : esc(myPicks[key])}</p>` : '';
-    return `${d.kind === 'rps' ? '' : question}${mine}<p>Låst! ${pickOne(QUIPS.locked, key)}</p>${waitingForTheOther(s, r, me)}`;
+    const locked = `<p><b>Låst!</b> ${pickOne(QUIPS.locked, key)}</p>`;
+    const iPickedAnOption = r.options && r.options.includes(myPicks[key]);
+    if (iPickedAnOption) return `${asked(r)}${options(r, myPicks[key])}${locked}${waitingForTheOther(s, r, me)}`;
+    const mine = myPicks[key] !== undefined ? `<p>Ditt svar: <b>${d.kind === 'rps' ? rpsLabel(myPicks[key]) : esc(myPicks[key])}</b></p>` : '';
+    return `${headline('Låst!')}${d.kind === 'rps' ? '' : `<p>${esc(r.question)}</p>`}${mine}<p class="deck">${pickOne(QUIPS.locked, key)}</p>${waitingForTheOther(s, r, me)}`;
   }
-  if (d.kind === 'rps') return `<p class="big">Välj i hemlighet</p><div class="rps">${RPS.map(([value, emoji, label]) =>
-    `<button class="btn ghost" data-do="answer" data-value="${value}" ${busy ? 'disabled' : ''}>${emoji}<small>${label}</small></button>`).join('')}</div>`;
-  if (r.options) return `${question}${r.options.map(option => {
-    const struckOut = view.you.struck_out.includes(option);
-    return `<button class="btn ghost ${struckOut ? 'struck' : ''}" data-do="answer" data-value="${esc(option)}" ${busy || struckOut ? 'disabled' : ''}>${esc(option)}</button>`;
-  }).join('')}${passButton(d)}`;
-  return `${question}${typedAnswer(d, r, key)}${passButton(d)}`;
+  if (d.kind === 'rps') return `${headline('Välj i hemlighet')}<div class="answers three">${RPS.map(([value, , label]) =>
+    `<button class="choice sheet" data-do="answer" data-value="${value}" ${busy ? 'disabled' : ''}>${label}</button>`).join('')}</div>`;
+  if (r.options) return `${asked(r)}${options(r, undefined, view.you.struck_out)}${passButton(d)}`;
+  return `${asked(r)}${typedAnswer(d, r, key)}${passButton(d)}`;
 }
 function typedAnswer(d, r, key){
   if (typed.key !== key) typed = {key, text: ''};
   const isGuess = d.kind === 'guesstimate';
   const unit = isAYear(r) ? '<p>Svara med ett årtal.</p>' : r.unit ? `<p>Svara i <b>${esc(r.unit)}</b>.</p>` : '';
-  return `${unit}<input id="typed" type="text" inputmode="${isGuess ? 'decimal' : 'numeric'}" autocomplete="off"
+  return `${unit}<input class="sheet" id="typed" type="text" inputmode="${isGuess ? 'decimal' : 'numeric'}" autocomplete="off"
       placeholder="${isGuess ? 'Din gissning' : 'Ditt svar'}" value="${esc(typed.text)}">
-    <button class="btn" data-do="send_typed" data-guess="${isGuess ? 1 : ''}" ${busy ? 'disabled' : ''}>Skicka</button>`;
+    ${press('Skicka', `data-do="send_typed" data-guess="${isGuess ? 1 : ''}" ${busy ? 'disabled' : ''}`)}`;
 }
 
-/* Passing alone is a wrong answer. When both pass, the question is swapped and the round does not count. */
+/* Passing alone is a wrong answer. When both pass, the question is swapped and the round does not count.
+   The button to pass is one of the fields along the bottom. */
 const passButton = d => d.kind !== 'quiz' ? ''
-  : `<button class="btn ghost pass" data-do="pass" ${busy ? 'disabled' : ''}>Passa 🤷</button>
-     <p class="hint">Passar bara du räknas det som fel. Passar ni båda kommer en ny fråga.</p>`;
+  : '<p class="hint">Passar bara du räknas det som fel. Passar ni båda kommer en ny fråga.</p>';
 
 /* In quiz and guesstimate rounds the room answers too, for a stilpoäng. It decides nothing in the duel. */
 const theRoomAnswers = d => d.kind === 'quiz' || d.kind === 'guesstimate';
 function roomAnswer(s, d, r, me){
   const key = roundKey(s, r);
-  const question = `<p class="q">${esc(r.question)}</p>`;
-  const duelistsDone = r.answered.length ? `<p style="margin-top:10px">Har svarat: ${r.answered.map(name).join(', ')}</p>` : '';
+  const duelistsDone = r.answered.length ? `<p>Har svarat: ${r.answered.map(name).join(', ')}</p>` : '';
   if ((r.crowd_answered || []).includes(me.id)) {
-    const mine = myPicks[key] !== undefined ? `<p class="big" style="margin-top:10px">Ditt svar: ${esc(myPicks[key])}</p>` : '';
-    return `${question}${mine}<p>Låst! Nu får duellanterna svettas.</p>${duelistsDone}`;
+    const mine = myPicks[key] !== undefined ? `<p>Ditt svar: <b>${esc(myPicks[key])}</b></p>` : '';
+    return `${headline('Titta på tv:n')}<p>${esc(r.question)}</p>${mine}<p><b>Låst!</b> Nu får duellanterna svettas.</p>${duelistsDone}${betCard(me, 'small')}`;
   }
   const forWhat = d.kind === 'guesstimate' ? 'Närmast av er i publiken' : 'Rätt svar';
-  const invite = `<p style="margin-top:6px">Svara du också! ${forWhat} ger en stilpoäng. Duellen påverkas inte, men du hinner bara tills båda har svarat.</p>`;
-  const answers = r.options
-    ? r.options.map(option => `<button class="btn ghost" data-do="answer" data-value="${esc(option)}" ${busy ? 'disabled' : ''}>${esc(option)}</button>`).join('')
-    : typedAnswer(d, r, key);
-  return `${question}${invite}${answers}${duelistsDone}`;
+  const invite = `<p>Svara du också, innan båda duellanterna har svarat. ${forWhat} ger en stilpoäng.</p>`;
+  const answers = r.options ? options(r) : typedAnswer(d, r, key);
+  return `${asked(r)}${invite}${answers}${duelistsDone}${betCard(me, 'small')}`;
 }
 function roomResult(d, r, me){
   const crowd = r.crowd || {};
@@ -907,37 +1065,37 @@ function roomResult(d, r, me){
   const who = !right.length ? 'Ingen i publiken hade rätt.'
     : `${d.kind === 'guesstimate' ? 'Närmast i publiken' : 'Rätt i publiken'}: ${right.map(name).join(', ')}.`;
   const mine = right.includes(me.id) ? ' <b>+1 stilpoäng till dig!</b>' : '';
-  return `<p style="margin-top:8px">🤓 ${who}${mine}</p>`;
+  return `<p>${who}${mine}</p>`;
 }
 
-function watching(s, d, r, me){
+function watching(s, d, r, me, title){
   if (theRoomAnswers(d)) return roomAnswer(s, d, r, me);
-  const shown = d.kind === 'reaction' || d.kind === 'rps' ? `<p class="big">${DUELS[duelKey(d)].title}</p>` : `<p class="q">${esc(r.question)}</p>`;
+  const shown = d.kind === 'reaction' || d.kind === 'rps' ? `<p><b>${title}.</b></p>` : `<p>${esc(r.question)}</p>`;
   const options = r.options ? `<p>${r.options.map(esc).join(' · ')}</p>` : '';
-  const answered = r.answered.length ? `<p style="margin-top:10px">Har svarat: ${r.answered.map(name).join(', ')}</p>` : '';
-  return `${shown}${options}<p style="margin-top:10px">Titta på duellen! ${pickOne(QUIPS.watching, roundKey(s, r))}</p>${answered}`;
+  const answered = r.answered.length ? `<p>Har svarat: ${r.answered.map(name).join(', ')}</p>` : '';
+  return `${headline('Titta på tv:n')}${shown}${options}<p class="deck">${pickOne(QUIPS.watching, roundKey(s, r))}</p>${answered}${betCard(me)}`;
 }
 
 /* The room votes on a 50/50 round and on a stage duel. Anyone can count the votes when someone has put their phone away. */
 /* 50/50: the duelists compare themselves for real, and the others judge who the statement is true for.
    A stage duel: the others vote for the better performance. */
-function voting(s, voted, me, iDuel, isFiftyFifty = false){
+function voting(s, voted, me, iDuel, topic, isFiftyFifty = false){
   const voters = view.players.filter(p => p.id !== s.stealer && p.id !== s.owner);
   const iVote = voters.length ? !iDuel : true;
   const iHaveVoted = voted.includes(me.id);
   const missing = (voters.length ? voters : [player(s.stealer), player(s.owner)]).filter(p => !voted.includes(p.id));
-  const waiting = missing.length ? `<p style="margin-top:10px">Väntar på röster från: ${missing.map(p => esc(p.name)).join(', ')}</p>` : '';
-  const countNow = voted.length ? `<button class="btn ghost" data-do="count_votes" ${busy ? 'disabled' : ''}>Räkna rösterna nu (${voted.length})</button>` : '';
+  const waiting = missing.length ? `<p>Väntar på röster från: ${missing.map(p => esc(p.name)).join(', ')}</p>` : '';
+  const countNow = voted.length ? minor(`Räkna rösterna nu (${voted.length})`, `data-do="count_votes" ${busy ? 'disabled' : ''}`) : '';
   const forTheDuelists = isFiftyFifty
-    ? '<p style="margin-top:10px"><b>Jämför er med varandra</b>, till exempel rygg mot rygg eller med mobilerna framme. De andra dömer vem påståendet stämmer på.</p>'
-    : '<p style="margin-top:10px">De andra röstar.</p>';
-  if (!iVote) return `${forTheDuelists}${waiting}${countNow}`;
-  if (iHaveVoted) return `<p class="big" style="margin-top:10px">Du har röstat! ${pickOne(QUIPS.voted, view.version >> 4)}</p>${waiting}${countNow}`;
+    ? '<p><b>Jämför er med varandra</b>, till exempel rygg mot rygg eller med mobilerna framme. De andra dömer vem påståendet stämmer på.</p>'
+    : '';
+  if (!iVote) return `${topic}${forTheDuelists}${waiting}${countNow}`;
+  if (iHaveVoted) return `${topic}<p><b>Du har röstat!</b></p><p class="deck">${pickOne(QUIPS.voted, view.version >> 4)}</p>${waiting}${countNow}`;
   const forTheJudges = isFiftyFifty
-    ? '<p style="margin-top:10px"><b>Du är domare.</b> Låt dem jämföra sig, och rösta på den som påståendet stämmer på.</p>'
-    : '<p style="margin-top:10px"><b>Vem gjorde det bäst?</b></p>';
-  return `${forTheJudges}${[s.stealer, s.owner].map(id =>
-    `<button class="btn ghost vote" data-do="vote" data-for="${id}" ${busy ? 'disabled' : ''}>${face(player(id), 'small')} ${name(id)}</button>`).join('')}${waiting}`;
+    ? '<p><b>Du är domare.</b> Låt dem jämföra sig, och rösta på den som påståendet stämmer på.</p>'
+    : '<p><b>Vem gjorde det bäst?</b></p>';
+  return `${topic}${forTheJudges}<div class="bets">${[s.stealer, s.owner].map(id =>
+    duelistPanel(s, id, `data-do="vote" data-for="${id}" ${busy ? 'disabled' : ''}`)).join('')}</div>${waiting}`;
 }
 
 /* The reaction test runs on this phone alone: lag cannot cost anyone the round. */
@@ -947,10 +1105,10 @@ function reactionPad(s, r, me, iHaveAnswered){
   if (reaction.key !== key) { clearTimeout(reaction.timer); reaction = {key, phase: 'ready', greenAt: 0, timer: null, wait: r.wait_ms}; }
   if (iHaveAnswered || reaction.phase === 'done') {
     const mine = myPicks[key] !== undefined ? `Din tid: ${givenAnswer('reaction', myPicks[key])}` : 'Skickat!';
-    return `<div class="pad done">${mine}</div>${waitingForTheOther(s, r, me)}`;
+    return `<div class="pad headline done">${mine}</div>${waitingForTheOther(s, r, me)}`;
   }
   const text = {ready: 'Tryck här för att starta', wait: 'Vänta…', go: 'TRYCK!'}[reaction.phase];
-  return `<div class="pad ${reaction.phase}" id="pad">${text}</div><p style="margin-top:8px">Trycker du på rött är det tjuvstart.</p>`;
+  return `<div class="pad headline ${reaction.phase}" id="pad">${text}</div><p class="hint">Trycker du på rött är det tjuvstart.</p>`;
 }
 const REACTION_GIVE_UP_MS = 5000;
 function tapPad(){
@@ -974,12 +1132,13 @@ function sendReaction(ms){
 }
 
 function stage(s, d, me, iDuel){
-  return `<h2>Scenduell</h2><p class="q">${esc(d.task.title)}</p><p>${esc(d.task.text)}</p>
-    <p style="margin-top:12px">Båda gör uppgiften, sedan röstar de andra.</p>${voting(s, d.voted, me, iDuel)}`;
+  const topic = `${headline(esc(d.task.title))}<p>${esc(d.task.text)}</p><p>Båda gör uppgiften, sedan röstar de andra.</p>`;
+  return voting(s, d.voted, me, iDuel, topic);
 }
 function stageVotes(s, d){ return howTheyVoted(s, d.votes); }
 
-const score = (s, d) => `<p style="margin-top:8px">${name(s.stealer)} <b>${d.score[s.stealer] || 0}</b> – <b>${d.score[s.owner] || 0}</b> ${name(s.owner)}</p>`;
+/* the score as on the big screen: a burst between the two names, the challenger first */
+const score = (s, d) => `<div class="score"><b class="headline">${name(s.stealer)}</b><span class="burst"><span><b class="headline">${d.score[s.stealer] || 0}–${d.score[s.owner] || 0}</b></span></span><b class="headline">${name(s.owner)}</b></div>`;
 
 /* ---------------- reactions for the big screen ---------------- */
 /* Everyone can heckle, except the two in a running duel: their thumbs are needed for the answers. */
@@ -1048,6 +1207,8 @@ app.addEventListener('click', e => {
   if (what === 'join') return join();
   if (what === 'figure') { e.preventDefault(); joinFigure = target.dataset.figure; joinSelfie = null; notice = ''; return render(); }
   if (what === 'persona') { e.preventDefault(); joinPersona = target.dataset.persona || null; notice = ''; return render(); }
+  if (what === 'open') { opened = opened === target.dataset.what ? null : target.dataset.what; openedDuring = momentNow(); notice = ''; return render(); }
+  if (what === 'close') { opened = null; return render(); }
   if (what === 'arm_power') { armedPower = target.dataset.powerKey; notice = ''; return render(); }
   if (what === 'swap_pick') {
     const id = target.dataset.player;
@@ -1059,7 +1220,7 @@ app.addEventListener('click', e => {
     const body = {kind};
     if (target.dataset.gift) body.gift = Number(target.dataset.gift);
     if (kind === 'swap') body.players = swapPicks;
-    armedPower = null; swapPicks = [];
+    armedPower = null; swapPicks = []; opened = null;
     return move('/api/power', body);
   }
   if (what === 'aim') { stealTarget = Number(target.dataset.gift); notice = ''; return render(); }

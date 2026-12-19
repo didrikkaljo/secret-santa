@@ -1,0 +1,130 @@
+/* Julbladet: the house look. The game is a Christmas newspaper printed as a comic: every event is a headline, the
+   narrator speaks in yellow narration boxes, the players in speech bubbles, and outcomes land as starbursts.
+   Faces are black-and-white iris shots, as in a cartoon from the 1920s. Three inks on newsprint: red, teal, yellow.
+
+   Two editions of the same page. The day edition is dark print on paper, for a phone in the hand. The evening
+   edition (class "evening" on <html>) is light print on dark, for a tv in a dark room.
+
+   Sizes are in rem, and 1rem is a tenth of a pixel in the 1280x720 sketches: the big screen sets
+   html{font-size:calc(100vh/72)}, a phone html{font-size:calc(100vw/37.5)}. /static/julbladet.html shows every part
+   and the three scenes they were drawn for; copy the markup from there. */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Comic+Neue:ital,wght@1,700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400;1,6..72,500&family=UnifrakturMaguntia&display=swap');
+
+:root{
+  --paper:#e3d6b9;--paper-shade:#d9ccae;--sheet:#f6eedb;--print:#16130f;
+  --spot-red:#c5281c;--spot-teal:#2c6460;--spot-yellow:#f0cd57;
+  /* the same in both editions, for text on a spot colour */
+  --dark:#16130f;--light:#f6eedb;
+  --stroke:.4rem;--drop:.6rem;
+  --font-headline:Archivo,'Arial Narrow',Impact,sans-serif;
+  --font-text:Newsreader,Georgia,serif;
+  --font-lettering:'Comic Neue','Comic Sans MS',cursive;
+  --font-masthead:UnifrakturMaguntia,Georgia,serif;
+}
+.evening{--paper:#191512;--paper-shade:#211c18;--sheet:#2a241e;--print:#eadfc6}
+
+.newsprint{background:var(--paper);color:var(--print);font-family:var(--font-text)}
+/* paper grain, laid over a page or a phone: an empty element, the last child of what it covers */
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.5;mix-blend-mode:multiply;z-index:30;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E")}
+.evening .grain{mix-blend-mode:screen;opacity:.12}
+
+/* ---- type: four voices, each with one job ---- */
+/* the paper's name, and nothing else */
+.masthead-type{font-family:var(--font-masthead);font-weight:400;line-height:.9}
+/* what happens now, and people's names: heavy, narrow capitals */
+.headline{font-family:var(--font-headline);font-stretch:62%;font-weight:900;text-transform:uppercase;line-height:.84}
+/* a question keeps its own capitals, so it reads as a sentence */
+.headline.sentence{text-transform:none;font-stretch:70%;line-height:.94}
+/* the red plate printed a little off, for the one headline of a page */
+.headline.misprint{text-shadow:.04em .03em 0 var(--spot-red)}
+/* small wide capitals: what kind of thing this is */
+.label{font-family:var(--font-headline);font-stretch:112%;font-weight:800;font-size:1.25rem;letter-spacing:.15em;text-transform:uppercase}
+.label.red{color:var(--spot-red)}
+/* the line under a headline, and every dry remark */
+.deck{font-family:var(--font-text);font-style:italic;line-height:1.14}
+/* hand lettering, for what somebody says */
+.lettering{font-family:var(--font-lettering);font-style:italic;font-weight:700;text-transform:uppercase;line-height:1.08}
+
+/* ---- the comic's parts ---- */
+/* the narrator: a yellow box in the corner of a panel */
+.narration{display:inline-block;background:var(--spot-yellow);color:var(--dark);border:.25rem solid var(--print);
+  box-shadow:.3rem .3rem 0 var(--print);padding:.5rem 1rem .4rem;font-size:1.6rem}
+/* what a player says; .tail-right puts the tail under the right end */
+.bubble{position:relative;background:var(--sheet);border:.25rem solid var(--print);border-radius:2.6rem;
+  padding:1rem 1.6rem .9rem;font-size:1.7rem;text-align:center}
+.bubble::after{content:"";position:absolute;width:2rem;height:2rem;background:var(--sheet);border:.25rem solid var(--print);
+  border-top:0;border-left:0;bottom:-1.2rem;left:3.4rem;transform:rotate(45deg) skew(18deg,18deg)}
+.bubble.tail-right::after{left:auto;right:3.4rem}
+/* an outcome: LÅST!, the score. Yellow, or .red for bad news. The text goes in the inner span */
+.burst{display:grid;place-items:center;background:var(--print);clip-path:polygon(100.0% 50.0%,87.0% 58.5%,95.0% 71.7%,79.7% 73.7%,81.2% 89.1%,66.5% 84.2%,61.1% 98.7%,50.0% 88.0%,38.9% 98.7%,33.5% 84.2%,18.8% 89.1%,20.3% 73.7%,5.0% 71.7%,13.0% 58.5%,0.0% 50.0%,13.0% 41.5%,5.0% 28.3%,20.3% 26.3%,18.8% 10.9%,33.5% 15.8%,38.9% 1.3%,50.0% 12.0%,61.1% 1.3%,66.5% 15.8%,81.2% 10.9%,79.7% 26.3%,95.0% 28.3%,87.0% 41.5%)}
+.burst>span{grid-area:1/1;width:calc(100% - 1rem);height:calc(100% - 1rem);display:grid;place-items:center;
+  background:var(--spot-yellow);color:var(--dark);clip-path:inherit}
+.burst.red>span{background:var(--spot-red);color:var(--light)}
+/* a name on a black plate, set a little crooked by the page */
+.nameplate{display:inline-block;background:var(--print);color:var(--paper);padding:.12em .2em .04em}
+/* a number or a letter in a filled circle; its size follows its font-size */
+.disc{display:inline-grid;place-items:center;width:1.42em;height:1.42em;border-radius:50%;flex:none;background:var(--print);
+  color:var(--sheet);font-family:var(--font-headline);font-stretch:62%;font-weight:900;font-size:2.4rem;line-height:1}
+/* a face: a round black-and-white iris shot with a print raster over it. Holds an img (a selfie or a figure) */
+.iris{position:relative;border-radius:50%;overflow:hidden;border:var(--stroke) solid var(--print);background:#000;flex:none}
+.iris img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.5) brightness(1.25)}
+.iris::after{content:"";position:absolute;inset:0;background-image:radial-gradient(#000 26%,transparent 28%);background-size:.4rem .4rem;
+  opacity:.28;mix-blend-mode:multiply}
+/* a gift's photo: printed in one ink, in a thick frame */
+.print-photo{position:relative;overflow:hidden;border:.35rem solid var(--print);background:var(--paper-shade)}
+.print-photo img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.2)}
+.print-photo::after{content:"";position:absolute;inset:0;background-image:radial-gradient(#000 26%,transparent 28%);
+  background-size:.4rem .4rem;opacity:.2;mix-blend-mode:multiply;pointer-events:none}
+/* the three inks as rasters, for the ground of a panel */
+.raster-red,.raster-teal,.raster-ink{background-color:var(--paper);background-size:.9rem .9rem}
+.raster-red{background-image:radial-gradient(circle,var(--spot-red) 0 33%,transparent 35%)}
+.raster-teal{background-image:radial-gradient(circle,var(--spot-teal) 0 33%,transparent 35%)}
+.raster-ink{background-image:radial-gradient(circle,var(--print) 0 24%,transparent 26%);background-size:.7rem .7rem}
+/* poster rays behind a face: an empty element placed by the page, so its middle sits behind the face */
+.rays{position:absolute;opacity:.5;background:repeating-conic-gradient(from 4deg,transparent 0 9deg,var(--ray,var(--spot-red)) 9deg 18deg)}
+.rays.teal{--ray:var(--spot-teal)}
+
+/* ---- boxes and things to press ---- */
+/* a framed box that casts a hard shadow: a list, an answer to pick, anything set apart */
+.sheet{background:var(--sheet);border:var(--stroke) solid var(--print);box-shadow:var(--drop) var(--drop) 0 var(--print)}
+/* the one thing to do on a phone: a red block, printed a little crooked */
+.press{display:grid;place-items:center;width:100%;background-color:var(--spot-red);color:var(--light);border:var(--stroke) solid var(--print);
+  box-shadow:.8rem .8rem 0 var(--print);transform:rotate(-1.2deg);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.press .headline{white-space:nowrap;padding-top:.12em;text-shadow:.05em .05em 0 var(--dark)}
+.press:active{transform:rotate(-1.2deg) translate(.5rem,.5rem);box-shadow:.3rem .3rem 0 var(--print)}
+.press:disabled{opacity:.5}
+/* an answer to pick: a disc with its letter, then the answer */
+.choice{display:flex;align-items:center;gap:1.4rem;padding:0 1.6rem;font-family:var(--font-headline);font-stretch:78%;font-weight:800;
+  color:var(--print);text-align:left;cursor:pointer}
+.choice.picked{background:var(--spot-yellow);color:var(--dark)}
+.choice.right{background:var(--spot-teal);color:var(--light)}
+.choice.struck{opacity:.3;text-decoration:line-through}
+/* the seconds left: a red bar that drains; set the inner width */
+.timer{height:1.6rem;border:.3rem solid var(--print);background:var(--sheet)}
+.timer>i{display:block;height:100%;background:var(--spot-red)}
+/* three small fields along the bottom of a phone: a value over what it is */
+.fields{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:var(--stroke) solid var(--print);background:var(--sheet)}
+.fields>*{padding:1.1rem 0 1.2rem;text-align:center;background:none;border:0;color:inherit;font:inherit}
+.fields>*+*{border-left:.2rem solid var(--print)}
+.fields b{display:block;font-family:var(--font-headline);font-stretch:66%;font-weight:900;font-size:2.5rem;text-transform:uppercase;line-height:1}
+.fields span{font-family:var(--font-headline);font-stretch:112%;font-weight:800;font-size:.9rem;letter-spacing:.12em;text-transform:uppercase}
+
+/* ---- the page's own furniture ---- */
+/* the boxes either side of the paper's name: a label over a line of small talk */
+.ear{border:.25rem solid var(--print);padding:.5rem .9rem .4rem}
+.ear i{display:block;font-size:1.55rem;line-height:1.05}
+/* the line under the paper's name: date, issue, and one more thing */
+.dateline{display:flex;justify-content:space-between;border-top:.5rem solid var(--print);border-bottom:.15rem solid var(--print);padding:.5rem 0 .4rem}
+/* the last thing that happened, along the bottom of the big screen, printed the other way round */
+.wire{display:flex;align-items:center;gap:1.8rem;background:var(--print);color:var(--paper);font-size:2.4rem}
+.wire .label{background:var(--spot-red);color:var(--light);padding:.8rem 1.1rem .6rem;font-size:1.4rem}
+.wire i{opacity:.75}
+/* the narrator alone on the screen between two events: a silent film's title card, dark in both editions */
+.title-card{position:absolute;inset:0;background:#0e0c0a;color:var(--light);display:flex;flex-direction:column;align-items:center;
+  justify-content:center;text-align:center;padding:0 17rem}
+.title-card::before{content:"";position:absolute;inset:4.6rem;border:.3rem solid var(--light);outline:.1rem solid var(--light);outline-offset:-1.2rem}
+.title-card h1{font:italic 500 7rem/1.1 var(--font-text);margin:2.6rem 0 3rem}
+.title-card .ornament{display:flex;align-items:center;gap:1.4rem;width:34rem}
+.title-card .ornament::before,.title-card .ornament::after{content:"";flex:1;border-top:.15rem solid var(--light)}
+.title-card .ornament i{width:1.2rem;height:1.2rem;background:var(--light);transform:rotate(45deg)}

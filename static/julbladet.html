@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Julbladet · mönsterblad</title>
+<link rel="stylesheet" href="/static/julbladet.css">
+<style>
+/* The pattern sheet for the house look: the scenes the look was drawn for, built from the parts in julbladet.css.
+   Nothing here is live. /static/julbladet.html?visa=bord (or duell, mobil, skylt), and &kvall for the evening
+   edition. The big screen is drawn for the evening edition, the phones for the day edition.
+   The layout below is each scene's own; a page that builds a scene for real copies it along with the markup. */
+html{font-size:calc(100vh/72)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:128rem;height:72rem;overflow:hidden;position:relative}
+.scene{display:none;position:absolute;inset:0}
+body.bord .bord,body.duell .duell,body.mobil .mobil,body.skylt .skylt{display:block}
+.photo-missing{background:repeating-linear-gradient(135deg,#d2c4a2 0 .9rem,#c6b792 .9rem 1rem)}
+
+/* ---- the table: what happens now, the gifts, who is next ---- */
+.mast{position:absolute;left:4rem;right:4rem;top:1.4rem;display:grid;grid-template-columns:21rem 1fr 21rem;gap:2rem;align-items:center}
+.mast .masthead-type{font-size:5.8rem;text-align:center}
+.mast .ear{height:5rem}
+.bord .dateline{position:absolute;left:4rem;right:4rem;top:7.6rem}
+.lead{position:absolute;left:4rem;top:11.8rem;width:70.6rem}
+/* two lines: who and what, then which. Sized so the longest name in the family still fits on the first line */
+.lead h1{font-size:11.4rem;margin-top:.6rem;white-space:nowrap}
+.lead .row{display:grid;grid-template-columns:30.4rem 1fr;gap:2.4rem;margin-top:1.6rem}
+.now-panel{position:relative;border:var(--stroke) solid var(--print);height:25.4rem;overflow:hidden;background:var(--paper)}
+.now-panel .rays{left:-20.3rem;top:-21.1rem;width:70rem;height:70rem}
+.now-panel .iris{position:absolute;width:21rem;height:21rem;left:4.2rem;top:3.4rem}
+.now-panel .narration{position:absolute;left:-.3rem;top:-.3rem;z-index:4}
+.lead .deck{font-size:2.7rem}
+.next-issue{margin-top:1.4rem;padding:.8rem 1.2rem 1rem}
+.next-issue div{display:flex;gap:1rem;align-items:center;margin-top:.7rem;font-size:2.1rem;line-height:1.1}
+.next-issue b{font-family:var(--font-headline);font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:2.7rem}
+.next-issue .disc{font-size:2rem}
+.small-ad{margin-top:1.2rem;font-size:1.5rem;line-height:1.2;font-style:italic;border-top:.1rem solid var(--print);padding-top:.6rem}
+.small-ad .label{font-size:1.1rem;font-style:normal}
+.wall{position:absolute;right:4rem;top:11.8rem;width:46.4rem}
+.wall .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.9rem}
+.wall .top i{font-size:1.55rem}
+.wall .grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.gift-panel{position:relative;border:.35rem solid var(--print);height:15.8rem}
+.gift-panel .disc{position:absolute;left:.6rem;top:.6rem}
+.gift-panel .holder{position:absolute;right:-.35rem;top:-.35rem;font-size:2.5rem;padding:.5rem .9rem .3rem}
+.gift-panel .nick{position:absolute;left:-.35rem;bottom:-.35rem;max-width:86%;background:var(--sheet);border:.35rem solid var(--print);
+  padding:.4rem .8rem .3rem;font:600 1.65rem/1.08 var(--font-text)}
+.gift-panel .nick em{display:block;font-weight:400;font-size:1.4rem}
+.gift-panel .burst{position:absolute;width:10.4rem;height:10.4rem;right:-1.6rem;top:3rem;transform:rotate(-10deg);z-index:5}
+.gift-panel .burst .headline{font-size:3rem}
+.gift-panel.unopened{display:grid;place-items:center}
+.gift-panel.unopened .mark{font-size:10rem;color:var(--light);-webkit-text-stroke:.4rem var(--print);text-shadow:.5rem .5rem 0 var(--print)}
+.gift-panel.unopened .nick{font-style:italic;font-weight:400}
+.bord .wire{position:absolute;left:0;right:0;bottom:0;height:5.4rem;padding:0 4rem}
+
+/* ---- the duel: a comic spread, the challenger in red and the defender in teal ---- */
+.strip{position:absolute;left:0;right:0;top:0;height:4.4rem;background:var(--print);color:var(--paper);display:grid;
+  grid-template-columns:1fr auto 1fr;align-items:center;padding:0 4rem}
+.strip .masthead-type{font-size:3rem}
+.strip .label:last-child{justify-self:end}
+.strip .label b{background:var(--spot-red);color:var(--light);padding:.5rem .9rem .4rem}
+.splash{position:absolute;left:0;right:0;top:4.4rem;height:42rem;background:var(--print)}
+.splash>div{position:absolute;inset:0;background:var(--paper);overflow:hidden}
+.splash .challenger{clip-path:polygon(0 0,55.4% 0,45.4% 100%,0 100%)}
+.splash .defender{clip-path:polygon(56.6% 0,100% 0,100% 100%,46.6% 100%)}
+.splash .rays{width:140rem;height:140rem;top:-53.3rem}
+.challenger .rays{left:-52.5rem}.defender .rays{right:-52.5rem}
+.splash .iris{position:absolute;width:26.2rem;height:26.2rem;top:3.6rem}
+.challenger .iris{left:4.4rem}.defender .iris{right:4.4rem}
+.splash .nameplate{position:absolute;bottom:2.2rem;font-size:10.4rem;z-index:5}
+.challenger .nameplate{left:4rem;transform:rotate(-2deg)}.defender .nameplate{right:4rem;transform:rotate(2deg)}
+.splash .narration{position:absolute;top:1.8rem;z-index:6}
+.challenger .narration{left:33rem}.defender .narration{right:33rem}
+.splash .bubble{position:absolute;z-index:6}
+.challenger .bubble{left:32.2rem;top:9.2rem;width:23rem}
+.defender .bubble{right:32.2rem;top:15rem;width:23.6rem}
+.duell .middle{position:absolute;left:50%;top:4.4rem;width:24rem;margin-left:-12rem;height:42rem;z-index:8}
+.middle .burst{position:absolute;width:21rem;height:21rem;left:1.5rem;top:1.4rem}
+.middle .burst .headline{font-size:9.6rem;letter-spacing:.02em;padding-top:.8rem}
+.prize{position:absolute;left:3.8rem;top:23.6rem;width:16.4rem;transform:rotate(3deg)}
+.prize .print-photo{height:11.2rem}
+.prize .nick{background:var(--sheet);border:.35rem solid var(--print);border-top:0;padding:.4rem .8rem .3rem;font:600 1.55rem/1.08 var(--font-text)}
+.ask{position:absolute;left:4rem;right:4rem;top:47.8rem;bottom:0}
+.ask h2{font-size:7.6rem;margin:.8rem 0 1.6rem}
+.ask .options{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6rem;margin-right:15rem}
+.ask .choice{height:9.2rem;font-size:3.2rem}
+.ask .choice .disc{font-size:3.1rem}
+.seconds{position:absolute;right:0;top:6.2rem;width:13.2rem;height:13.2rem;border-radius:50%;background:var(--spot-red);color:var(--light);
+  border:var(--stroke) solid var(--print);box-shadow:.5rem .5rem 0 var(--print);display:grid;place-items:center;text-align:center}
+.seconds .headline{font-size:7.8rem;line-height:.8;padding-top:1rem}
+.seconds .label{font-size:1rem;display:block;margin-top:.2rem}
+
+/* ---- the phone: one thing to do, and three small fields along the bottom ---- */
+body.mobil{background:#2b2622}
+.phones{display:flex;justify-content:center;gap:5.4rem;padding-top:1.2rem}
+.phones figcaption{color:#b8ab95;text-align:center;margin-bottom:.9rem;font-size:1.2rem}
+.phone{width:33.8rem;height:66.4rem;border-radius:3rem;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.phone>*{position:relative;z-index:2}
+.phone .grain{position:absolute;z-index:1}
+.phone-top{display:flex;justify-content:space-between;align-items:center;padding:2rem 2.2rem .9rem;border-bottom:var(--stroke) solid var(--print)}
+.phone h1{font-size:6.8rem;padding:1.8rem 2.2rem 0}
+.phone p{font-size:1.95rem;line-height:1.26;padding:1rem 2.2rem 0}
+.phone .press{width:auto;margin:auto 2.2rem 2.2rem 1.6rem;height:17.8rem}
+.phone .press .headline{font-size:8rem}
+.bets{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin:1.6rem 2.2rem 0 1.6rem;flex:1}
+.bets>button{position:relative;border:var(--stroke) solid var(--print);padding:0;cursor:pointer}
+.bets .iris{position:absolute;width:12.4rem;height:12.4rem;left:50%;margin-left:-6.2rem;top:3.4rem}
+.bets .nameplate{position:absolute;left:-.4rem;right:-.4rem;bottom:-.4rem;font-size:4.6rem;text-align:center;padding:.9rem 0 .2rem}
+.bets .mine{box-shadow:var(--drop) var(--drop) 0 var(--print)}
+.bets .narration{position:absolute;left:-.4rem;top:-.4rem;font-size:1.25rem;padding:.4rem .7rem .3rem;z-index:4}
+.throw{display:flex;justify-content:space-between;padding:1.6rem 2.2rem 1.8rem;font-size:2.7rem}
+.phone .timer{margin:1.4rem 2.2rem 0}
+.phone .question{font-size:3.5rem;padding:1.4rem 2.2rem 0}
+.answers{display:grid;gap:1.2rem;padding:1.6rem 2.4rem 1.8rem 1.8rem;flex:1}
+.answers .choice{font-size:2.9rem}
+.answers .choice .disc{font-size:3rem}
+</style>
+</head>
+<body class="newsprint">
+
+<section class="scene bord">
+  <div class="mast">
+    <div class="ear"><span class="label red">Vädret</span><i>Mulet, med risk för glögg</i></div>
+    <div class="masthead-type">Julbladet</div>
+    <div class="ear"><span class="label red">Pris</span><i>Ett paket. Inga kvitton.</i></div>
+  </div>
+  <div class="dateline label"><span>Tisdag 22 december 2026</span><span>Nummer 5 av 6</span><span>Sista upplagan trycks när alla har öppnat</span></div>
+  <div class="lead">
+    <div class="label red">Just nu</div>
+    <h1 class="headline misprint">Rudolf öppnar<br>paket fem</h1>
+    <div class="row">
+      <div class="now-panel"><div class="rays"></div><span class="narration lettering">Samtidigt, vid granen…</span>
+        <div class="iris"><img src="/static/figures/rudolf.svg" alt=""></div></div>
+      <div>
+        <p class="deck">Låtsas att du blir glad, oavsett vad det är.</p>
+        <div class="next-issue sheet"><span class="label red">I nästa nummer</span>
+          <div><span class="disc">2</span><span><b>Tomten</b> väljer paket under granen</span></div>
+          <div><span class="disc">3</span><span><b>Pingvinen</b> gör sig redo</span></div>
+        </div>
+        <p class="small-ad"><span class="label">Säljes</span> &nbsp;Bok, oöppnad. Svar till ”Besviken, 22 december”.</p>
+      </div>
+    </div>
+  </div>
+  <div class="wall">
+    <div class="top"><span class="label">Paketen på bordet</span><i>Två stölder, sedan är paketet låst.</i></div>
+    <div class="grid">
+      <div class="gift-panel photo-missing"><span class="disc">1</span><span class="holder nameplate headline">Kakan</span><div class="nick">Det som definitivt inte är en bok<em>stulet en gång</em></div></div>
+      <div class="gift-panel photo-missing"><span class="disc">2</span><span class="holder nameplate headline">Snögubben</span><div class="burst red"><span><b class="headline">Låst!</b></span></div><div class="nick">Det som väger mer än det ser ut</div></div>
+      <div class="gift-panel photo-missing"><span class="disc">3</span><span class="holder nameplate headline">Nissen</span><div class="nick">Det med för mycket tejp</div></div>
+      <div class="gift-panel photo-missing"><span class="disc">4</span><span class="holder nameplate headline">Pingvinen</span><div class="nick">Det som luktar lite konstigt</div></div>
+      <div class="gift-panel unopened raster-red"><span class="disc">5</span><b class="headline mark">?</b><div class="nick">Öppnas nu</div></div>
+      <div class="gift-panel unopened raster-teal"><span class="disc">6</span><b class="headline mark">?</b><div class="nick">Under granen</div></div>
+    </div>
+  </div>
+  <div class="wire"><span class="label">Senaste nytt</span><span>Snögubben försökte ta Kakans paket. <i>Det gick sådär.</i></span></div>
+  <div class="grain"></div>
+</section>
+
+<section class="scene duell">
+  <div class="strip"><span class="masthead-type">Julbladet</span><span class="label"><b>Extra</b> &nbsp; Rudolf vill ha Kakans paket</span><span class="label">Rond 2 av 3</span></div>
+  <div class="splash">
+    <div class="challenger">
+      <div class="rays"></div>
+      <div class="iris"><img src="/static/figures/rudolf.svg" alt=""></div>
+      <span class="narration lettering">Utmanaren</span>
+      <div class="bubble lettering">Jag hittar hem i dimma. Nästan alltid.</div>
+      <div class="nameplate headline">Rudolf</div>
+    </div>
+    <div class="defender">
+      <div class="rays teal"></div>
+      <div class="iris"><img src="/static/figures/pepparkakan.svg" alt=""></div>
+      <span class="narration lettering">Försvararen</span>
+      <div class="bubble lettering tail-right">Jag är nybakad och redo för bråk.</div>
+      <div class="nameplate headline">Kakan</div>
+    </div>
+  </div>
+  <div class="middle">
+    <div class="burst"><span><b class="headline">1–0</b></span></div>
+    <div class="prize"><div class="print-photo photo-missing"></div><div class="nick">Det som definitivt inte är en bok</div></div>
+  </div>
+  <div class="ask">
+    <span class="label red">Smink &amp; serier &nbsp;·&nbsp; svara på mobilen</span>
+    <h2 class="headline sentence">Vad heter NARS mest kända rouge?</h2>
+    <div class="options"><div class="choice sheet"><span class="disc">A</span>Blush Rush</div><div class="choice sheet"><span class="disc">B</span>Sunset</div><div class="choice sheet"><span class="disc">C</span>Orgasm</div><div class="choice sheet"><span class="disc">D</span>Kiss</div></div>
+    <div class="seconds"><div><b class="headline">18</b><span class="label">sekunder</span></div></div>
+  </div>
+  <div class="grain"></div>
+</section>
+
+<section class="scene mobil">
+  <div class="phones">
+    <figure><figcaption class="label">Din tur</figcaption>
+      <div class="phone newsprint">
+        <div class="phone-top"><span class="label">Rudolf</span><span class="label red">Din tur</span></div>
+        <h1 class="headline">Öppna ditt paket inför alla</h1>
+        <p>Ta sedan ett foto av det. Turen går vidare när fotot är uppladdat.</p>
+        <button class="press raster-red"><b class="headline">Ta fotot</b></button>
+        <div class="fields"><div><b>2</b><span>stölder kvar</span></div><button><b>Revansch</b><span>superkraft</span></button><div><b>–</b><span>ditt paket</span></div></div>
+        <div class="grain"></div>
+      </div></figure>
+    <figure><figcaption class="label">Du tittar på</figcaption>
+      <div class="phone newsprint">
+        <div class="phone-top"><span class="label">Snögubben</span><span class="label red">Stöld pågår</span></div>
+        <h1 class="headline">Titta på tv:n</h1>
+        <p>Satsa på vinnaren. Rätt satsning ger en stilpoäng.</p>
+        <div class="bets">
+          <button class="raster-red mine"><span class="narration lettering">Min satsning</span><div class="iris"><img src="/static/figures/rudolf.svg" alt=""></div><div class="nameplate headline">Rudolf</div></button>
+          <button class="raster-teal"><div class="iris"><img src="/static/figures/pepparkakan.svg" alt=""></div><div class="nameplate headline">Kakan</div></button>
+        </div>
+        <div class="throw"><span>😂</span><span>👏</span><span>🔥</span><span>😱</span><span>🙄</span><span>💀</span><span>🎅</span></div>
+        <div class="grain"></div>
+      </div></figure>
+    <figure><figcaption class="label">Du duellerar</figcaption>
+      <div class="phone newsprint">
+        <div class="phone-top"><span class="label">Kakan</span><span class="label red">Rond 2 av 3 &nbsp;·&nbsp; 18 s</span></div>
+        <div class="timer"><i style="width:60%"></i></div>
+        <div class="question headline sentence">Vad heter NARS mest kända rouge?</div>
+        <div class="answers"><button class="choice sheet"><span class="disc">A</span>Blush Rush</button><button class="choice sheet"><span class="disc">B</span>Sunset</button><button class="choice sheet"><span class="disc">C</span>Orgasm</button><button class="choice sheet"><span class="disc">D</span>Kiss</button></div>
+        <div class="fields"><div><b>1–0</b><span>Rudolf leder</span></div><button><b>Passa</b><span>ingen får ronden</span></button><button><b>Fusklapp</b><span>superkraft</span></button></div>
+        <div class="grain"></div>
+      </div></figure>
+  </div>
+</section>
+
+<section class="scene skylt">
+  <div class="title-card">
+    <div class="masthead-type" style="font-size:4rem">Julbladet</div>
+    <h1>”Under tiden hade Snögubben redan bestämt sig för vems paket hon skulle ta.”</h1>
+    <div class="ornament"><i></i></div>
+    <div class="label" style="margin-top:2rem;letter-spacing:.3em">Fortsättning följer</div>
+  </div>
+</section>
+
+<script>
+const asked = new URLSearchParams(location.search);
+document.body.classList.add(asked.get('visa') || 'bord');
+document.documentElement.classList.toggle('evening', asked.has('kvall'));
+</script>
+</body>
+</html>

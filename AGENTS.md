@@ -29,6 +29,8 @@ A phone-and-big-screen Christmas game. `README.md` has the game rules as players
 | `static/host.html` | Admin page |
 | `static/play.html` | Phone page |
 | `static/theme.css` | The house look every page shares: colours, typefaces, and parts like the gift tag and the round dots. Kvällens bild reads its colours too |
+| `static/julbladet.css` | The new house look, Julbladet: the game as a Christmas newspaper printed as a comic. The pages move to it one by one, and `theme.css` goes when the last one has |
+| `static/julbladet.html` | The pattern sheet for Julbladet: every part and the scenes it was drawn for. `/static/julbladet.html?visa=bord` (or `duell`, `mobil`, `skylt`), `&kvall` for the evening edition |
 | `static/wreaths.js`, `.css` | The two wreaths at the top of the big screen |
 | `static/challenger.js`, `.css` | The nine takeover animations and all sound, synthesized in the browser |
 | `static/stickers.js` | The photo editor on the phone: colour filters and Christmas stickers, all done on the phone |
