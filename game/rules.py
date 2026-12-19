@@ -16,7 +16,7 @@ import copy
 import random
 from typing import Any
 
-from game import bets, duel
+from game import bets, duel, gift_names
 from game.errors import require
 
 State = dict[str, Any]
@@ -220,6 +220,7 @@ def start(state: State, rng: random.Random) -> State:
     new["next_number"] = len(in_arrival_order) + 1
     new["line"] = [player["id"] for player in in_arrival_order]
     rng.shuffle(new["line"])
+    new["gift_names"] = gift_names.shuffled(rng)
     new["phase"] = PICKING
     return new
 

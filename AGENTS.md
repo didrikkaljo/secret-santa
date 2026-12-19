@@ -31,6 +31,9 @@ A phone-and-big-screen Christmas game. `README.md` has the game rules as players
 | `static/stickers.js` | The photo editor on the phone: colour filters and Christmas stickers, all done on the phone |
 | `static/narrator.js` | The big screen's Swedish voice: says what happened, then a dry remark. R turns it off |
 | `static/memento.js` | Kvällens bild: the end of the evening drawn on a canvas, saved from the big screen or a phone |
+| `static/figures/*.svg`, `game/figures.py` | The animated Christmas figures a player can join as instead of a selfie |
+| `game/gift_names.py` | The gifts' nicknames, shuffled at the start of a game |
+| `static/fitcheck.js` | Loaded by `/screen?fitcheck`: lists what does not fit the window, for `tests/test_screen_fits.py` |
 
 ## How it fits together
 
@@ -65,7 +68,7 @@ A phone-and-big-screen Christmas game. `README.md` has the game rules as players
 ```sh
 python3 server.py        # run a game; prints the phone, big screen and admin addresses
 ./fresh-start.sh         # back up data/ and start an empty game
-uv run pytest            # the tests
+uv run pytest            # the tests (test_screen_fits.py needs Chrome, else it is skipped)
 uvx ruff check --select F game tests server.py
 ```
 

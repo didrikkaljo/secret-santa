@@ -102,7 +102,7 @@ async function make(view){
     const stolen = gift && gift.times_stolen ? ` · stulet ${gift.times_stolen}×` : '';
     const points = pointsOf(p.id) ? ` · ⭐ ${pointsOf(p.id)}` : '';
     ctx.fillStyle = COLOURS.muted; ctx.font = `800 30px ${BODY_FONT}`;
-    ctx.fillText(fitText(ctx, (gift ? `Paket ${gift.number}${stolen}` : 'Inget paket') + points, textWidth), textX, middle + 38);
+    ctx.fillText(fitText(ctx, (gift ? `${gift.name || `Paket ${gift.number}`}${stolen}` : 'Inget paket') + points, textWidth), textX, middle + 38);
   });
 
   let y = HEADER + people.length * ROW + 40;

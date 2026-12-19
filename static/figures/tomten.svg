@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<style>
+.hat{transform-origin:100px 96px;animation:tilt 2.6s ease-in-out infinite alternate}
+.pom{transform-box:fill-box;transform-origin:50% 0;animation:swing 1.3s ease-in-out infinite alternate}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 3.4s infinite}
+.face{animation:bob 2.6s ease-in-out infinite alternate}
+@keyframes tilt{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes swing{from{transform:translate(-3px,0)}to{transform:translate(3px,4px)}}
+@keyframes blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+@keyframes bob{from{transform:translateY(2px)}to{transform:translateY(-3px)}}
+</style>
+<rect width="200" height="200" fill="#6b1d2e"/>
+<circle cx="100" cy="100" r="92" fill="#7d2537"/>
+<g class="face">
+<path d="M46 112 Q48 184 100 192 Q152 184 154 112 Z" fill="#f6f1e8"/>
+<ellipse cx="100" cy="112" rx="40" ry="36" fill="#f5c7a4"/>
+<circle class="eye" cx="86" cy="106" r="5" fill="#2b1a12"/>
+<circle class="eye" cx="114" cy="106" r="5" fill="#2b1a12"/>
+<circle cx="74" cy="122" r="8" fill="#ef8f86" opacity=".6"/><circle cx="126" cy="122" r="8" fill="#ef8f86" opacity=".6"/>
+<circle cx="100" cy="119" r="8" fill="#e58b77"/>
+<path d="M100 130 Q84 122 68 135 Q86 143 100 134 Q114 143 132 135 Q116 122 100 130Z" fill="#fff"/>
+<g class="hat">
+<path d="M54 90 Q66 30 118 28 Q152 32 164 74 L150 90 Z" fill="#c8102e"/>
+<path d="M118 28 Q152 32 164 74" fill="none" stroke="#8d0b20" stroke-width="5" opacity=".5"/>
+<rect x="48" y="82" width="104" height="20" rx="10" fill="#fff"/>
+<circle class="pom" cx="164" cy="76" r="12" fill="#fff"/>
+</g>
+</g>
+</svg>

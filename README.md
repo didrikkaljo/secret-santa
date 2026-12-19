@@ -28,8 +28,9 @@ Host key:    <key>
    stänga av eller slå på den. Den använder Macens svenska röst Alva. Den låter bättre om du laddar ner
    "Alva (Premium)" (eller "Alva (Förbättrad)") under Systeminställningar → Hjälpmedel → Uppläst innehåll →
    Systemröst → Hantera röster, och starta sedan om webbläsaren. Siris röster går inte att använda i en webbläsare.
-2. Alla skannar QR-koden, väljer vem de är (om `personas.json` finns), skriver ett smeknamn och tar en selfie. På
-   selfien går det att lägga klistermärken och ett färgfilter. Paketfotona skickas som de är.
+2. Alla skannar QR-koden, väljer vem de är (om `personas.json` finns), skriver ett smeknamn och väljer en
+   animerad julfigur (tomten, Rudolf, pepparkakan…) eller tar en selfie. På selfien går det att lägga klistermärken
+   och ett färgfilter. Paketfotona skickas som de är.
 3. När alla är med trycker någon på **Starta spelet** på sin mobil.
 
 **Provspela med en mobil:** öppna `/play?seat=2`, `/play?seat=3` och så vidare i flikar på datorn. Varje flik blir
@@ -47,8 +48,10 @@ en duell, och nyckeln är bara din.
 Skapa `personas.json` bredvid `server.py`, med `personas.example.json` som mall. Filen committas aldrig (den står i
 `.gitignore`), eftersom den handlar om riktiga personer och forken är publik. Utan filen väljer alla sitt eget namn.
 
-- **`personas`**: en per person, med `good_at`, `bad_at` och en rolig `tagline` (`job` går att fylla i men visas inte). Storskärmen visar dem när
-  personen duellerar. `cant_pick` är ett handikapp: dueller personen inte får välja, eftersom de skulle vinna dem för
+- **`personas`**: en per person, med `good_at`, `bad_at` och `facts` (`job` och `tagline` går att fylla i men visas
+  inte). `facts` är korta fakta i stil med en TV-show, gärna med en kommentar inom parentes: "Singel (guldmunk som
+  lever i celibat)". Skriv gärna sex till tio per person. Storskärmen visar tre av dem när personen hamnar i en duell,
+  nya tre varje gång. Utan `facts` visar den "Grym på …" och "Sämst på …" i stället. `cant_pick` är ett handikapp: dueller personen inte får välja, eftersom de skulle vinna dem för
   lätt. Möjliga dueller: `trivia`, `nintendo`, `makeup_and_series`, `about_us`, `maths`, `guesstimate`, `reaction`, `rps`, `fifty_fifty`, `stage`.
 - **`about_us`**: frågor till duellen **Känner du familjen?**, där svaret är en av er (`answer` är personens `id`).
   Är det sanna svaret ingen av er skriver du `"answer": "ingen"`. **Ingen av oss** finns alltid med som alternativ,
@@ -72,11 +75,12 @@ Settings, all optional, as environment variables:
 ## Så går spelet till
 
 1. **Turer.** Turordningen lottas vid start. När det är din tur öppnar du ett paket inför alla och fotar det med
-   mobilen. Fotot är paketet från och med då.
+   mobilen. Fotot är paketet från och med då. Varje paket får ett slumpat smeknamn, till exempel "Det som skramlar"
+   eller "Mormors favorit", som inte behöver stämma med vad det är.
 2. **Stölder.** Alla har **2 stöldförsök** under hela spelet, och de kan användas när som helst på vilket paket som
    helst. Ett försök är förbrukat när stölden startar, vinst eller förlust. En stöld i taget, och turerna väntar.
 3. **Låsta paket.** Ett paket som har stulits 2 gånger är låst och kan inte stjälas igen.
-4. **Dueller.** Försvararen väljer duell på sin mobil när animationen är slut:
+4. **Dueller.** Försvararen öppnar en lucka i duellkalendern på sin mobil när animationen är slut:
    - **Trivia:** flerval på mobilen. Snabbast rätt svar tar ronden. På alla frågor (trivia, familjen, matte) går det
      att **passa**: passar bara du räknas det som fel svar, passar ni båda kommer en ny fråga och ronden räknas inte.
    - **Matte:** skriv svaret. Snabbast rätt svar tar ronden.
@@ -148,6 +152,9 @@ The banks are in Swedish. The answers were checked before the 22 December förju
 ```sh
 uv run pytest
 ```
+
+`tests/test_screen_fits.py` plays a game in headless Chrome and checks that nothing on the big screen reaches past the
+window or is cut off, in every phase and on a 16:9, a 16:10 and a MacBook screen. Without Chrome it is skipped.
 
 ## Notes
 

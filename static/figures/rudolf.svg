@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<style>
+.glow{transform-box:fill-box;transform-origin:center;animation:glow 1.2s ease-in-out infinite alternate}
+.ear{transform-box:fill-box;transform-origin:100% 50%;animation:flick 2.8s ease-in-out infinite}
+.ear.r{transform-origin:0 50%;animation-delay:-1.4s}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 3.6s infinite}
+@keyframes glow{from{opacity:.35;transform:scale(.8)}to{opacity:.95;transform:scale(1.25)}}
+@keyframes flick{0%,80%,100%{transform:rotate(0)}88%{transform:rotate(-14deg)}}
+@keyframes blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+</style>
+<rect width="200" height="200" fill="#2a1a14"/>
+<circle cx="100" cy="100" r="92" fill="#3a241b"/>
+<g fill="none" stroke="#c9a06a" stroke-width="7" stroke-linecap="round">
+<path d="M76 62 Q60 30 70 10 M66 34 L46 22 M72 22 L60 6"/>
+<path d="M124 62 Q140 30 130 10 M134 34 L154 22 M128 22 L140 6"/>
+</g>
+<ellipse class="ear" cx="58" cy="82" rx="18" ry="9" fill="#8a5a3c"/>
+<ellipse class="ear r" cx="142" cy="82" rx="18" ry="9" fill="#8a5a3c"/>
+<path d="M62 86 Q60 54 100 52 Q140 54 138 86 Q140 130 120 158 Q100 176 80 158 Q60 130 62 86Z" fill="#9b6745"/>
+<ellipse cx="100" cy="146" rx="26" ry="22" fill="#d9b48c"/>
+<circle class="eye" cx="84" cy="98" r="6" fill="#20130d"/><circle class="eye" cx="116" cy="98" r="6" fill="#20130d"/>
+<circle cx="86" cy="96" r="2" fill="#fff"/><circle cx="118" cy="96" r="2" fill="#fff"/>
+<circle class="glow" cx="100" cy="134" r="22" fill="#ff5a5a" opacity=".6"/>
+<circle cx="100" cy="134" r="13" fill="#e0233f"/><circle cx="96" cy="130" r="4" fill="#fff" opacity=".7"/>
+<path d="M90 158 Q100 164 110 158" fill="none" stroke="#6b4129" stroke-width="3" stroke-linecap="round"/>
+</svg>

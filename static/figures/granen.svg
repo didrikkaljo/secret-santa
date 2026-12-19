@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<style>
+.star{transform-box:fill-box;transform-origin:center;animation:shine 1.6s ease-in-out infinite alternate}
+.l{animation:twinkle 1.2s ease-in-out infinite alternate}
+.l2{animation-delay:-.4s}.l3{animation-delay:-.8s}
+@keyframes shine{from{transform:scale(.9) rotate(-8deg)}to{transform:scale(1.12) rotate(8deg)}}
+@keyframes twinkle{from{opacity:.25}to{opacity:1}}
+</style>
+<rect width="200" height="200" fill="#1e1424"/>
+<circle cx="100" cy="100" r="92" fill="#2a1b33"/>
+<rect x="90" y="160" width="20" height="24" fill="#6b4129"/>
+<path d="M100 34 L140 92 L122 92 L156 138 L134 138 L170 168 L30 168 L66 138 L44 138 L78 92 L60 92Z" fill="#1f6b43"/>
+<path d="M100 34 L140 92 L122 92 L156 138 L134 138 L170 168 L100 168Z" fill="#185a37"/>
+<path d="M70 100 Q104 114 132 96 M56 146 Q100 160 148 140" fill="none" stroke="#e7b84f" stroke-width="2.5" opacity=".8"/>
+<g>
+<circle class="l" cx="86" cy="80" r="5" fill="#ffd27a"/><circle class="l l2" cx="116" cy="88" r="5" fill="#ff6b6b"/>
+<circle class="l l3" cx="76" cy="122" r="5" fill="#9fd3ff"/><circle class="l" cx="122" cy="126" r="5" fill="#ffd27a"/>
+<circle class="l l2" cx="98" cy="112" r="5" fill="#ffd27a"/><circle class="l l3" cx="62" cy="156" r="5" fill="#ff6b6b"/>
+<circle class="l" cx="104" cy="152" r="5" fill="#9fd3ff"/><circle class="l l2" cx="142" cy="158" r="5" fill="#ffd27a"/>
+</g>
+<path class="star" d="M100 12 L106 28 L123 28 L109 38 L114 54 L100 44 L86 54 L91 38 L77 28 L94 28Z" fill="#f3d48a"/>
+</svg>

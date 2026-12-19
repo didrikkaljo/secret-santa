@@ -20,6 +20,7 @@ from game import (
     asked,
     bets,
     duel,
+    figures,
     host_actions,
     identity,
     personas,
@@ -129,12 +130,16 @@ class LiveGame:
             player_id = identity.player_for_token(self.identity, token)
             return player_id if player_id in self.state["players"] else None
 
-    def join(self, name: str, selfie_data_url: object, persona_id: object = None) -> str:
+    def join(self, name: str, selfie_data_url: object, persona_id: object = None, figure: object = None) -> str:
+        """A selfie, or else one of the Christmas figures, is the player's face."""
         with self.lock:
-            require(bool(selfie_data_url), "Ta en selfie för att vara med.")
+            took_a_selfie = bool(selfie_data_url)
+            picked_a_figure = bool(figure)
+            require(took_a_selfie or picked_a_figure, "Välj en julfigur eller ta en selfie för att vara med.")
+            require(took_a_selfie or figures.is_a_figure(figure), "Den julfiguren finns inte. Välj en annan.")
             persona = self._persona_to_join_as(persona_id)
             rules.join(self.state, name, "checked-before-saving", persona)  # refuse before a photo is stored
-            selfie = store.save_photo(self.photos_folder, selfie_data_url)
+            selfie = store.save_photo(self.photos_folder, selfie_data_url) if took_a_selfie else figures.photo_name(str(figure))
             new, player_id = rules.join(self.state, name, selfie, persona)
             self.identity, token = identity.issue_token(self.identity, player_id)
             self._commit(new, f"{new['players'][player_id]['name']} joined")

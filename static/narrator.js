@@ -11,15 +11,20 @@ const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in wi
 const MOST_LINES_WAITING = 2;   // a busy moment drops lines rather than talking a minute behind the game
 
 const LINES = {
+  soundOn: [
+    'Ljudet är på. Jag ser allt, och jag kommer att kommentera det.',
+    'Hej. Jag är kvällens berättare. Ni kommer att ångra att ni slog på ljudet.',
+    'Ljudet funkar. Det var det enkla. Nu kommer det svåra: att vara snälla mot varandra.',
+  ],
   gameStarts: [
     'Välkomna till årets förjul. Paketen är många. Julandan är begränsad.',
     'Spelet har börjat. Kom ihåg att det bara är saker. Fina, dyra saker.',
     'Nu kör vi. Var snälla mot varandra. Åtminstone i början.',
   ],
   unwrapped: [
-    '{name} öppnar paket {gift}. Säg åh, vad fint. Oavsett vad det är.',
-    '{name} har öppnat paket {gift}. Bli inte för fäst vid det.',
-    'Paket {gift} är öppnat. Det kommer säkert få stanna där. Säkert.',
+    '{name} öppnar {gift}. Säg åh, vad fint. Oavsett vad det är.',
+    '{name} har öppnat {gift}. Bli inte för fäst vid det.',
+    '{gift} är öppnat. Det kommer säkert få stanna där. Säkert.',
     '{name} har ett paket. Hur länge, är en annan fråga.',
   ],
   stealStarts: [
@@ -46,8 +51,8 @@ const LINES = {
     'Superkraft! {name} använder {power}. Det här såg ingen komma.',
   ],
   locked: [
-    'Paket {gift} är låst. Inga fler försök. Grattis, {holder}.',
-    'Paket {gift} har stulits två gånger och är nu låst. {holder} får behålla det. På riktigt den här gången.',
+    '{gift} är låst. Inga fler försök. Grattis, {holder}.',
+    '{gift} har stulits två gånger och är nu låst. {holder} får behålla det. På riktigt den här gången.',
   ],
   lastCall: [
     'Alla paket är öppnade. Nu visar vi vilka vi verkligen är.',
@@ -91,13 +96,22 @@ const DUELS = {
 let switchedOff = false;
 try { switchedOff = localStorage.getItem(STORE_KEY) === '1'; } catch (e) {}
 let voice = null, waiting = 0;
+const silentVoices = new Set();   // voices that never started a line here: Safari lists voices it cannot speak with
 const listeners = [];
 
 function pickSwedishVoice(){
-  const swedish = speechSynthesis.getVoices().filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith('sv'));
-  const best = swedish.find(v => /premium/i.test(v.name)) || swedish.find(v => /förbättrad|enhanced/i.test(v.name))
-    || swedish.find(v => /alva/i.test(v.name)) || swedish[0];   // Apple's Swedish voices, best first
-  voice = best || null;
+  const swedish = speechSynthesis.getVoices().filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith('sv') && !silentVoices.has(v.name));
+  const named = (v, pattern) => pattern.test(v.name) || pattern.test(v.voiceURI || '');
+  /* Apple's natural Swedish voices, best first. Never the novelty voices (Eddy, Grandma, Rocko…), which sound
+     like a robot from 1990: if none of these is here, the narrator stays quiet. */
+  const ranked = [
+    v => named(v, /alva/i) && named(v, /premium/i),
+    v => named(v, /alva/i) && named(v, /förbättrad|enhanced/i),
+    v => named(v, /premium|förbättrad|enhanced/i),
+    v => named(v, /alva/i),
+    v => named(v, /oskar|klara/i),
+  ];
+  voice = ranked.map(fits => swedish.find(fits)).find(Boolean) || null;
   listeners.forEach(tell => tell());
 }
 if (canSpeak) {
@@ -111,21 +125,48 @@ const pick = lines => lines[Math.floor(Math.random() * lines.length)];
 /* {owner} is the name; {owner}s is its genitive */
 const fill = (line, words) => line.replace(/\{(\w+)\}(s\b)?/g, (_, key, possessive) => possessive ? genitive(String(words[key] ?? '')) : (words[key] ?? ''));
 
+/* Says one line now. If the voice has not started within a few seconds, or fails, it is put aside for the evening and
+   the line is said once more with the next Swedish voice. */
+const SECONDS_TO_START = 6;   // a premium voice can take a few seconds to load the first time
+function sayNow(text, finished = () => {}, isARetry = false){
+  const line = new SpeechSynthesisUtterance(text);
+  const triedVoice = voice;
+  if (triedVoice) { line.voice = triedVoice; line.lang = triedVoice.lang; } else { line.lang = 'sv-SE'; }
+  line.rate = 1.03; line.pitch = 1;
+  let started = false, over = false;
+  const end = () => { if (!over) { over = true; finished(); } };
+  const giveUpOnThisVoice = () => {
+    if (started || over) return;
+    over = true;
+    speechSynthesis.cancel();
+    if (triedVoice) { silentVoices.add(triedVoice.name); pickSwedishVoice(); }
+    if (isARetry) return finished();
+    sayNow(text, finished, true);
+  };
+  line.onstart = () => { started = true; };
+  line.onend = end;
+  line.onerror = () => started ? end() : giveUpOnThisVoice();
+  speechSynthesis.speak(line);
+  setTimeout(giveUpOnThisVoice, SECONDS_TO_START * 1000);
+}
+
 function speak(text, delayMs = 0){
   const isSilent = !canSpeak || switchedOff || !voice;
   if (isSilent || waiting >= MOST_LINES_WAITING) return;
   waiting += 1;
-  setTimeout(() => {
-    const line = new SpeechSynthesisUtterance(text);
-    line.voice = voice; line.lang = voice.lang; line.rate = 1.03; line.pitch = 1;
-    const done = () => { waiting = Math.max(0, waiting - 1); };
-    line.onend = done; line.onerror = done;
-    if (switchedOff) return done();
-    speechSynthesis.speak(line);
-  }, Math.max(0, delayMs));
+  const done = () => { waiting = Math.max(0, waiting - 1); };
+  setTimeout(() => switchedOff ? done() : sayNow(text, done), Math.max(0, delayMs));
 }
 
 window.Narrator = {
+  /* Safari speaks only if the first line starts inside a click, so the start overlay's click says hello at once */
+  wakeUp(){
+    if (!canSpeak || switchedOff) return;
+    if (voice) return sayNow(pick(LINES.soundOn));
+    const silentUnlock = new SpeechSynthesisUtterance(' ');   // no good voice yet: unlock speech without a robot saying hello
+    silentUnlock.volume = 0;
+    speechSynthesis.speak(silentUnlock);
+  },
   say(event, words = {}, delayMs = 0){ if (LINES[event]) speak(fill(pick(LINES[event]), words), delayMs); },
   sayDuel(category, words = {}){
     const known = DUELS[category];
@@ -140,7 +181,7 @@ window.Narrator = {
   },
   /* what the start overlay should say about the voice */
   status(){
-    if (!canSpeak || !voice) return {on: false, text: 'Ingen svensk röst finns i den här webbläsaren, så berättaren är tyst.'};
+    if (!canSpeak || !voice) return {on: false, text: 'Ingen bra svensk röst finns i den här webbläsaren, så berättaren är tyst. Prova Chrome.'};
     return switchedOff ? {on: false, text: `Berättarrösten (${voice.name}) är avstängd. Tryck R för att slå på den.`}
       : {on: true, text: `Berättarrösten (${voice.name}) är på. Tryck R för att stänga av den.`};
   },

@@ -77,6 +77,15 @@ def test_a_handicap_must_name_a_real_duel(tmp_path):
         family_banks(tmp_path, broken)
 
 
+def test_the_facts_reach_the_big_screen_and_must_be_sentences(tmp_path):
+    with_facts = {"personas": [{"id": "anna", "name": "Anna", "facts": ["Singel (guldmunk)", "  ", "Älskar slask"]}]}
+    anna = personas.public(family_banks(tmp_path, with_facts)["personas"][0])
+    assert anna["facts"] == ["Singel (guldmunk)", "Älskar slask"]
+    broken = {"personas": [{"id": "anna", "name": "Anna", "facts": "Singel"}]}
+    with pytest.raises(personas.PersonaFileError, match="facts"):
+        family_banks(tmp_path, broken)
+
+
 def test_a_persona_can_only_be_taken_once(tmp_path):
     banks = family_banks(tmp_path)
     anna = personas.public(banks["personas"][0])

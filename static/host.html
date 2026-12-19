@@ -73,6 +73,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const state = () => view.state;
 const player = id => state().players[id];
 const nameOf = id => esc(player(id)?.name ?? 'someone');
+const giftNameOf = n => ((state().gift_names || [])[n - 1]) || '';   // the admin sees the raw state, before the view names gifts
 const isConnected = id => view.connected.includes(id);
 const playersInLine = () => Object.values(state().players).sort((a, b) => a.number - b.number);
 const gameIsInPlay = () => ['picking', 'last_call'].includes(state().phase);
@@ -214,7 +215,7 @@ function stealCard(){
     ${sure('declare_winner:' + s.owner, nameOf(s.owner) + ' vinner duellen', `data-player="${s.owner}"`)}
     ${sure('cancel_duel', 'Avbryt duellen (försöket ges tillbaka)')}`;
   return `<div class="card alarm"><h2>Stöld pågår</h2>
-    <p><b>${nameOf(s.stealer)}</b> vill ha paket <b>${s.gift}</b> från <b>${nameOf(s.owner)}</b> · animation: ${esc(s.animation)}</p>
+    <p><b>${nameOf(s.stealer)}</b> vill ha paket <b>${s.gift}</b> (${esc(giftNameOf(s.gift))}) från <b>${nameOf(s.owner)}</b> · animation: ${esc(s.animation)}</p>
     ${secret}<p>${status}</p><div class="row" style="margin-top:10px">${controls}<span style="flex:1"></span>${decide}</div></div>`;
 }
 
@@ -286,7 +287,7 @@ function giftsCard(){
     const picked = drafts['move' + g.number] || '';
     const options = everyone.filter(p => p.id !== g.holder).map(p => `<option value="${p.id}" ${picked === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
     return `<li><div class="row"><img class="thumb" src="/photos/${esc(g.photo)}" alt="">
-      <span style="flex:1;min-width:90px"><b>Paket ${g.number}</b><br><span class="muted">${nameOf(g.holder)} · stulet ${g.times_stolen || 0}×</span></span>
+      <span style="flex:1;min-width:90px"><b>Paket ${g.number}</b> <span class="muted">${esc(giftNameOf(g.number))}</span><br><span class="muted">${nameOf(g.holder)} · stulet ${g.times_stolen || 0}×</span></span>
       <select id="move${g.number}"><option value="">Flytta till…</option>${options}</select>
       <button class="btn" data-do="move_gift" data-gift="${g.number}">Flytta</button>
       <label class="btn">Nytt foto<input type="file" accept="image/*" data-photo="replace_gift_photo" data-gift="${g.number}"></label>

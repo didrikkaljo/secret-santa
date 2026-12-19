@@ -6,17 +6,17 @@
 <title>Secret Santa — storskärm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=Mountains+of+Christmas:wght@700&family=Rubik:wght@500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=Cinzel+Decorative:wght@700;900&family=Mountains+of+Christmas:wght@700&family=Rubik:wght@500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/challenger.css">
 <style>
-:root{--bg:#0a1f15;--panel:#12301f;--line:#24503a;--ink:#fff8ea;--muted:#b9cdbf;--red:#e0233f;--gold:#e7b84f;--blue:#3ccf7a;--green:#3ccf7a}
+:root{--bg:#140a0e;--panel:#26121a;--line:#4a2633;--well:#33171f;--ink:#fff6ea;--muted:#d2bcc2;--red:#e0233f;--gold:#e7b84f;--blue:#b48cff;--green:#3ccf7a}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif;
   -webkit-user-select:none;user-select:none;cursor:default}
 body{background:
-  radial-gradient(60vw 40vw at 85% -10%, rgba(224,35,63,.22), transparent 60%),
+  radial-gradient(60vw 40vw at 85% -10%, rgba(150,40,90,.28), transparent 60%),
   radial-gradient(50vw 40vw at -10% 110%, rgba(231,184,79,.12), transparent 60%),
-  radial-gradient(120% 90% at 50% 0%, #16422b, var(--bg) 60%, #06130d)}
+  radial-gradient(120% 90% at 50% 0%, #3a1622, var(--bg) 60%, #0a0507)}
 /* falling snow, behind everything */
 body::before,body::after{content:'';position:fixed;inset:-100% 0 0 0;pointer-events:none;z-index:0;
   background-image:radial-gradient(3px 3px at 30px 40px,#fff 50%,transparent 51%),radial-gradient(4px 4px at 140px 120px,#fff 50%,transparent 51%),
@@ -61,22 +61,52 @@ body::after{background-size:260px 220px;opacity:.18;animation-duration:46s;filte
 #saveMemento{margin-top:auto;align-self:flex-start;background:var(--gold);color:#1a1300;border-radius:99px;padding:.8vh 1.8vh;font-size:1.9vh;font-weight:900;cursor:pointer}
 .power-banner.feat{background:linear-gradient(135deg,#7a1020,#1a1236 60%,#16422b);box-shadow:0 0 0 .5vh var(--gold),0 0 12vh rgba(231,184,79,.55)}
 /* who the duelists are, from personas.json */
-.persona{margin-top:.8vh;line-height:1.3}
-.persona .tagline{font:700 3.1vh/1.15 'Mountains of Christmas',Georgia,serif;color:var(--gold)}
-.persona .sentence{font-size:1.9vh;font-weight:700;color:var(--muted);margin-top:.6vh}
-#root{height:100vh;display:flex;flex-direction:column;padding:2.2vh 2vw;gap:2vh}
+.persona{margin-top:.9vh;list-style:none;display:flex;flex-direction:column;gap:.5vh}
+.persona li{font-size:2.1vh;font-weight:700;line-height:1.25;color:var(--ink);padding-left:2.4vh;position:relative}
+.persona li::before{content:'✦';position:absolute;left:0;color:var(--gold)}
+.side.owner .persona li{padding-left:0;padding-right:2.4vh}
+.side.owner .persona li::before{left:auto;right:0}
+#root{height:100vh;display:flex;flex-direction:column;padding:7.8vh 2vw 2vh;gap:1.6vh}
 .display{font-family:Bungee,Impact,sans-serif;letter-spacing:.01em}
 .mono{font-family:'Space Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-header{display:flex;align-items:center;justify-content:space-between;gap:2vw;flex:none}
-header h1.display{font:700 6vh/1 'Mountains of Christmas',Georgia,serif;color:var(--gold);text-shadow:0 .3vh 0 #7a1020;letter-spacing:0}
-header h1 span{color:var(--red);text-shadow:0 .3vh 0 #fff3}
-.status{font-size:2.6vh;font-weight:900;text-align:right;margin-left:auto}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:2vw;flex:none;margin-bottom:.6vh}
+.status{font-size:2.6vh;font-weight:900;text-align:left}
+/* the title in gold leaf, standing free under the garland, with what is going on on a ribbon below it */
+.title{text-align:center}
+.title h1{font:900 6.2vh/1 'Cinzel Decorative',Georgia,serif;white-space:nowrap;letter-spacing:.05em;
+  background:linear-gradient(180deg,#fff3cf 0%,#efc768 40%,#a8772a 68%,#f5d98f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 1.4vh rgba(239,199,104,.35)) drop-shadow(0 .35vh 0 rgba(0,0,0,.65))}
+.title h1 span{font-weight:700}
+.ribbon{display:inline-block;margin-top:.9vh;white-space:nowrap;
+  font-family:Bungee,Impact,sans-serif;font-size:2.3vh;line-height:1;color:#fff6ea;padding:.9vh 3.4vh .8vh;
+  background:linear-gradient(180deg,#b3243f,#7a1020);
+  clip-path:polygon(0 0,100% 0,calc(100% - 1.6vh) 50%,100% 100%,0 100%,1.6vh 50%);animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
+.ribbon b{color:var(--gold)}
+/* the garland: swags of fir across the whole top, with cones, velvet bows, warm lights and glass baubles */
+#garland{position:fixed;left:0;right:0;top:0;height:16vh;pointer-events:none;z-index:0}
+#garland svg{position:absolute;left:0;top:0;width:100%;height:14vh;overflow:visible;filter:drop-shadow(0 .6vh .8vh rgba(0,0,0,.6))}
+#garland .glow{animation:twinkle var(--d) ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.3}to{opacity:1}}
+.bauble{position:absolute;top:var(--top);width:var(--s);height:calc(var(--len) + var(--s) * 1.12);margin-left:calc(var(--s) / -2);transform-origin:50% 0;
+  animation:sway var(--d) ease-in-out infinite alternate}
+.bauble::before{content:'';position:absolute;left:50%;top:0;width:.16vh;height:calc(var(--len) + .4vh);background:linear-gradient(#b8913a,#f0d48a);transform:translateX(-50%)}
+.bauble i{position:absolute;left:0;bottom:0;width:var(--s);height:calc(var(--s) * 1.12);background:center/contain no-repeat;
+  filter:drop-shadow(0 .5vh .9vh rgba(0,0,0,.55))}
+/* the glitter: a glint that runs over the gold now and then, and a spark that comes and goes */
+.bauble i::after{content:'';position:absolute;inset:12% 0 0;border-radius:50%;
+  background:linear-gradient(115deg,transparent 35%,rgba(255,236,190,.55) 48%,transparent 60%) no-repeat;background-size:250% 100%;
+  mix-blend-mode:screen;animation:glint var(--g) ease-in-out infinite}
+.bauble b{position:absolute;width:1.3vh;height:1.3vh;left:var(--sx);bottom:var(--sy);background:#fff6dc;opacity:0;
+  clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:spark var(--g) ease-in-out infinite}
+@keyframes glint{0%,55%{background-position:120% 0}85%,100%{background-position:-60% 0}}
+@keyframes spark{0%,70%,100%{opacity:0;transform:scale(.3) rotate(0)}78%{opacity:1;transform:scale(1) rotate(45deg)}}
+@keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
 /* the join code stays up all game: a closed tab comes back as the same player by scanning it */
-.back-in{display:flex;align-items:center;gap:1.2vh;flex:none}
+.back-in{display:flex;align-items:center;gap:1.2vh;flex:none;justify-self:end}
 .back-in img{height:11vh;width:11vh;border-radius:.8vh;display:block}
 .back-in .mono{font-size:1.5vh;line-height:1.5;text-align:right}
 .status b{color:var(--gold)}
-.face{border-radius:50%;object-fit:cover;background:#173d28;border:.3vh solid var(--line);flex:none;aspect-ratio:1}
+.face{border-radius:50%;object-fit:cover;background:var(--well);border:.3vh solid var(--line);flex:none;aspect-ratio:1}
 span.face{display:inline-flex;align-items:center;justify-content:center;font-weight:900;color:var(--muted)}
 
 /* lobby */
@@ -88,7 +118,7 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .crowd{display:grid;grid-template-columns:repeat(auto-fill,minmax(15vh,1fr));gap:2vh;align-content:start;overflow:hidden}
 .crowd .p{text-align:center;animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
 .crowd .face{width:13vh}
-.crowd .p div{font-weight:900;font-size:2.4vh;margin-top:.6vh;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crowd .p div{font-family:Bungee,Impact,sans-serif;font-size:2.3vh;margin-top:.6vh;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crowd .p .mono{font-size:1.6vh}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 
@@ -96,15 +126,15 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .play{flex:1;display:grid;grid-template-columns:24vw 1fr;gap:2vw;min-height:0}
 .line{background:var(--panel);border:1px solid var(--line);border-radius:2vh;padding:2vh;overflow:hidden;display:flex;flex-direction:column;gap:1.2vh}
 .line h2,.wall h2{font-size:1.7vh}
-.step{display:flex;align-items:center;gap:1.4vh;background:#173d28;border:.3vh solid var(--line);border-radius:1.6vh;padding:1.3vh 1.4vh}
+.step{display:flex;align-items:center;gap:1.4vh;background:var(--well);border:.3vh solid var(--line);border-radius:1.6vh;padding:1.3vh 1.4vh}
 .step.on-stage{border-color:var(--gold);padding:1.8vh 1.4vh}
 .step-n{font-size:3.4vh;width:4.4vh;height:4.4vh;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;flex:none}
 .step.on-stage .step-n{background:var(--gold);color:#1a1300}
 .step .who{min-width:0}
 .step .what{font-size:1.5vh;line-height:1.3}
 .step.on-stage .what{color:var(--gold)}
-.step .n{font-size:3vh;font-weight:900;line-height:1.1;overflow-wrap:anywhere}
-.step.on-stage .n{font-size:3.8vh}
+.step .n{font-family:Bungee,Impact,sans-serif;font-size:2.7vh;line-height:1.1;overflow-wrap:anywhere}
+.step.on-stage .n{font-size:3.4vh}
 .step .n.nobody{color:var(--muted);font-weight:500;font-size:2.2vh}
 .step.on-stage .face{border-color:var(--gold)}
 .queue{display:flex;flex-direction:column;gap:.9vh;overflow:hidden}
@@ -117,7 +147,7 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .gift{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:1.6vh;overflow:hidden;min-height:0;animation:pop .4s cubic-bezier(.2,.9,.3,1.3)}
 .gift>img{width:100%;height:100%;object-fit:cover;display:block}
 .gift .tagn{position:absolute;top:1vh;left:1vh;background:rgba(0,0,0,.72);border-radius:1vh;padding:.3vh 1.2vh;font-size:2.4vh}
-.gift .holder{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:1vh;padding:3vh 1.2vh 1vh;background:linear-gradient(transparent,rgba(0,0,0,.88));font-weight:900;font-size:2.4vh}
+.gift .holder{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:1vh;padding:3vh 1.2vh 1vh;background:linear-gradient(transparent,rgba(0,0,0,.9));font-family:Bungee,Impact,sans-serif;font-size:2.4vh;text-shadow:0 .25vh 0 rgba(0,0,0,.7)}
 .gift .holder .face{width:5.4vh;border-color:#fff}
 .gift .holder span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:3vh;border:.3vh dashed var(--line);border-radius:2vh}
@@ -129,20 +159,28 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 /* duel */
 .duel{flex:1;display:flex;flex-direction:column;gap:1.4vh;min-height:0}
 .versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:2vw;flex:none}
-.side{display:flex;align-items:center;gap:2vh;background:var(--panel);border:.3vh solid var(--line);border-radius:2vh;padding:2vh;position:relative;min-width:0}
+.side{display:flex;align-items:center;gap:2vh;background:var(--panel);border:.3vh solid var(--line);border-radius:2vh;padding:1.6vh 2vh;position:relative;min-width:0}
 .side.owner{flex-direction:row-reverse;text-align:right}
 .side.stealer{border-color:var(--red)} .side.owner{border-color:var(--blue)}
 .side.won{box-shadow:0 0 0 .5vh var(--gold),0 0 6vh rgba(255,210,63,.45);border-color:var(--gold)}
 .side.out{opacity:.4}
-.side .face{width:13vh;border-color:#fff}
+.side .face{width:11vh;border-color:#fff}
 .side .who{min-width:0;flex:1}
 .side .role{font-size:1.6vh}
-.side .nm{font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:6vh;line-height:1;overflow-wrap:anywhere}
-.side .mark{font-size:2.6vh;font-weight:900;margin-top:.6vh;color:var(--gold);min-height:3.2vh}
-.prize{text-align:center}
-.prize img{width:15vh;height:15vh;object-fit:cover;border-radius:1.6vh;border:.4vh solid var(--gold);display:block;margin:0 auto .6vh}
-.prize .display{font-size:2.6vh}
-.prize .bets{font-size:1.8vh;font-weight:900;color:var(--gold);margin-top:.6vh}
+.side .nm{display:inline-block;max-width:100%;font-family:Bungee,Impact,sans-serif;font-size:4.8vh;line-height:1.05;color:#fff8ea;overflow-wrap:anywhere;
+  background:rgba(0,0,0,.42);border-radius:1.2vh;padding:.5vh 1.6vh .3vh;box-shadow:inset 0 0 0 .25vh rgba(231,184,79,.55);text-shadow:0 .35vh 0 rgba(0,0,0,.55)}
+.side .role{margin-bottom:.5vh}
+.side .mark{font-size:2.6vh;font-weight:900;margin-top:.6vh;color:var(--gold)}
+.side .mark:empty{display:none}
+.prize{text-align:center;position:relative;padding:1.6vh 1.6vh 1.2vh;max-width:24vw}
+.prize::before{content:'';position:absolute;inset:-4vh -3vh;background:radial-gradient(closest-side,rgba(239,199,104,.22),transparent);z-index:-1}
+.prize .present{position:relative;width:17vh;margin:0 auto 1.2vh}
+.prize img{width:17vh;height:17vh;object-fit:cover;border-radius:1.2vh;display:block;
+  box-shadow:0 0 0 .35vh #e7b84f,0 0 0 .8vh #3a1622,0 0 0 1vh rgba(231,184,79,.55),0 1.4vh 3vh rgba(0,0,0,.6)}
+.prize .present::after{content:'';position:absolute;left:50%;top:-2.2vh;width:7vh;height:4vh;transform:translateX(-50%);background:center/contain no-repeat;
+  background-image:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 70 40%22%3E%3Cpath d=%22M35 22C14 2 2 14 10 24 18 32 30 26 35 22ZM35 22C56 2 68 14 60 24 52 32 40 26 35 22Z%22 fill=%22%23c8243f%22 stroke=%22%237a1020%22 stroke-width=%222%22/%3E%3Ccircle cx=%2235%22 cy=%2223%22 r=%226%22 fill=%22%23e7b84f%22/%3E%3C/svg%3E')}
+.prize .display{font:900 2.7vh/1.15 'Cinzel Decorative',Georgia,serif;color:#f5d98f;letter-spacing:.02em;margin:0 auto;text-shadow:0 .3vh 0 rgba(0,0,0,.5)}
+.prize .bets{display:inline-block;font-size:1.7vh;font-weight:900;color:var(--gold);margin-top:1vh;padding:.5vh 1.4vh;border:.2vh solid rgba(231,184,79,.6);border-radius:99px;background:rgba(0,0,0,.3)}
 .side .backers{font-size:1.9vh;font-weight:700;color:var(--muted);margin-top:.5vh}
 .board{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:2vh;padding:2.4vh 3vw;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;text-align:center;gap:1.4vh;min-height:0}
 .board .kind{font-size:2vh}
@@ -151,7 +189,7 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .board .text b{color:var(--ink)}
 .gold{color:var(--gold)}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:1.6vh;width:min(80vw,140vh)}
-.choice{background:#173d28;border:.3vh solid var(--line);border-radius:1.4vh;padding:1.1vh;font-size:3vh;font-weight:900}
+.choice{background:var(--well);border:.3vh solid var(--line);border-radius:1.4vh;padding:1.1vh;font-size:3vh;font-weight:900}
 .choice.right{background:var(--green);border-color:var(--green);color:#03170b}
 .question{font-size:4.6vh;font-weight:900;line-height:1.1}
 .pips{display:inline-flex;gap:.8vh;vertical-align:middle}
@@ -167,7 +205,7 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .countup .number{font-family:Anton,Impact,sans-serif;font-size:8vh;line-height:1;font-variant-numeric:tabular-nums}
 .countup .number small{font-size:4vh;color:var(--muted);margin-left:1vh}
 .countup.stopped .number{color:var(--gold);animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
-.track{position:relative;width:76%;height:2.6vh;margin:8.8vh 0;background:#173d28;border:.3vh solid var(--line);border-radius:99px}
+.track{position:relative;width:76%;height:2.6vh;margin:8.8vh 0;background:var(--well);border:.3vh solid var(--line);border-radius:99px}
 .track .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:linear-gradient(90deg,#e0233f,var(--gold))}
 .track .zero{position:absolute;left:0;top:calc(100% + 1vh);font-size:1.6vh}
 .flag{position:absolute;left:0;transform:translateX(-50%);display:flex;align-items:center;gap:1vh;white-space:nowrap;background:var(--panel);border:.3vh solid var(--line);border-radius:1.4vh;padding:.7vh 1.4vh .7vh .7vh;font-weight:900;font-size:2.6vh;transition:box-shadow .3s,opacity .5s,transform .3s}
@@ -183,6 +221,29 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 .flag.beaten{opacity:.4}
 .countup .outcome{min-height:4vh}
 .board:has(.countup){gap:1vh;padding-top:2vh;padding-bottom:2vh}
+
+/* picking the duel: an advent calendar of doors, and the picked one opening over everything */
+.calendar{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,minmax(0,1fr));flex:0 1 28vh;min-height:0;gap:1.2vh;width:min(90vw,150vh);margin:.4vh 0}
+.door{position:relative;border-radius:1.4vh;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:1.4vh;padding:0 1.6vh;
+  background:linear-gradient(160deg,#8e1a35,#4c0c1c);box-shadow:inset 0 0 0 .35vh rgba(231,184,79,.85),0 .6vh 1.6vh rgba(0,0,0,.35)}
+.door.plum{background:linear-gradient(160deg,#5b2a66,#2b1033)}
+.door::after{content:'';position:absolute;inset:.9vh;border:.25vh dashed rgba(231,184,79,.4);border-radius:1vh;pointer-events:none}
+.door-n{flex:none;min-width:3.4vh;font:900 3.4vh/1 'Cinzel Decorative',Georgia,serif;color:var(--gold);text-shadow:0 .3vh 0 rgba(0,0,0,.4)}
+.door-icon{flex:none;font-size:4.4vh;line-height:1}
+.door-title{font:900 2.4vh/1.1 Rubik,system-ui,sans-serif;color:#fff;text-align:left;text-shadow:0 .25vh .4vh rgba(0,0,0,.6)}
+.door.locked{filter:grayscale(.85);opacity:.55}
+.door-lock{position:absolute;right:1.2vh;bottom:.7vh;font-size:1.6vh;font-weight:700;color:#fff}
+.reveal{position:fixed;inset:0;z-index:420;display:flex;align-items:center;justify-content:center;background:rgba(5,4,14,.6);animation:reveal-fade 2.8s ease forwards;pointer-events:none}
+.reveal-box{position:relative;width:48vh;height:48vh;perspective:120vh}
+.reveal-inside{position:absolute;inset:0;border-radius:2.4vh;background:radial-gradient(circle,#fff6d6,var(--gold));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;box-shadow:0 0 14vh rgba(231,184,79,.75)}
+.reveal-inside .door-icon{font-size:17vh}
+.reveal-inside .door-title{font-size:4.6vh;color:#3a0a12}
+.reveal-door{position:absolute;inset:0;border-radius:2.4vh;transform-origin:left center;background:linear-gradient(160deg,#a3162f,#6d0c1d);box-shadow:inset 0 0 0 .7vh var(--gold);
+  animation:door-open 1.1s .45s cubic-bezier(.5,0,.3,1) forwards}
+.reveal-door.plum{background:linear-gradient(160deg,#5b2a66,#2b1033)}
+.reveal-door .door-n{top:50%;left:50%;transform:translate(-50%,-50%);font-size:18vh}
+@keyframes door-open{to{transform:rotateY(-112deg);box-shadow:inset 0 0 0 .7vh var(--gold),-4vh 0 6vh rgba(0,0,0,.5)}}
+@keyframes reveal-fade{0%{opacity:0}8%,84%{opacity:1}100%{opacity:0}}
 
 /* final */
 .final{flex:1;display:grid;gap:1.6vh;grid-template-columns:repeat(var(--cols),1fr);grid-auto-rows:1fr;min-height:0}
@@ -207,15 +268,116 @@ span.face{display:inline-flex;align-items:center;justify-content:center;font-wei
 </style>
 </head>
 <body>
+<div id="garland"></div>
 <div id="root"></div>
 <div id="unlock"><div class="display">Kör igång showen</div><p>Klicka var som helst för att slå på ljudet. Tryck F för helskärm.</p><p id="awakeHint" hidden></p><p id="voiceHint"></p></div>
 <div id="stage"></div>
 <script src="/static/challenger.js"></script>
 <script src="/static/narrator.js"></script>
 <script src="/static/memento.js"></script>
+<script>if (location.search.includes('fitcheck')) document.write('<script src="/static/fitcheck.js"><\/script>');</script>
 <script>
 (() => {
 const root = document.getElementById('root');
+/* Glass baubles with gold glitter, in burgundy, plum, mocha and smoke: drawn once as SVG, hung from a pine
+   garland on either side of the sign. Nothing hangs behind the sign, so nothing seems to float. */
+const BAUBLE_GLASS = [
+  ['#d2546d', '#7a1a33', '#2c0812'],   // burgundy
+  ['#a86bb0', '#56255f', '#1d0a22'],   // plum
+  ['#c49a78', '#6b4633', '#241510'],   // mocha
+  ['#d9c6cf', '#806a76', '#2f2229'],   // smoke
+];
+function baubleSvg([light, mid, dark], ribbed){
+  const glitter = 'fill="none" stroke="#f0cf78" stroke-width="2" stroke-linecap="round" stroke-dasharray=".1 2.6"';
+  const pattern = ribbed
+    ? `<pattern id="p" width="12" height="100" patternUnits="userSpaceOnUse"><path d="M6 0V100" ${glitter}/></pattern>`
+    : `<pattern id="p" width="20" height="22" patternUnits="userSpaceOnUse"><path d="M10 0L20 11L10 22L0 11Z" ${glitter}/><circle cx="10" cy="11" r="1.6" fill="#f0cf78" opacity=".55"/></pattern>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 112"><defs>
+    <radialGradient id="g" cx="36%" cy="38%" r="72%"><stop offset="0" stop-color="${light}"/><stop offset=".5" stop-color="${mid}"/><stop offset="1" stop-color="${dark}"/></radialGradient>
+    <radialGradient id="r" cx="50%" cy="50%" r="50%"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+    <linearGradient id="c" x1="0" x2="1"><stop offset="0" stop-color="#8f8a86"/><stop offset=".45" stop-color="#f4f1ec"/><stop offset="1" stop-color="#77716c"/></linearGradient>
+    <clipPath id="k"><circle cx="50" cy="62" r="46"/></clipPath>${pattern}</defs>
+    <circle cx="50" cy="62" r="46" fill="url(#g)"/>
+    <g clip-path="url(#k)" opacity=".95"><rect x="0" y="14" width="100" height="98" fill="url(#p)" transform="translate(50 62) scale(1.15 1) translate(-50 -62)"/></g>
+    <circle cx="50" cy="62" r="46" fill="url(#r)"/>
+    <ellipse cx="34" cy="40" rx="13" ry="8" fill="#fff" opacity=".28" transform="rotate(-30 34 40)"/>
+    <rect x="40" y="9" width="20" height="10" rx="2" fill="url(#c)"/><path d="M43 9V19M47 9V19M51 9V19M55 9V19" stroke="#6d6863" stroke-width=".8" opacity=".6"/>
+    <circle cx="50" cy="7" r="3" fill="none" stroke="#d9b45a" stroke-width="1.4"/></svg>`;
+  return svgUrl(svg);
+}
+/* single quotes: the url goes into a style="" attribute, and encodeURIComponent leaves ' alone, so none may be in the svg */
+const svgUrl = svg => `url('data:image/svg+xml,${encodeURIComponent(svg)}')`;
+/* The garland is drawn for the window's own shape: 1 unit is 0.1vh, so needles keep their size on any screen.
+   Even swags, so a bow sits in the middle over the title; baubles hang from the outer swags only. */
+const GARLAND_HEIGHT = 140;
+function garlandSvg(width, rng){
+  const greens = ['#123020', '#1a4228', '#245733', '#30703f', '#43884c', '#5fa463'];
+  const top = 18;
+  const swags = garlandSwags(width);
+  const span = width / swags;
+  const along = (i, t) => [i * span + t * span, top + 4 * (1 - t) * t * swagDip(i, swags)];   // a quadratic swag
+  const needle = (x, y, reach) => {
+    const angle = rng() * Math.PI * 2, length = reach * (.55 + rng() * .5);
+    return `<path d="M${(x + (rng() - .5) * 8).toFixed(1)} ${(y + (rng() - .5) * 8).toFixed(1)}l${(Math.cos(angle) * length).toFixed(1)} ${(Math.sin(angle) * length).toFixed(1)}" stroke="${greens[Math.floor(rng() * greens.length)]}"/>`;
+  };
+  const back = [], front = [], extras = [], lights = [];
+  for (let x = 0; x <= width; x += 4) for (let k = 0; k < 4; k++) back.push(needle(x, 4 + rng() * 12, 24));
+  for (let i = 0; i < swags; i++) {
+    for (let t = 0; t <= 1; t += 1 / 110) {
+      const [x, y] = along(i, t);
+      for (let k = 0; k < 6; k++) back.push(needle(x, y, 36));
+      for (let k = 0; k < 4; k++) front.push(needle(x, y, 26));
+    }
+    for (const t of [.22, .64]) {   // pine cones
+      const [x, y] = along(i, t + rng() * .1), turn = (rng() - .5) * 60;
+      extras.push(`<g transform="translate(${x.toFixed(1)} ${(y + 6).toFixed(1)}) rotate(${turn.toFixed(0)})">
+        <ellipse rx="10" ry="15" fill="#5a3a22"/><path d="M-8 -9q8 5 16 0M-10 -3q10 5 20 0M-10 3q10 5 20 0M-8 9q8 4 16 0" stroke="#9a6c43" stroke-width="2" fill="none"/></g>`);
+    }
+    for (const t of [.4, .82]) {   // small glass baubles tucked into the fir
+      const [x, y] = along(i, t), r = 6 + rng() * 3;
+      const [light, mid] = BAUBLE_GLASS[Math.floor(rng() * BAUBLE_GLASS.length)];
+      extras.push(`<circle cx="${x.toFixed(1)}" cy="${(y + 4).toFixed(1)}" r="${r.toFixed(1)}" fill="${mid}"/><circle cx="${(x - r / 3).toFixed(1)}" cy="${(y + 4 - r / 3).toFixed(1)}" r="${(r / 3).toFixed(1)}" fill="${light}" opacity=".7"/>`);
+    }
+    for (let t = .06; t < 1; t += .1) {   // warm lights along the swag
+      const [x, y] = along(i, t + (rng() - .5) * .04);
+      lights.push(`<circle class="glow" cx="${x.toFixed(1)}" cy="${(y + (rng() - .5) * 10).toFixed(1)}" r="2.6" fill="#ffe3a0" style="--d:${(1 + rng() * 1.4).toFixed(2)}s;animation-delay:-${(rng() * 2).toFixed(2)}s;filter:drop-shadow(0 0 4px #ffc86e)"/>`);
+    }
+  }
+  const bows = Array.from({length: swags + 1}, (_, i) => `<g transform="translate(${(i * span).toFixed(1)} ${top + 2}) scale(1.5)">
+      <path d="M0 0C-22 -18 -30 8 -6 4Z M0 0C22 -18 30 8 6 4Z" fill="#a3162f" stroke="#6d0c1d" stroke-width="1.5"/>
+      <path d="M-3 3L-12 30L-5 26L0 32ZM3 3L12 30L5 26L0 32Z" fill="#8d1326"/><circle r="5" fill="#c8243f"/></g>`);
+  return `<svg viewBox="0 0 ${width.toFixed(0)} ${GARLAND_HEIGHT}" preserveAspectRatio="xMidYMin meet">
+    <g stroke-width="2.2" stroke-linecap="round">${back.join('')}</g>${extras.join('')}<g stroke-width="2" stroke-linecap="round">${front.join('')}</g>${lights.join('')}${bows.join('')}</svg>`;
+}
+const garlandSwags = width => Math.max(4, 2 * Math.round(width / 900));
+/* the swags either side of the title hang shallow, so they frame it rather than run into it */
+const swagDip = (i, swags) => [swags / 2 - 1, swags / 2].includes(i) ? 16 : 46;
+function hangTheGarland(){
+  const width = 1000 * innerWidth / innerHeight;
+  let seed = 11;
+  const rng = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const looks = BAUBLE_GLASS.flatMap(glass => [baubleSvg(glass, false), baubleSvg(glass, true)]);
+  const swags = garlandSwags(width);
+  const middleSwags = [swags / 2 - 1, swags / 2];   // either side of the title
+  const baubles = [];
+  for (let i = 0; i < swags; i++) {
+    const overTheJoinCode = i === swags - 1;   // the QR code and its words sit under the last swag
+    if (middleSwags.includes(i) || overTheJoinCode) continue;
+    for (const [t, string, size] of [[.5, 1.6, 4.6], [.3, 3.4, 3.6], [.72, 2.4, 3.9]]) {
+      const n = baubles.length, glitterEvery = 4 + (n * 7 % 5);
+      const hangsAt = (18 + 4 * (1 - t) * t * swagDip(i, swags) + 14) / 10;   // vh: the swag's height there, a little into the fir
+      baubles.push(`<span class="bauble" style="left:${((i + t) / swags * 100).toFixed(2)}%;--top:${hangsAt.toFixed(2)}vh;--len:${string}vh;--s:${size}vh;--d:${3 + (n % 5) * .6}s;--g:${glitterEvery}s;animation-delay:-${(n % 7) * .5}s">
+        <i style="background-image:${looks[(n * 3) % looks.length]}"></i><b style="--sx:${20 + (n * 13) % 50}%;--sy:${18 + (n * 11) % 45}%;animation-delay:-${(n * 1.3) % glitterEvery}s"></b></span>`);
+    }
+  }
+  document.getElementById('garland').innerHTML = baubles.join('') + garlandSvg(width, rng);
+}
+hangTheGarland();
+let garlandWidth = innerWidth / innerHeight;
+addEventListener('resize', () => {
+  const shapeChanged = Math.abs(innerWidth / innerHeight - garlandWidth) > .02;
+  if (shapeChanged) { garlandWidth = innerWidth / innerHeight; hangTheGarland(); }
+});
 let view = null, previous = null, clockOffset = 0, playUrl = location.origin + '/play';
 let takeoverPlayedFor = null;   // steal id: each takeover plays once, also across re-renders
 
@@ -250,6 +412,8 @@ const face = (p, style = '') => p && p.selfie
   ? `<img class="face" style="${style}" src="${photo(esc(p.selfie))}" alt="">`
   : `<span class="face" style="${style}">${esc((p?.name ?? '?').slice(0, 1).toUpperCase())}</span>`;
 /* a grid that fills the space: as square as the count allows on a wide screen */
+/* the gift's nickname, from the server; "Paket 3" for a gift it has not named */
+const giftName = n => (view.gifts.find(g => g.number === n) || {}).name || `Paket ${n}`;
 const columnsFor = count => Math.max(1, Math.ceil(Math.sqrt(count * 1.9)));
 
 /* ---------------- screens ---------------- */
@@ -273,7 +437,7 @@ function powerBanner(){
   if (!isFresh) return '';
   clearTimeout(powerBannerEnd);
   powerBannerEnd = setTimeout(render, (used.at + POWER_BANNER_SECONDS - serverNow()) * 1000 + 100);
-  const detail = used.kind === 'freeze' ? `Paket ${used.target} är fryst i två stölder`
+  const detail = used.kind === 'freeze' ? `”${esc(giftName(used.target))}” är fryst i två stölder`
     : used.kind === 'swap' && used.target ? `${used.target.map(id => esc(nameOf(id))).join(' och ')} byter paket. Ingen frågade dem.`
     : used.kind === 'shuffle' ? 'Alla paket byter ägare! Precis som en vanlig julafton.'
     : used.kind === 'shield' ? 'Stölden studsar! Pinsamt.'
@@ -286,17 +450,19 @@ function powerBanner(){
 }
 
 function header(){
-  let status = '';
-  if (view.phase === 'lobby') status = `<b>${view.players.length}</b> med i spelet`;
-  else if (view.phase === 'ended') status = `Tack för att ni spelade! ${pickOne(QUIPS.finale, view.gifts.length)}`;
-  else if (view.steal) status = `<b>STÖLD</b> · paket ${view.steal.gift}`;
-  else if (view.phase === 'last_call') status = `<span class="lastcall">SISTA CHANSEN ATT STJÄLA</span><br><span style="font-size:2vh">${stillStealing()}</span>`;
-  else if (view.turn === null) status = 'Alla paket är öppnade';
-  else status = `Paket <b>${view.gifts.length + 1}</b> på väg`;
+  /* what is going on, on a ribbon under the title; the detail, if any, in the corner */
+  let ribbon = '', status = '';
+  if (view.phase === 'lobby') ribbon = `<b>${view.players.length}</b> med i spelet`;
+  else if (view.phase === 'ended') { ribbon = 'Tack för att ni spelade!'; status = pickOne(QUIPS.finale, view.gifts.length); }
+  else if (view.steal) ribbon = `<b>Stöld!</b> ${esc(giftName(view.steal.gift))}`;
+  else if (view.phase === 'last_call') { ribbon = '<span class="lastcall">Sista chansen att stjäla</span>'; status = `<span style="font-size:2vh">${stillStealing()}</span>`; }
+  else if (view.turn === null) ribbon = 'Alla paket är öppnade';
+  else ribbon = `Paket <b>${view.gifts.length + 1}</b> på väg`;
   const lobbyShowsItLarge = view.phase === 'lobby';
   const backIn = lobbyShowsItLarge ? '' : `<div class="back-in"><div class="mono">Tappat sidan?<br>Skanna för att komma in igen</div>
     <img src="/qr?text=${encodeURIComponent(playUrl)}" alt="QR-kod för att gå med"></div>`;
-  return `<header><h1 class="display">Secret <span>Santa</span></h1><div class="status">${status}</div>${backIn}</header>`;
+  return `<header><div class="status">${status}</div>
+    <div class="title"><h1>Secret <span>Santa</span></h1>${ribbon ? `<div class="ribbon">${ribbon}</div>` : ''}</div>${backIn || '<div></div>'}</header>`;
 }
 
 const stealsLeft = p => p.steal_attempts_left || 0;
@@ -355,7 +521,7 @@ function lastSteal(){
   const last = view.last_steal;
   if (!last) return '';
   const what = last.shielded ? `studsade på <b>${esc(genitive(nameOf(last.owner)))}</b> sköld 🛡️`
-    : last.stealer_won ? `tog paket ${last.gift} från <b>${esc(nameOf(last.owner))}</b>. God jul på dig, ${esc(nameOf(last.owner))}` : `försökte ta paket ${last.gift} från <b>${esc(nameOf(last.owner))}</b>. ${pickOne(QUIPS.triedSteal, last.id)}`;
+    : last.stealer_won ? `tog ”${esc(giftName(last.gift))}” från <b>${esc(nameOf(last.owner))}</b>. God jul på dig, ${esc(nameOf(last.owner))}` : `försökte ta ”${esc(giftName(last.gift))}” från <b>${esc(nameOf(last.owner))}</b>. ${pickOne(QUIPS.triedSteal, last.id)}`;
   return `<div class="ticker">Senaste stölden: <b>${esc(nameOf(last.stealer))}</b> ${what}</div>`;
 }
 
@@ -400,11 +566,11 @@ function duel(){
     if (finished) classes.push(d.winner === id ? 'won' : 'out');
     return `<div class="${classes.join(' ')}">${face(player(id), 'width:16vh')}<div class="who">
       <div class="role mono">${role === 'stealer' ? 'Utmanare' : 'Försvarare'}</div>
-      <div class="nm">${esc(nameOf(id))}</div><div class="mark">${mark(s, d, id)}</div>${backers(s, id)}${d ? '' : personaCard(player(id))}</div></div>`;
+      <div class="nm">${esc(nameOf(id))}</div><div class="mark">${mark(s, d, id)}</div>${backers(s, id)}${d ? '' : personaCard(player(id), s.id)}</div></div>`;
   };
   return `<div class="duel">
     <div class="versus">${side(s.stealer, 'stealer')}
-      <div class="prize"><img src="${photo(esc(g?.photo))}" alt=""><div class="display">Paket ${s.gift}</div>${betsSoFar(s)}</div>
+      <div class="prize"><div class="present"><img src="${photo(esc(g?.photo))}" alt=""></div><div class="display">${esc(giftName(s.gift))}</div>${betsSoFar(s)}</div>
       ${side(s.owner, 'owner')}</div>
     <div class="board">${board(s, d)}</div></div>`;
 }
@@ -433,20 +599,69 @@ const DUELS = {
 };
 const RPS = {sten: '✊', sax: '✌️', 'påse': '✋'};
 
+/* The duels as an advent calendar. The phones number their doors the same way, so the room can say "lucka 3". */
+const CALENDAR = [
+  ['trivia', '🧠', 'Trivia'], ['nintendo', '🎮', 'Nintendo'], ['makeup_and_series', '💄', 'Smink & serier'],
+  ['about_us', '👪', 'Känner du familjen?'], ['maths', '➗', 'Matte'], ['guesstimate', '🔢', 'Gissa siffran'],
+  ['reaction', '⚡', 'Reaktion'], ['rps', '✊', 'Sten, sax, påse'], ['fifty_fifty', '⚖️', '50/50'], ['stage', '🎭', 'Scen'],
+];
+const doorsOffered = () => CALENDAR.filter(([key]) => key !== 'about_us' || view.about_us_questions > 0);
+const doorColour = index => index % 2 ? 'plum' : 'red';
+function calendar(picker){
+  const tooEasy = (picker && picker.persona && picker.persona.cant_pick) || [];
+  return `<div class="calendar">${doorsOffered().map(([key, icon, title], i) => {
+    const isTooEasy = tooEasy.includes(key);
+    return `<div class="door ${doorColour(i)} ${isTooEasy ? 'locked' : ''}"><span class="door-n">${i + 1}</span>
+      <span class="door-icon">${icon}</span><span class="door-title">${title}</span>
+      ${isTooEasy ? `<span class="door-lock">För lätt för ${esc(picker.name)}</span>` : ''}</div>`;
+  }).join('')}</div>`;
+}
+/* the picked door opens over everything for a moment, before the duel's first round */
+function openTheDoor(category){
+  const offered = doorsOffered();
+  const index = offered.findIndex(([key]) => key === category);
+  if (index < 0) return;
+  const [, icon, title] = offered[index];
+  const reveal = document.createElement('div');
+  reveal.className = 'reveal';
+  reveal.innerHTML = `<div class="reveal-box"><div class="reveal-inside"><span class="door-icon">${icon}</span><span class="door-title">${title}</span></div>
+    <div class="reveal-door ${doorColour(index)}"><span class="door-n">${index + 1}</span></div></div>`;
+  document.body.appendChild(reveal);
+  Challenger.fx.glass(.5);
+  reveal.addEventListener('animationend', e => { if (e.target === reveal) reveal.remove(); });
+}
+
 /* the line under each duelist's name: the rounds won */
-/* Who they are, from personas.json, while the duel is being picked: the tagline first, then a sentence the way
-   the family would say it. No job title: everyone in the room knows what everyone does. */
-const asWords = items => {
-  const lowered = items.map(item => item.charAt(0).toLowerCase() + item.slice(1));
-  return lowered.length > 1 ? `${lowered.slice(0, -1).join(', ')} och ${lowered[lowered.length - 1]}` : lowered.join('');
-};
-function personaCard(p){
-  const persona = p && p.persona;
-  if (!persona) return '';
-  const strengths = persona.good_at && persona.good_at.length ? `Grym på ${esc(asWords(persona.good_at))}.` : '';
-  const weaknesses = persona.bad_at && persona.bad_at.length ? `Sämst på ${esc(asWords(persona.bad_at))}.` : '';
-  return `<div class="persona">${persona.tagline ? `<div class="tagline">”${esc(persona.tagline)}”</div>` : ''}
-    <div class="sentence">${[strengths, weaknesses].filter(Boolean).join(' ')}</div></div>`;
+/* Who they are while the duel is being picked: three facts, the way a TV show introduces its contestants.
+   Each duel draws three of the person's facts from personas.json, avoiding the three shown at their last duel,
+   and keeps them for as long as that duel is being picked. Without facts, "grym på" and "sämst på" stand in. */
+const FACTS_SHOWN = 3;
+const factsOnScreen = {};     // "steal-player" -> the facts drawn for that duel
+const factsLastShown = {};    // player id -> the facts of their last duel, avoided next time
+const lowerFirst = text => text.charAt(0).toLowerCase() + text.slice(1);
+function shuffled(items){
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [copy[i], copy[j]] = [copy[j], copy[i]]; }
+  return copy;
+}
+function factsFor(p, stealId){
+  const key = `${stealId}-${p.id}`;
+  if (factsOnScreen[key]) return factsOnScreen[key];
+  const persona = p.persona;
+  const own = persona.facts || [];
+  const standIns = [...(persona.good_at || []).map(x => `Grym på ${lowerFirst(x)}`), ...(persona.bad_at || []).map(x => `Sämst på ${lowerFirst(x)}`)];
+  const pool = own.length >= FACTS_SHOWN ? own : [...own, ...standIns];
+  const notShownLastTime = pool.filter(fact => !(factsLastShown[p.id] || []).includes(fact));
+  const drawFrom = notShownLastTime.length >= FACTS_SHOWN ? notShownLastTime : pool;
+  const drawn = shuffled(drawFrom).slice(0, FACTS_SHOWN);
+  factsOnScreen[key] = drawn;
+  factsLastShown[p.id] = drawn;
+  return drawn;
+}
+function personaCard(p, stealId){
+  if (!p || !p.persona) return '';
+  const facts = factsFor(p, stealId);
+  return facts.length ? `<ul class="persona">${facts.map(fact => `<li>${esc(fact)}</li>`).join('')}</ul>` : '';
 }
 
 function mark(s, d, id){
@@ -518,14 +733,14 @@ function candyCane(s){
 function question(s, d){
   if (!d) return `<div class="kind mono">${s.picker === s.stealer ? '🎯 Utmanarens val' : 'Försvararen väljer'}</div>
     <div class="headline display">${esc(nameOf(s.picker))} väljer duell</div>
-    <div class="text"><b>Trivia · Nintendo · Smink & serier · ${view.about_us_questions ? 'Känner du familjen? · ' : ''}Matte · Gissa siffran · Reaktion · Sten-sax-påse · 50/50 · Scen</b></div>
+    ${calendar(player(s.picker))}
     <div class="text">Välj på mobilen. ${pickOne(QUIPS.pickHint, s.id)}</div>`;
   if (duelIsShownAsFinished(d)) {
     const stealerWon = d.winner === s.stealer;
     const votes = d.kind === 'stage' && d.votes ? voteCount(s, d.votes) : '';
     return `<div class="kind mono">${stealerWon ? 'Stölden lyckades' : 'Stölden avvärjd'}</div>
       <div class="headline display gold">${esc(nameOf(d.winner))} vinner</div>${votes}
-      <div class="text">${stealerWon ? `Paket ${s.gift} byter ägare. ${pickOne(QUIPS.stealWon, s.id)}` : `<b>${esc(nameOf(s.owner))}</b> behåller paket ${s.gift}. ${pickOne(QUIPS.stealDefended, s.id)}`}</div>
+      <div class="text">${stealerWon ? `”${esc(giftName(s.gift))}” byter ägare. ${pickOne(QUIPS.stealWon, s.id)}` : `<b>${esc(nameOf(s.owner))}</b> behåller ”${esc(giftName(s.gift))}”. ${pickOne(QUIPS.stealDefended, s.id)}`}</div>
       ${candyCane(s)}`;
   }
   const [title, how] = DUELS[d.kind === 'quiz' ? d.subject : d.kind];
@@ -707,14 +922,15 @@ function narrate(now, before){
   if (!before) return;   // a page that just opened has missed the moment
   if (before.phase === 'lobby' && now.phase !== 'lobby') Narrator.say('gameStarts');
   const unwrapped = now.gifts.find(g => !before.gifts.some(earlier => earlier.number === g.number));
-  if (unwrapped) Narrator.say('unwrapped', {name: nameOf(unwrapped.holder), gift: unwrapped.number});
+  if (unwrapped) Narrator.say('unwrapped', {name: nameOf(unwrapped.holder), gift: giftName(unwrapped.number)});
   const s = now.steal, sameStealBefore = before.steal && s && before.steal.id === s.id ? before.steal : null;
   if (s && !sameStealBefore) Narrator.say('stealStarts', {stealer: nameOf(s.stealer), owner: nameOf(s.owner)}, (s.takeover_ends_at - serverNow()) * 1000 + 400);
   const duelWasJustPicked = s && s.duel && s.duel.kind && !(sameStealBefore && sameStealBefore.duel);
+  if (duelWasJustPicked) openTheDoor(s.duel.kind === 'quiz' ? s.duel.subject : s.duel.kind);
   if (duelWasJustPicked) Narrator.sayDuel(s.duel.kind === 'quiz' ? s.duel.subject : s.duel.kind, {picker: nameOf(s.picker)});
   if (s && s.duel && duelIsShownAsFinished(s.duel)) narrateResult(s);
   const justLocked = now.gifts.find(g => isLocked(g) && !isLocked(before.gifts.find(earlier => earlier.number === g.number) || {}));
-  if (justLocked) Narrator.say('locked', {gift: justLocked.number, holder: nameOf(justLocked.holder)});
+  if (justLocked) Narrator.say('locked', {gift: giftName(justLocked.number), holder: nameOf(justLocked.holder)});
   const powerWasJustUsed = now.last_power && (!before.last_power || before.last_power.id !== now.last_power.id);
   if (powerWasJustUsed) Narrator.say('power', {name: nameOf(now.last_power.player), power: now.last_power.title});
   if (before.phase !== 'last_call' && now.phase === 'last_call') Narrator.say('lastCall');
@@ -806,7 +1022,13 @@ if (!browserCanKeepScreenAwake) {
 }
 document.addEventListener('visibilitychange', keepScreenAwake);
 keepScreenAwake();
-unlock.addEventListener('click', () => { Challenger.unlock(); keepScreenAwake(); unlock.classList.add('gone'); });
+unlock.addEventListener('click', () => {
+  Challenger.unlock();
+  Challenger.fx.sting(0, 131);   // a chime, so whoever clicked hears at once that the sound works
+  Narrator.wakeUp();
+  keepScreenAwake();
+  unlock.classList.add('gone');
+});
 const voiceHint = document.getElementById('voiceHint');
 const showVoiceStatus = () => { voiceHint.textContent = Narrator.status().text; };
 Narrator.onChange(showVoiceStatus);

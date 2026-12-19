@@ -14,13 +14,17 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from game import awards, bets, duel, powers, rounds, rules
+from game import awards, bets, duel, gift_names, powers, rounds, rules
 
 State = dict[str, Any]
 
 
 def host_view(state: State) -> State:
     return copy.deepcopy(state)
+
+
+def _public_gift(state: State, gift: dict[str, Any]) -> dict[str, Any]:
+    return {**copy.deepcopy(gift), "name": gift_names.name_of(state, gift["number"])}
 
 
 def public_view(state: State) -> dict[str, Any]:
@@ -30,7 +34,7 @@ def public_view(state: State) -> dict[str, Any]:
         "turn": rules.who_is_up(state),
         "line": list(state["line"]),
         "players": [_public_player(player) for player in in_arrival_order],
-        "gifts": copy.deepcopy(sorted(state["gifts"].values(), key=lambda gift: gift["number"])),
+        "gifts": [_public_gift(state, gift) for gift in sorted(state["gifts"].values(), key=lambda gift: gift["number"])],
         "steal": _public_steal(state["steal"]),
         "last_steal": copy.deepcopy(state["last_steal"]),
         "last_power": copy.deepcopy(state.get("last_power")),

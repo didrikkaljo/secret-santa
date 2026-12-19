@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<style>
+.body{transform-origin:100px 180px;animation:dance 1.6s ease-in-out infinite alternate}
+.wave{transform-origin:128px 96px;animation:wave .5s ease-in-out infinite alternate}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 3s infinite}
+@keyframes dance{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@keyframes wave{from{transform:rotate(-30deg)}to{transform:rotate(18deg)}}
+@keyframes blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+</style>
+<rect width="200" height="200" fill="#3a1d2c"/>
+<circle cx="100" cy="100" r="92" fill="#4a2538"/>
+<g class="body" fill="#b8692c" stroke="#8e4c1c" stroke-width="2">
+<path d="M76 100 L58 150 Q56 160 66 162 L86 128 Z"/>
+<path d="M124 100 L142 150 Q144 160 134 162 L114 128 Z"/>
+<rect x="72" y="84" width="56" height="64" rx="26"/>
+<path d="M72 96 L44 112 Q36 118 42 124 L74 112 Z"/>
+<g class="wave"><path d="M128 96 L158 78 Q166 74 168 82 L130 112 Z"/></g>
+<circle cx="100" cy="62" r="28"/>
+<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">
+<path d="M88 72 Q100 82 112 72"/>
+<path d="M60 152 l8 4"/><path d="M140 152 l-8 4"/><path d="M46 114 l4 6"/><path d="M160 82 l4 4"/>
+</g>
+<circle class="eye" cx="90" cy="58" r="4" fill="#fff" stroke="none"/><circle class="eye" cx="110" cy="58" r="4" fill="#fff" stroke="none"/>
+<circle cx="100" cy="100" r="5" fill="#c8102e" stroke="none"/><circle cx="100" cy="118" r="5" fill="#2f8a4f" stroke="none"/><circle cx="100" cy="136" r="5" fill="#c8102e" stroke="none"/>
+</g>
+</svg>

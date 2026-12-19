@@ -1,7 +1,7 @@
 import json
 import random
 
-from game import duel, host_actions, public_view, rounds, rules
+from game import duel, gift_names, host_actions, public_view, rounds, rules
 from tests.helpers import BANKS, all_unwrapped, begin, start_steal
 
 
@@ -103,3 +103,11 @@ def test_when_both_are_right_the_screens_say_who_was_quicker_and_by_how_much():
     state = phone_duel.answer(state, bo, right, now=102.3)
     shown = public_view.public_view(state)["steal"]["duel"]["round"]
     assert shown["winner"] == ada and shown["right"] == sorted([ada, bo]) and shown["quicker_by"] == 1.3
+
+
+def test_every_gift_has_a_nickname_of_its_own_even_in_a_game_saved_before_nicknames():
+    state, _ = all_unwrapped(6)
+    names = [gift["name"] for gift in public_view.public_view(state)["gifts"]]
+    assert len(set(names)) == 6 and all(name in gift_names.NAMES for name in names)
+    saved_before = {key: value for key, value in state.items() if key != "gift_names"}
+    assert public_view.public_view(saved_before)["gifts"][0]["name"] == gift_names.NAMES[0]

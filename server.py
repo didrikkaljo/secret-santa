@@ -20,7 +20,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from game import live as live_game
-from game import personas, qr, store, tasks
+from game import figures, personas, qr, store, tasks
 from game.errors import RuleError
 
 ROOT = Path(__file__).parent
@@ -92,7 +92,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._print_page_error(body)
                 answer = {}
             elif path == "/api/join":
-                answer = {"token": self.live.join(body.get("name", ""), body.get("selfie"), body.get("persona"))}
+                answer = {"token": self.live.join(body.get("name", ""), body.get("selfie"), body.get("persona"), body.get("figure"))}
             elif path == "/api/rejoin":
                 answer = {"token": self.live.rejoin(str(body.get("code", "")))}
             elif path.startswith("/api/host/"):
@@ -246,6 +246,10 @@ class Handler(BaseHTTPRequestHandler):
         self._send_bytes(path.read_bytes(), CONTENT_TYPES[path.suffix])
 
     def _send_photo(self, name: str) -> None:
+        figure = figures.file_for(name)
+        if figure is not None:
+            self._send_bytes(figure.read_bytes(), "image/svg+xml", cache="max-age=3600")
+            return
         photo = store.saved_photo(self.live.photos_folder, name)
         if photo is None:
             self._send_json({"error": "Not found."}, status=404)

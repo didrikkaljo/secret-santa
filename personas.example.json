@@ -7,6 +7,12 @@
       "good_at": ["Huvudräkning", "Att vinna i Monopol"],
       "bad_at": ["Att sjunga rent"],
       "tagline": "Har ett kalkylark för julklapparna",
+      "facts": [
+        "Har ett kalkylark för julklapparna (med pivottabell)",
+        "Revisor (räknar ut dricksen innan maten har kommit)",
+        "Obesegrad i Monopol sedan 2009 (ingen vill spela längre)",
+        "Sjunger gärna (ingen har bett om det)"
+      ],
       "cant_pick": ["maths"]
     },
     {
@@ -16,6 +22,11 @@
       "good_at": ["Reaktionsspel", "Att somna i soffan"],
       "bad_at": ["Att vakna i tid"],
       "tagline": "Åt upp alla lussekatter innan lucia 2019",
+      "facts": [
+        "Åt upp alla lussekatter innan lucia 2019 (förnekar allt)",
+        "Somnar i soffan inom tio minuter (rekordet är fyra)",
+        "Snabbast reflexer i familjen (utom på morgonen)"
+      ],
       "cant_pick": ["reaction"]
     },
     {

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<style>
+.p{transform-origin:100px 186px;animation:waddle .9s ease-in-out infinite alternate}
+.flap{transform-box:fill-box;transform-origin:50% 0;animation:flap .45s ease-in-out infinite alternate}
+.flap.r{animation-delay:-.45s}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 3.2s infinite}
+@keyframes waddle{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes flap{from{transform:rotate(-8deg)}to{transform:rotate(18deg)}}
+@keyframes blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+</style>
+<rect width="200" height="200" fill="#1e2440"/>
+<circle cx="100" cy="100" r="92" fill="#263056"/>
+<g class="p">
+<ellipse cx="82" cy="184" rx="14" ry="6" fill="#f0952c"/><ellipse cx="118" cy="184" rx="14" ry="6" fill="#f0952c"/>
+<path class="flap" d="M56 104 Q38 132 46 158 Q60 140 64 116Z" fill="#1a1a24"/>
+<path class="flap r" d="M144 104 Q162 132 154 158 Q140 140 136 116Z" fill="#1a1a24"/>
+<ellipse cx="100" cy="118" rx="46" ry="66" fill="#1f1f2c"/>
+<ellipse cx="100" cy="132" rx="32" ry="48" fill="#f6f3ee"/>
+<ellipse cx="100" cy="80" rx="30" ry="26" fill="#f6f3ee"/>
+<circle class="eye" cx="88" cy="76" r="5" fill="#15151c"/><circle class="eye" cx="112" cy="76" r="5" fill="#15151c"/>
+<path d="M92 88 L108 88 L100 98Z" fill="#f0952c"/>
+<path d="M60 102 Q100 118 140 102 L140 114 Q100 130 60 114Z" fill="#c8102e"/>
+<path d="M124 112 l8 30 l-12 0 l-4 -26z" fill="#c8102e"/>
+<path d="M66 50 Q100 22 134 50 Q118 40 100 40 Q82 40 66 50Z" fill="#c8102e"/>
+<circle cx="100" cy="30" r="8" fill="#fff"/>
+</g>
+</svg>

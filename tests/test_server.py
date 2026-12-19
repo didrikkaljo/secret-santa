@@ -541,3 +541,17 @@ def test_the_host_runs_a_guesstimate_and_a_fifty_fifty_duel_over_http(table):
     assert table.state["steal"]["duel"]["winner"] == di
     table.pass_time(6)
     assert table.state["gifts"]["4"]["holder"] == di and table.state["players"][cy]["steal_attempts_left"] == 1
+
+
+def test_a_player_can_join_as_a_christmas_figure_instead_of_a_selfie(table):
+    status, answer = table.request("POST", "/api/join", {"name": "Ada", "figure": "rudolf"})
+    assert status == 200, answer
+    ada = table.live.player_for(answer["token"])
+    face = table.first_event()["players"][0]["selfie"]
+    assert table.state["players"][ada]["selfie"] == face == "figure-rudolf.svg"
+    with urllib.request.urlopen(table.base + "/photos/" + face, timeout=5) as served:
+        assert served.headers["Content-Type"] == "image/svg+xml" and b"<svg" in served.read()
+    status, answer = table.request("POST", "/api/join", {"name": "Bo", "figure": "../../server"})
+    assert status == 400 and "julfiguren" in answer["error"]
+    status, answer = table.request("POST", "/api/join", {"name": "Bo"})
+    assert status == 400 and "selfie" in answer["error"]

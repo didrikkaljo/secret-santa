@@ -31,7 +31,7 @@ from game import duel
 
 Persona = dict[str, Any]
 
-PUBLIC_FIELDS = ("id", "name", "job", "good_at", "bad_at", "tagline", "cant_pick")
+PUBLIC_FIELDS = ("id", "name", "job", "good_at", "bad_at", "tagline", "facts", "cant_pick")
 NOBODY = "ingen"  # the answer to a "Vem av oss...?" question that none of us is
 NOBODY_OPTION = "Ingen av oss"
 
@@ -84,6 +84,8 @@ def persona_in(banks: dict[str, Any], persona_id: str) -> Persona | None:
 def _checked_persona(entry: dict[str, Any]) -> Persona:
     _require(isinstance(entry, dict) and entry.get("id") and entry.get("name"), f"A persona needs an id and a name: {entry}")
     cant_pick = list(entry.get("cant_pick", []))
+    facts = entry.get("facts", [])
+    _require(isinstance(facts, list) and all(isinstance(fact, str) for fact in facts), f"{entry['name']}: facts is a list of sentences.")
     unknown_duels = [category for category in cant_pick if category not in duel.CATEGORIES]
     _require(not unknown_duels, f"{entry['name']}: unknown duel in cant_pick: {unknown_duels}. Use {list(duel.CATEGORIES)}.")
     return {
@@ -93,6 +95,7 @@ def _checked_persona(entry: dict[str, Any]) -> Persona:
         "good_at": list(entry.get("good_at", [])),
         "bad_at": list(entry.get("bad_at", [])),
         "tagline": entry.get("tagline"),
+        "facts": [fact.strip() for fact in facts if fact.strip()],
         "cant_pick": cant_pick,
     }
 
