@@ -194,8 +194,10 @@ h1.one-line{font-size:4.8rem;white-space:nowrap}
 .keep{margin:1.6rem 2.4rem 2.2rem 2.2rem;position:relative;flex:1 0 22rem;max-height:34rem}
 .keep .print-photo{position:absolute;inset:0}
 .keep .burst{position:absolute;width:12rem;height:12rem;right:-1.4rem;top:-1.6rem;transform:rotate(9deg);z-index:3}
-.keep .burst b{font-size:5rem;line-height:.8;padding-top:.6rem}
-.keep .burst .label{display:block;font-size:.9rem;text-align:center}
+/* the number and its word are one centred stack, and the word stays inside the star's notches */
+.keep .burst>span>span{display:grid;justify-items:center;gap:.5rem;padding-top:.5rem}
+.keep .burst b{font-size:4.6rem;line-height:.8}
+.keep .burst .label{font-size:.78rem;letter-spacing:.1em;padding-left:.1em}
 .award{padding:1.2rem 2.2rem 0}
 .award b{display:block;font-size:3.4rem}
 .award .deck{padding:.3rem 0 0}
