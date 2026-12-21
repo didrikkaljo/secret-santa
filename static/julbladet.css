@@ -56,6 +56,8 @@
 .bubble::after{content:"";position:absolute;width:2rem;height:2rem;background:var(--sheet);border:.25rem solid var(--print);
   border-top:0;border-left:0;bottom:-1.2rem;left:3.4rem;transform:rotate(45deg) skew(18deg,18deg)}
 .bubble.tail-right::after{left:auto;right:3.4rem}
+/* the tail reaches up into the bubble: the words go on top of it */
+.bubble>*{position:relative;z-index:1}
 /* an outcome: LÅST!, the score. Yellow, or .red for bad news. The text goes in the inner span */
 .burst{display:grid;place-items:center;background:var(--print);clip-path:polygon(100.0% 50.0%,87.0% 58.5%,95.0% 71.7%,79.7% 73.7%,81.2% 89.1%,66.5% 84.2%,61.1% 98.7%,50.0% 88.0%,38.9% 98.7%,33.5% 84.2%,18.8% 89.1%,20.3% 73.7%,5.0% 71.7%,13.0% 58.5%,0.0% 50.0%,13.0% 41.5%,5.0% 28.3%,20.3% 26.3%,18.8% 10.9%,33.5% 15.8%,38.9% 1.3%,50.0% 12.0%,61.1% 1.3%,66.5% 15.8%,81.2% 10.9%,79.7% 26.3%,95.0% 28.3%,87.0% 41.5%)}
 .burst>span{grid-area:1/1;width:calc(100% - 1rem);height:calc(100% - 1rem);display:grid;place-items:center;
