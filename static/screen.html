@@ -63,21 +63,23 @@ body>.grain{position:fixed}
 .quiet-line>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .quiet-line .label{font-size:calc(var(--l)*1.15);margin-right:calc(var(--l)*0.8)}
 .quiet-line b{font-family:var(--font-headline);font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:calc(var(--l)*2.2)}
-.points{margin-top:calc(var(--l)*1.2);padding:.7rem 1.2rem .8rem;font-size:calc(var(--l)*1.9);line-height:1.2}
-.points b{font-family:var(--font-headline);font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:calc(var(--l)*2.3)}
-.points .label{display:block}
-/* last call: the row under the headline lists who may still steal */
-.lead .row.all{display:block}
-.stealers{margin-top:calc(var(--l)*1.4);padding:1rem 1.4rem 1.3rem}
-.stealers .list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--l)*1.1) calc(var(--l)*1.6);margin-top:1rem}
-.stealers .q{display:flex;align-items:center;gap:calc(var(--l)*.8);min-width:0}
-.stealers .iris{width:calc(var(--l)*4.2);height:calc(var(--l)*4.2);border-width:.3rem;font-size:calc(var(--l)*.9)}
-.stealers.roomy .iris{width:calc(var(--l)*5);height:calc(var(--l)*5);font-size:calc(var(--l)*1.1)}
-.stealers .q b{font-size:calc(var(--l)*3);flex:1;min-width:0;white-space:nowrap;padding-top:.12em}
-.stealers.roomy .q b{font-size:calc(var(--l)*3.1)}
-.stealers .q .left{display:flex;flex-direction:column;align-items:center;gap:.2rem}
-.stealers .q .disc{font-size:calc(var(--l)*2.4);background:var(--spot-red);color:var(--light)}
-.stealers .q .label{font-size:calc(var(--l)*.95)}
+/* last call: those who may still steal carry the page under the headline, and the points are the quiet line */
+.lead.closing{bottom:6.8rem;display:flex;flex-direction:column}
+.lead.closing .deck{margin-top:calc(var(--l)*1.6)}
+.stealers{margin-top:calc(var(--l)*2.4)}
+.stealers .list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--l)*1.1) calc(var(--l)*1.6);margin-top:calc(var(--l)*1)}
+.stealers.roomy .list{gap:calc(var(--l)*2) calc(var(--l)*2)}
+.stealers .q{display:flex;align-items:center;gap:calc(var(--l)*1);min-width:0}
+.stealers .q .who{flex:1;min-width:0}
+.stealers .iris{flex:none;width:calc(var(--l)*4.6);height:calc(var(--l)*4.6);border-width:.3rem;font-size:calc(var(--l)*1)}
+.stealers.roomy .iris{width:calc(var(--l)*7.4);height:calc(var(--l)*7.4);font-size:calc(var(--l)*1.6)}
+.stealers .q b{display:block;font-size:calc(var(--l)*2.8);white-space:nowrap;line-height:1}
+/* one size for every name, set from the longest, so the list reads as a list */
+.stealers.roomy .q b{font-size:calc(var(--l)*var(--name-size,4.2))}
+.stealers .q .left{display:flex;align-items:center;gap:calc(var(--l)*.6);margin-top:calc(var(--l)*.4)}
+.stealers .q .disc{font-size:calc(var(--l)*1.6);background:var(--spot-red);color:var(--light)}
+.stealers.roomy .q .disc{font-size:calc(var(--l)*2.2)}
+.stealers .q .label{font-size:calc(var(--l)*1.05)}
 .stealers .q.done{opacity:.38}
 .wall{position:absolute;right:4rem;top:11.8rem;bottom:6.8rem;width:46.4rem;display:flex;flex-direction:column}
 .wall .top{display:flex;justify-content:space-between;align-items:baseline;gap:1.4rem;margin-bottom:.9rem}
@@ -527,9 +529,11 @@ function stealsLeftPanel(){
   const stealersFirst = [...view.players.filter(mayStillSteal), ...view.players.filter(p => !mayStillSteal(p))];
   const thereIsRoomForLargeFaces = view.players.length <= 6;
   const rows = stealersFirst.map(p => mayStillSteal(p)
-    ? `<div class="q">${face(p)}<b class="headline" data-shrink>${esc(p.name)}</b><span class="left"><span class="disc">${stealsLeft(p)}</span><span class="label">kvar</span></span></div>`
-    : `<div class="q done">${face(p)}<b class="headline" data-shrink>${esc(p.name)}</b><span class="left"><span class="label">klar</span></span></div>`).join('');
-  return `<div class="stealers sheet ${thereIsRoomForLargeFaces ? 'roomy' : ''}"><span class="label red">Stölder kvar</span><div class="list">${rows}</div></div>`;
+    ? `<div class="q">${face(p)}<div class="who"><b class="headline" data-shrink>${esc(p.name)}</b><span class="left"><span class="disc">${stealsLeft(p)}</span><span class="label">kvar</span></span></div></div>`
+    : `<div class="q done">${face(p)}<div class="who"><b class="headline" data-shrink>${esc(p.name)}</b><span class="left"><span class="label">klar</span></span></div></div>`).join('');
+  const longestName = Math.max(...view.players.map(p => p.name.length));
+  const nameSizeThatFitsTheLongest = Math.min(4.2, 29 / longestName).toFixed(2);
+  return `<div class="stealers ${thereIsRoomForLargeFaces ? 'roomy' : ''}" style="--name-size:${nameSizeThatFitsTheLongest}"><span class="label red">Stölder kvar</span><div class="list">${rows}</div></div>`;
 }
 
 function lobby(){
@@ -573,8 +577,7 @@ function table(){
     <div class="top"><div class="now-panel"><div class="rays"></div><span class="narration lettering">Samtidigt, vid granen…</span>${face(onStage)}</div>
       <div><h1 class="headline misprint" data-shrink>${esc(onStage.name)}</h1><h2 class="headline" data-shrink>öppnar paket ${asWord(view.gifts.length + 1)}</h2></div></div>
     <p class="deck">${remark}</p>${quietLine}</div>`;
-  const story = isLastCall ? `<div class="row all"><p class="deck">${remark}</p>${stealsLeftPanel()}${leaderboard(4)}</div>`
-    : `<div class="row all"><p class="deck">${remark}</p>${leaderboard(4)}</div>`;
+  const pointsAlone = points ? `<div class="quiet-line"><span></span>${points}</div>` : '';
   const cards = view.gifts.map(g => giftPanel(g, player(g.holder))).join('');
   const stillWrapped = Array.from({length: giftsTonight() - view.gifts.length}, (_, i) => {
     const isBeingOpened = i === 0 && Boolean(onStage);
@@ -585,7 +588,8 @@ function table(){
       <i>${view.gifts.length ? lockRule() : `Inga paket öppnade än. ${pickOne(QUIPS.noGifts, view.players.length)}`}</i></div>
     <div ${wallGrid()}>${cards}${stillWrapped}</div></div>`;
   const lead = onStage && !isLastCall ? openingAGift()
-    : `<div class="lead"><div class="label red">Just nu</div><h1 class="headline misprint" data-shrink>${headline}</h1>${story}</div>`;
+    : `<div class="lead closing"><div class="label red">Just nu</div><h1 class="headline misprint" data-shrink>${headline}</h1>
+      <p class="deck">${remark}</p>${isLastCall ? stealsLeftPanel() : ''}${pointsAlone}</div>`;
   return `${lead}${wall}${lastSteal()}`;
 }
 
@@ -638,12 +642,8 @@ function lastSteal(){
   return `<div class="wire"><span class="label">Senaste nytt</span><span>${esc(nameOf(last.stealer))} ${what}</span></div>`;
 }
 
-/* Stilpoäng: the top of the list, in a small box of its own under the lead story. */
+/* Stilpoäng: the top of the list, as part of the quiet line at the bottom of the lead story. */
 const pointsOf = id => (view.style && view.style.points[id]) || 0;
-function leaderboard(howMany){
-  const line = pointsLine(howMany);
-  return line ? `<div class="points sheet"><span class="label red">Stilpoäng</span>${line}</div>` : '';
-}
 function pointsLine(howMany){
   const ranked = [...view.players].sort((a, b) => pointsOf(b.id) - pointsOf(a.id)).slice(0, howMany);
   return ranked.filter(p => pointsOf(p.id) > 0).map(p => `<b>${esc(p.name)}</b> ${pointsOf(p.id)}`).join(' &nbsp;·&nbsp; ');
