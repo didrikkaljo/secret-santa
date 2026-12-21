@@ -102,7 +102,7 @@ input[type=text]:focus{outline:.4rem solid var(--spot-yellow);outline-offset:0}
 .answer{padding:1.2rem 2.2rem 0}
 .answer .nameplate{font-size:4rem;transform:rotate(-1.5deg);max-width:100%;overflow-wrap:anywhere}
 .score{display:flex;align-items:center;justify-content:center;gap:.8rem;padding:1.2rem 2.2rem 0}
-.score>b{flex:1;min-width:0;font-size:3rem;overflow-wrap:anywhere}
+.score>b{flex:1;min-width:0;font-size:var(--name-size,3rem);overflow-wrap:anywhere}
 .score>b:first-child{text-align:right}
 .score .burst{width:9.4rem;height:9.4rem;flex:none;transform:rotate(-8deg)}
 .score .burst .headline{font-size:3.3rem;padding-top:.3rem}
@@ -584,7 +584,7 @@ function fields(me){
   const s = view.steal, d = s && s.duel, r = d && d.round;
   const left = stealsLeft(me);
   const whatLeft = left === 1 ? 'stöld kvar' : 'stölder kvar';
-  const steals = theStealListIsBehindItsField(me) ? field(left, whatLeft, 'data-do="open" data-what="steal"', opened === 'steal' ? 'opened' : '') : field(left, whatLeft);
+  const steals = theStealListOpensFromItsField(me) ? field(left, whatLeft, 'data-do="open" data-what="steal"', opened === 'steal' ? 'opened' : '') : field(left, whatLeft);
   const myGift = me.gift === null ? field('–', 'ditt paket') : field(`Nr ${me.gift}`, 'ditt paket', 'data-do="open" data-what="gift"', opened === 'gift' ? 'opened' : '');
   const iAmInARunningDuel = Boolean(d) && d.status === 'running' && d.kind !== 'stage' && (s.stealer === me.id || s.owner === me.id);
   if (!iAmInARunningDuel) return `<div class="fields">${steals}${powerField(me)}${myGift}</div>`;
@@ -599,10 +599,13 @@ function fields(me){
 /* On stage the screen says one thing, open your gift, so the gifts to steal wait behind the field "stölder kvar". */
 const iAmOnStage = me => !view.steal && view.phase !== 'lobby' && view.phase !== 'ended' && view.turn !== null && view.line[0] === me.id;
 const theStealListIsBehindItsField = me => iAmOnStage(me) && view.gifts.some(g => g.holder !== me.id);
+const theGameIsOn = () => view.phase !== 'lobby' && view.phase !== 'ended';
+const iCanStartASteal = me => theGameIsOn() && !view.steal && !quickIsShown(view.quick) && stealsLeft(me) > 0 && view.gifts.some(g => g.holder !== me.id);
+const theStealListOpensFromItsField = me => iCanStartASteal(me) || theStealListIsBehindItsField(me);
 
 function body(me){
   if (opened === 'power') return screenOf(powerCard(me));
-  if (opened === 'steal' && theStealListIsBehindItsField(me)) return screenOf(stealList(me) + minor('Tillbaka', 'data-do="close"'));
+  if (opened === 'steal' && theStealListOpensFromItsField(me)) return screenOf(stealList(me) + minor('Tillbaka', 'data-do="close"'));
   if (opened === 'gift') return screenOf(giftCard(me));
   if (view.phase === 'lobby') return lobby();
   if (view.phase === 'ended') return ended(me);
@@ -1189,7 +1192,9 @@ function stage(s, d, me, iDuel){
 function stageVotes(s, d){ return howTheyVoted(s, d.votes); }
 
 /* the score as on the big screen: a burst between the two names, the challenger first */
-const score = (s, d) => `<div class="score"><b class="headline">${name(s.stealer)}</b><span class="burst"><span><b class="headline">${d.score[s.stealer] || 0}–${d.score[s.owner] || 0}</b></span></span><b class="headline">${name(s.owner)}</b></div>`;
+/* a name gets about 11rem beside the burst, and a letter is half as wide as it is tall */
+const scoreLettering = (s) => Math.min(3, 21 / Math.max(...[s.stealer, s.owner].map(id => longestWord(name(id))))).toFixed(2);
+const score = (s, d) => `<div class="score" style="--name-size:${scoreLettering(s)}rem"><b class="headline">${name(s.stealer)}</b><span class="burst"><span><b class="headline">${d.score[s.stealer] || 0}–${d.score[s.owner] || 0}</b></span></span><b class="headline">${name(s.owner)}</b></div>`;
 
 /* ---------------- reactions for the big screen ---------------- */
 /* Everyone can heckle, except the two in a running duel: their thumbs are needed for the answers. */
