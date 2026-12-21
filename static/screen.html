@@ -48,21 +48,24 @@ body>.grain{position:fixed}
 /* two lines: who and what, then which. A name too long for the first line is set smaller (shrinkToFit) */
 .lead h1{font-size:calc(var(--l)*11.4);margin-top:.6rem;white-space:nowrap}
 .lead .row{display:grid;grid-template-columns:calc(var(--l)*30.4) minmax(0,1fr);gap:calc(var(--l)*2.4);margin-top:1.6rem}
-.now-panel{position:relative;border:var(--stroke) solid var(--print);height:calc(var(--l)*25.4);overflow:hidden;background:var(--paper)}
-.now-panel .rays{left:calc(var(--l)*-20.3);top:calc(var(--l)*-21.1);width:calc(var(--l)*70);height:calc(var(--l)*70)}
-.now-panel .iris{position:absolute;width:calc(var(--l)*21);height:calc(var(--l)*21);left:calc(var(--l)*4.2);top:calc(var(--l)*3.4);font-size:calc(var(--l)*4)}
+/* someone opens a gift: the face and the name carry the page, and what comes after is one quiet line at the bottom */
+.lead.on-stage{bottom:6.8rem;display:flex;flex-direction:column}
+.lead.on-stage .top{display:grid;grid-template-columns:calc(var(--l)*28) minmax(0,1fr);gap:calc(var(--l)*2.6);align-items:end;margin-top:calc(var(--l)*1.2)}
+.lead.on-stage h1{font-size:calc(var(--l)*13.6);margin:0}
+.lead.on-stage h2{font-size:calc(var(--l)*4.95);margin-top:calc(var(--l)*0.6);white-space:nowrap}
+.lead.on-stage .deck{margin-top:calc(var(--l)*2.2);font-size:calc(var(--l)*2.9)}
+.now-panel{position:relative;border:var(--stroke) solid var(--print);height:calc(var(--l)*31);overflow:hidden;background:var(--paper)}
+.now-panel .rays{left:calc(var(--l)*-21.3);top:calc(var(--l)*-18.1);width:calc(var(--l)*70);height:calc(var(--l)*70)}
+.now-panel .iris{position:absolute;width:calc(var(--l)*25);height:calc(var(--l)*25);left:calc(var(--l)*1.2);top:calc(var(--l)*4.4);font-size:calc(var(--l)*5)}
 .now-panel .narration{position:absolute;left:-.3rem;top:-.3rem;z-index:4;font-size:calc(var(--l)*1.6)}
 .lead .deck{font-size:calc(var(--l)*2.7)}
-.next-issue{margin-top:calc(var(--l)*1.4);padding:.8rem 1.2rem 1rem}
-.next-issue div{display:flex;gap:1rem;align-items:center;margin-top:.7rem;font-size:calc(var(--l)*2.1);line-height:1.1}
-.next-issue b{font-family:var(--font-headline);font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:calc(var(--l)*2.7)}
-.next-issue .disc{font-size:calc(var(--l)*2)}
-.next-issue .then{display:block;font-size:calc(var(--l)*1.7);font-style:italic}
+.quiet-line{margin-top:auto;display:flex;gap:calc(var(--l)*3);align-items:baseline;border-top:.2rem solid var(--print);padding-top:calc(var(--l)*1);font-size:calc(var(--l)*1.9);opacity:.72;white-space:nowrap}
+.quiet-line>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.quiet-line .label{font-size:calc(var(--l)*1.15);margin-right:calc(var(--l)*0.8)}
+.quiet-line b{font-family:var(--font-headline);font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:calc(var(--l)*2.2)}
 .points{margin-top:calc(var(--l)*1.2);padding:.7rem 1.2rem .8rem;font-size:calc(var(--l)*1.9);line-height:1.2}
 .points b{font-family:var(--font-headline);font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:calc(var(--l)*2.3)}
 .points .label{display:block}
-.small-ad{margin-top:calc(var(--l)*1.2);font-size:calc(var(--l)*1.5);line-height:1.2;font-style:italic;border-top:.1rem solid var(--print);padding-top:.6rem}
-.small-ad .label{font-size:calc(var(--l)*1.1);font-style:normal}
 /* last call: the row under the headline lists who may still steal */
 .lead .row.all{display:block}
 .stealers{margin-top:calc(var(--l)*1.4);padding:1rem 1.4rem 1.3rem}
@@ -555,26 +558,21 @@ function giftPanel(g, holder, showsHowSafe = true){
     <div class="nick">${esc(giftName(g.number))}${note ? `<em>${note}</em>` : ''}</div></div>`;
 }
 
-const SMALL_AD = '<p class="small-ad"><span class="label">Säljes</span> &nbsp;Bok, oöppnad. Svar till ”Besviken, 22 december”.</p>';
 function table(){
   const onStage = player(view.line[0]);
   const isLastCall = view.phase === 'last_call';
   const headline = isLastCall ? 'Sista chansen<br>att stjäla'
-    : onStage ? `${esc(onStage.name)} öppnar<br>paket ${asWord(view.gifts.length + 1)}`
     : 'Alla paket<br>är öppnade';
   const remark = onStage && !isLastCall ? pickOne(QUIPS.unwrapping, view.gifts.length) : `Alla har öppnat. ${pickOne(QUIPS.allOpened, view.gifts.length)}`;
-  /* the next two in line each have something to do; their phones say the same */
-  const NEXT_STEPS = ['väljer paket under granen', 'gör sig redo'];
-  const nextSteps = NEXT_STEPS.map((whatToDo, i) => {
-    const p = player(view.line[i + 1]);
-    return p ? `<div><span class="disc">${i + 2}</span><span><b>${esc(p.name)}</b> ${whatToDo}</span></div>` : '';
-  }).join('');
-  const afterThose = view.line.slice(3).map(player);
-  const nextIssue = nextSteps ? `<div class="next-issue sheet"><span class="label red">I nästa nummer</span>${nextSteps}
-    ${afterThose.length ? `<span class="then">Sedan ${afterThose.slice(0, 9).map(p => esc(p.name)).join(', ')}</span>` : ''}</div>` : '';
+  const inLineAfter = view.line.slice(1).map(player);
+  const queue = inLineAfter.length ? `<span><span class="label">Sedan</span><b>${esc(inLineAfter[0].name)}</b>${inLineAfter.slice(1).map(p => `, ${esc(p.name)}`).join('')}</span>` : '';
+  const points = pointsLine(3) ? `<span><span class="label">Stilpoäng</span>${pointsLine(3)}</span>` : '';
+  const quietLine = queue || points ? `<div class="quiet-line">${queue || '<span></span>'}${points}</div>` : '';
+  const openingAGift = () => `<div class="lead on-stage"><div class="label red">Just nu</div>
+    <div class="top"><div class="now-panel"><div class="rays"></div><span class="narration lettering">Samtidigt, vid granen…</span>${face(onStage)}</div>
+      <div><h1 class="headline misprint" data-shrink>${esc(onStage.name)}</h1><h2 class="headline" data-shrink>öppnar paket ${asWord(view.gifts.length + 1)}</h2></div></div>
+    <p class="deck">${remark}</p>${quietLine}</div>`;
   const story = isLastCall ? `<div class="row all"><p class="deck">${remark}</p>${stealsLeftPanel()}${leaderboard(4)}</div>`
-    : onStage ? `<div class="row"><div class="now-panel"><div class="rays"></div><span class="narration lettering">Samtidigt, vid granen…</span>${face(onStage)}</div>
-      <div><p class="deck">${remark}</p>${nextIssue}${leaderboard(4) || SMALL_AD}</div></div>`
     : `<div class="row all"><p class="deck">${remark}</p>${leaderboard(4)}</div>`;
   const cards = view.gifts.map(g => giftPanel(g, player(g.holder))).join('');
   const stillWrapped = Array.from({length: giftsTonight() - view.gifts.length}, (_, i) => {
@@ -585,7 +583,9 @@ function table(){
   const wall = `<div class="wall"><div class="top"><span class="label">Paketen på bordet</span>
       <i>${view.gifts.length ? lockRule() : `Inga paket öppnade än. ${pickOne(QUIPS.noGifts, view.players.length)}`}</i></div>
     <div ${wallGrid()}>${cards}${stillWrapped}</div></div>`;
-  return `<div class="lead"><div class="label red">Just nu</div><h1 class="headline misprint" data-shrink>${headline}</h1>${story}</div>${wall}${lastSteal()}`;
+  const lead = onStage && !isLastCall ? openingAGift()
+    : `<div class="lead"><div class="label red">Just nu</div><h1 class="headline misprint" data-shrink>${headline}</h1>${story}</div>`;
+  return `${lead}${wall}${lastSteal()}`;
 }
 
 /* Snabbfråga: between duels everyone answers one question on their phone, for stilpoäng. Its result stays up for
@@ -640,11 +640,12 @@ function lastSteal(){
 /* Stilpoäng: the top of the list, in a small box of its own under the lead story. */
 const pointsOf = id => (view.style && view.style.points[id]) || 0;
 function leaderboard(howMany){
+  const line = pointsLine(howMany);
+  return line ? `<div class="points sheet"><span class="label red">Stilpoäng</span>${line}</div>` : '';
+}
+function pointsLine(howMany){
   const ranked = [...view.players].sort((a, b) => pointsOf(b.id) - pointsOf(a.id)).slice(0, howMany);
-  const anyPoints = ranked.some(p => pointsOf(p.id) > 0);
-  if (!anyPoints) return '';
-  return `<div class="points sheet"><span class="label red">Stilpoäng</span>${ranked.filter(p => pointsOf(p.id) > 0).map(p =>
-    `<b>${esc(p.name)}</b> ${pointsOf(p.id)}`).join(' &nbsp;·&nbsp; ')}</div>`;
+  return ranked.filter(p => pointsOf(p.id) > 0).map(p => `<b>${esc(p.name)}</b> ${pointsOf(p.id)}`).join(' &nbsp;·&nbsp; ');
 }
 
 /* Stilpoängsligan: everyone, most points first; a tie keeps the order of view.players (sort is stable) */
