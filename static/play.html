@@ -147,6 +147,8 @@ input[type=text]:focus{outline:.4rem solid var(--spot-yellow);outline-offset:0}
 .gifts .burst{width:7.4rem;height:7.4rem;flex:none;transform:rotate(-10deg)}
 /* a superpower that can be used right now: a yellow box across the top of the screen */
 .power-now{background:var(--spot-yellow);color:var(--dark);border-bottom:var(--stroke) solid var(--print);padding:1.4rem 0 1.8rem}
+/* a note above it is yellow too: a gap and a rule keep them two things */
+.notes+.power-now{margin-top:1.4rem;border-top:var(--stroke) solid var(--print)}
 .power-now .label{display:block;padding:0 2.2rem}
 .power-now>b{display:block;font-size:5.4rem;line-height:.95;padding:.6rem 2.2rem 0}
 .screen .power-now p{padding-top:.5rem;font-size:1.8rem;line-height:1.2}

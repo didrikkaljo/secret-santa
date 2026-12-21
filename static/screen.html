@@ -178,12 +178,17 @@ body>.grain{position:fixed}
 .ask.timed .ask-body>*{margin-right:15.4rem}
 .ask-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.2rem 3rem}
 .ask h2{font-size:7.6rem;margin:.8rem 0 1.4rem}
-.ask h2.shout{font-size:9.6rem;margin-bottom:1rem}
+/* the ring of an Å must clear the line above */
+.ask h2.shout{font-size:9.6rem;margin:2.2rem 0 1rem}
 .ask .deck{font-size:2.6rem}
 .ask .deck+.deck{margin-top:.5rem}
 .ask .options{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:1.6rem;margin-bottom:1.2rem}
 .ask .choice{min-height:9.2rem;padding:.6rem 1.6rem;font-size:3rem;line-height:1.02}
 .ask .choice .disc{font-size:3.1rem}
+/* five answers (Känner du familjen?): narrower boxes, so a long name needs smaller type to stay inside */
+.ask .options.many .choice{font-size:2.5rem;padding:.6rem 1.1rem;gap:.9rem}
+.ask .options.many .choice .disc{font-size:2.6rem}
+.ask .options.many .choice span:last-child{min-width:0;overflow-wrap:anywhere}
 /* a closed round: the answer and who took it matter more than the question now */
 .ask h2.asked{font-size:5.4rem;margin-bottom:1.2rem}
 .ask .options.answered .choice{min-height:6.6rem}
@@ -891,7 +896,7 @@ function candyCane(s){
 
 const askHead = (title, how = '') => `<div class="ask-head"><span class="label red">${title}${how ? ` &nbsp;·&nbsp; ${how}` : ''}</span></div>`;
 const LETTERS = 'ABCDEFGH';
-const optionsRow = (options, rightAnswer) => `<div class="options ${rightAnswer === undefined ? '' : 'answered'}" style="--n:${options.length}">${options.map((o, i) =>
+const optionsRow = (options, rightAnswer) => `<div class="options ${rightAnswer === undefined ? '' : 'answered'} ${options.length > 4 ? 'many' : ''}" style="--n:${options.length}">${options.map((o, i) =>
   `<div class="choice sheet ${o === rightAnswer ? 'right' : ''}"><span class="disc">${LETTERS[i] || i + 1}</span><span>${esc(o)}</span></div>`).join('')}</div>`;
 
 function question(s, d){
