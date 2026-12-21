@@ -152,6 +152,17 @@ input[type=text]:focus{outline:.4rem solid var(--spot-yellow);outline-offset:0}
 .screen .power-now p{padding-top:.5rem;font-size:1.8rem;line-height:1.2}
 .power-now .minor{margin-top:1.2rem;background:var(--sheet);color:var(--print)}
 .power-now .minor.armed{background:var(--spot-red);color:var(--light)}
+/* the card behind the field "superkraft": the name on yellow, then when it works, what it does and the catch */
+.power-name{background:var(--spot-yellow);color:var(--dark);border-bottom:var(--stroke) solid var(--print);padding:1.6rem 2.2rem 1.4rem}
+.power-name b{display:block;line-height:.9;padding-top:.7rem}
+.power-name.used{background:var(--paper-shade);color:var(--print)}
+.power-guide{margin:0;padding:.4rem 2.2rem 0}
+.power-guide div{padding:1.3rem 0 1.2rem;border-bottom:.2rem solid var(--print)}
+.power-guide dt{font-size:1.15rem}
+.power-guide dd{margin:.3rem 0 0;font-size:2.1rem;line-height:1.16}
+.power-guide div.mind dd{font-size:1.8rem;font-style:italic}
+.screen p.once{font-size:1.5rem;font-style:italic;padding-top:1.4rem}
+.narration small{display:block;font:500 1.7rem/1.15 var(--font-text);text-transform:none;font-style:normal;padding-top:.3rem}
 /* five gifts and the way out on one screen */
 h1.one-line{font-size:4.8rem;white-space:nowrap}
 .fold>.label:has(+.gifts.tight){display:block;padding:1.2rem 2.2rem 0}
@@ -599,7 +610,7 @@ function powerNow(me){
   if (!controls) return '';
   const power = view.you.power;
   return `<div class="power-now"><span class="label">Din superkraft går att använda nu</span>
-    <b class="headline">${esc(power.title)}</b><p>${esc(power.text)}</p>${controls}</div>`;
+    <b class="headline">${esc(power.title)}</b><p>${POWER_GUIDE[power.kind]?.then ?? esc(power.text)}</p>${controls}</div>`;
 }
 function powerField(me){
   const power = view.you.power;
@@ -696,6 +707,31 @@ function giftCard(me){
 }
 
 /* ---- superpowers ---- */
+/* How each power is explained on its card: when it can be used, what happens then, and the catch. `news` is what
+   the others read under "X använde …!". The rules are in game/powers.py; these are only the words. */
+const POWER_GUIDE = {
+  shield: {when: 'När någon försöker stjäla ditt paket, innan duellen börjar.', then: 'Stölden stoppas. Det blir ingen duell, och du behåller ditt paket.',
+    mind: 'Tjuven blir av med sitt stöldförsök ändå.', news: 'Stölden blev aldrig av. Paketet stannar där det är.'},
+  freeze: {when: 'När som helst medan spelet pågår.', then: 'Välj ett paket. Det går inte att stjäla förrän två stölder till är avgjorda.',
+    mind: 'Det får vara vems paket som helst, men inte ett som stjäls just nu.', news: 'Det paketet går inte att stjäla på två stölder.'},
+  cheat_sheet: {when: 'När du är med i en duell och får en flervalsfråga.', then: 'Två av de fel svaren försvinner från din mobil. Bara från din.',
+    mind: 'Använd den innan du svarar. Efteråt är det för sent.', news: 'Två fel svar försvann. Bara på den mobilen.'},
+  rematch: {when: 'När du har förlorat en duell, innan paketen flyttas.', then: 'Duellen spelas om från början. Samma sorts duell, ny chans.',
+    mind: 'Var snabb. När paketen har flyttats är det för sent.', news: 'Duellen spelas om. Det som nyss hände räknas inte.'},
+  challengers_pick: {when: 'När du stjäl, innan duellen har börjat.', then: 'Du väljer duell i stället för den du stjäl från.',
+    mind: 'Välj något du är bra på. Det är hela poängen.', news: 'Nu väljer den som stjäl vilken duell det blir.'},
+  shuffle: {when: 'När ingen stöld pågår.', then: 'Alla paket blandas och delas ut på nytt till dem som har ett.',
+    mind: 'Låsta och frysta paket ligger kvar. Ditt eget kan också flytta.', news: 'Paketen är omblandade. Kolla vilket du har nu.'},
+  swap: {when: 'När ingen stöld pågår.', then: 'Välj två andra spelare. De byter paket med varandra.',
+    mind: 'Låsta och frysta paket går inte att byta. Ditt eget är inte med.', news: 'Var du en av dem? Då har du ett nytt paket nu.'},
+};
+const POWER_IS_USED_ONCE = 'Hemlig tills du använder den. Bara en gång, och då ser alla det.';
+function powerGuide(power){
+  const guide = POWER_GUIDE[power.kind];
+  if (!guide) return `<p>${esc(power.text)}</p>`;
+  const row = (label, words, cls = '') => words ? `<div class="${cls}"><dt class="label red">${label}</dt><dd>${words}</dd></div>` : '';
+  return `<dl class="power-guide">${row('När', guide.when)}${row('Då händer det', guide.then)}${row('Tänk på', guide.mind, 'mind')}</dl>`;
+}
 const POWER_NEWS_SECONDS = 9;
 let powerNewsEnd = null;
 /* A short note when someone else says they are done stealing, so nobody waits for them by mistake. */
@@ -719,15 +755,18 @@ function powerNews(){
   clearTimeout(powerNewsEnd);
   powerNewsEnd = setTimeout(render, (used.at + POWER_NEWS_SECONDS - serverNow()) * 1000 + 100);
   const target = used.kind === 'freeze' ? ` på ${quoted(used.target)}` : used.kind === 'swap' && used.target ? `: ${used.target.map(name).join(' och ')} bytte paket` : '';
-  return `<span class="narration lettering">${name(used.player)} använde ${esc(used.title)}${target}!</span>`;
+  const whatItDid = POWER_GUIDE[used.kind]?.news;
+  return `<span class="narration lettering">${name(used.player)} använde ${esc(used.title)}${target}!${whatItDid ? `<small>${whatItDid}</small>` : ''}</span>`;
 }
 
 function powerCard(me){
   const power = view.you.power;
   const back = minor('Tillbaka', 'data-do="close"');
   if (!power) return back;
-  if (power.used) return `${headline(esc(power.title))}<p><b>${esc(power.title)}</b> är använd.</p>${back}`;
-  return `<span class="label red kind">Din hemliga superkraft</span>${headline(esc(power.title))}<p>${esc(power.text)}</p>${powerControls(me, power)}${back}`;
+  const nameOnYellow = (label, cls = '') => `<div class="power-name ${cls}"><span class="label">${label}</span>
+    <b class="headline" style="font-size:${headlineLettering(power.title)}rem">${esc(power.title)}</b></div>`;
+  if (power.used) return `${nameOnYellow('Din superkraft är använd', 'used')}${powerGuide(power)}${back}`;
+  return `${nameOnYellow('Din hemliga superkraft')}${powerGuide(power)}${powerControls(me, power)}<p class="once">${POWER_IS_USED_ONCE}</p>${back}`;
 }
 
 const powerHint = text => `<p class="deck">${text}</p>`;

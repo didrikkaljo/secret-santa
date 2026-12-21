@@ -474,15 +474,16 @@ function render(){
   shrinkToFit();
 }
 
-/* What a used superpower does, under its name in the moment on the big screen. Plain text: the moment escapes it. */
-function powerDetail(used){
-  return used.kind === 'freeze' ? `”${giftName(used.target)}” är fryst i två stölder`
-    : used.kind === 'swap' && used.target ? `${used.target.map(id => nameOf(id)).join(' och ')} byter paket. Ingen frågade dem.`
-    : used.kind === 'shuffle' ? 'Alla paket byter ägare! Precis som en vanlig julafton.'
-    : used.kind === 'shield' ? 'Stölden studsar! Pinsamt.'
-    : used.kind === 'rematch' ? 'Duellen spelas om! Någon är en dålig förlorare.'
-    : used.kind === 'challengers_pick' ? 'Utmanaren väljer duell. Väldigt sportsligt.'
-    : used.kind === 'cheat_sheet' ? 'Två fel svar försvinner. Fusk? Nej då, en superkraft.' : '';
+/* A used superpower in its moment on the big screen: what just happened, said straight and large, and a remark
+   under it. Plain text: the moment escapes it. */
+function powerEffect(used){
+  return used.kind === 'freeze' ? [`”${giftName(used.target)}” går inte att stjäla på två stölder.`, '']
+    : used.kind === 'swap' && used.target ? [`${used.target.map(id => nameOf(id)).join(' och ')} byter paket.`, 'Ingen frågade dem.']
+    : used.kind === 'shuffle' ? ['Paketen har blandats om.', 'Precis som en vanlig julafton.']
+    : used.kind === 'shield' ? ['Stölden är stoppad. Paketet stannar.', 'Pinsamt.']
+    : used.kind === 'rematch' ? ['Duellen spelas om.', 'Någon är en dålig förlorare.']
+    : used.kind === 'challengers_pick' ? ['Den här gången väljer utmanaren duell.', 'Väldigt sportsligt.']
+    : used.kind === 'cheat_sheet' ? ['Två fel svar är borta. Bara för en av dem.', 'Fusk? Nej då, en superkraft.'] : ['', ''];
 }
 
 const todaysDate = () => new Date().toLocaleDateString('sv-SE', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
@@ -1168,7 +1169,8 @@ function reactTo(now, before){
   const powerWasJustUsed = before && used && (!before.last_power || before.last_power.id !== used.id);
   const powerIsStillFresh = used && serverNow() - used.at < POWER_MOMENT_FRESH_SECONDS;   // not after a reconnect
   if (powerWasJustUsed && powerIsStillFresh) {
-    Challenger.power({player: nameOf(used.player), playerPhoto: photo(player(used.player)?.selfie), title: used.title, detail: powerDetail(used)});
+    const [effect, remark] = powerEffect(used);
+    Challenger.power({player: nameOf(used.player), playerPhoto: photo(player(used.player)?.selfie), title: used.title, effect, detail: remark});
   }
   const s = now.steal;
   if (!s) { if (Challenger.isPlaying('takeover')) Challenger.stop(); return; }   // cancelled mid-takeover, not a power's moment

@@ -259,6 +259,7 @@
 #stage .pw .name{color:var(--gold);text-shadow:.045em .035em 0 var(--dark)}
 #stage .pw .sub{font-size:clamp(18px,3.5vw,76px)}
 #stage .pw .sub b{color:var(--light)}
-#stage .pw-detail{font:italic 500 clamp(14px,2.4vw,50px) var(--font-text);color:var(--light);max-width:78vw;opacity:0;
-  background:#191512;border:.25vw solid var(--gold);padding:.8vh 1.6vw;box-shadow:.4vw .4vw 0 var(--gold)}
+#stage .pw-effect{font:600 clamp(18px,3.7vw,80px)/1.08 var(--font-text);color:var(--light);max-width:84vw;opacity:0;margin-top:1vh;
+  background:#191512;border:.3vw solid var(--gold);padding:1.2vh 2vw 1vh;box-shadow:.5vw .5vw 0 var(--gold)}
+#stage .pw-detail{font:italic 500 clamp(14px,2.3vw,48px) var(--font-text);color:var(--gold);max-width:78vw;opacity:0;margin-top:1.4vh}
 #stage .pw .ring{border-color:var(--gold)}
