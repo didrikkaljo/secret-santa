@@ -6,7 +6,7 @@
      brains or habits. Remarks about the people playing are private: they live in family-lines.js, which is never
      committed, and are said in Swedish only. family-lines.example.js shows the shape.
    - R on the big screen turns it on and off; the choice is remembered.
-   Narrator.say(event, words) picks one line at random. Narrator.sayDuel(category, words) names the duel first. */
+   Narrator.say(event, words) picks one line at random, none twice until all of that moment's lines are said. Narrator.sayDuel(category, words) names the duel first. */
 (() => {
 const STORE_KEY = 'secret-santa-narrator-off';
 const LANGUAGE_KEY = 'secret-santa-narrator-language';
@@ -315,6 +315,22 @@ if (canSpeak) {
 /* Swedish genitive: Linus paket, Max paket, Nikos paket. A name ending in s, x or z takes no extra s. */
 const genitive = name => /[sxz]$/i.test(name) ? name : name + 's';
 const pick = lines => lines[Math.floor(Math.random() * lines.length)];
+/* The lines of one moment are said in a shuffled round: none is said again until all of them have been, and a new round
+   never starts with the line that ended the last one. Kept for as long as the page is open. */
+const unsaidOf = new WeakMap();
+const lastSaidOf = new WeakMap();
+function pickUnsaid(lines){
+  let unsaid = unsaidOf.get(lines);
+  const roundIsOver = !unsaid || !unsaid.length;
+  if (roundIsOver) { unsaid = [...lines]; unsaidOf.set(lines, unsaid); }
+  const lastSaid = lastSaidOf.get(lines);
+  const notJustSaid = unsaid.filter(line => line !== lastSaid);
+  const choices = notJustSaid.length ? notJustSaid : unsaid;
+  const line = choices[Math.floor(Math.random() * choices.length)];
+  unsaid.splice(unsaid.indexOf(line), 1);
+  lastSaidOf.set(lines, line);
+  return line;
+}
 /* {owner} is the name; {owner}s is its Swedish genitive. The English lines never use it. */
 const fill = (line, words) => line.replace(/\{(\w+)\}(s\b)?/g, (_, key, possessive) => possessive ? genitive(String(words[key] ?? '')) : (words[key] ?? ''));
 
@@ -359,6 +375,7 @@ const familyLines = document.createElement('script');
 familyLines.src = '/static/family-lines.js';   // missing on a fresh checkout: then nobody is teased by name
 document.head.appendChild(familyLines);
 const saidAbout = new Set();
+let lastPersonalRemark = null;
 const linesOf = name => (window.FamilyLines || {})[String(name).toLowerCase()] || {};
 const remarksAbout = (name, role) => linesOf(name)[role] || [];
 const remarksWhenTheyMeet = (name, other) => (linesOf(name).against || {})[String(other).toLowerCase()] || [];
@@ -370,9 +387,14 @@ function personalLine(event, words){
     [...remarksAbout(me, role), ...(aSteal ? remarksWhenTheyMeet(me, other) : [])].map(remark => ({remark, me, other})));
   if (!possible.length) return null;
   let unsaid = possible.filter(({remark}) => !saidAbout.has(remark));
-  if (!unsaid.length) { possible.forEach(({remark}) => saidAbout.delete(remark)); unsaid = possible; }
+  if (!unsaid.length) {
+    possible.forEach(({remark}) => saidAbout.delete(remark));
+    const canAvoidTheLastOne = possible.some(({remark}) => remark !== lastPersonalRemark);
+    unsaid = canAvoidTheLastOne ? possible.filter(({remark}) => remark !== lastPersonalRemark) : possible;
+  }
   const {remark, me, other} = pick(unsaid);
   saidAbout.add(remark);
+  lastPersonalRemark = remark;
   return `${fill(plainly, words)} ${fill(remark, {...words, me, other})}`;
 }
 
@@ -397,7 +419,7 @@ window.Narrator = {
   /* Safari speaks only if the first line starts inside a click, so the start overlay's click says hello at once */
   wakeUp(){
     if (!canSpeak || switchedOff) return;
-    if (voice) return sayNow(pick(spoken().lines.soundOn));
+    if (voice) return sayNow(pickUnsaid(spoken().lines.soundOn));
     const silentUnlock = new SpeechSynthesisUtterance(' ');   // no good voice yet: unlock speech without a robot saying hello
     silentUnlock.volume = 0;
     speechSynthesis.speak(silentUnlock);
@@ -406,11 +428,11 @@ window.Narrator = {
     const lines = spoken().lines[event];
     const aboutSomeone = Math.random() < SHARE_OF_MOMENTS_MADE_PERSONAL ? personalLine(event, words) : null;
     if (aboutSomeone) speak(aboutSomeone, delayMs);
-    else if (lines) speak(fill(pick(lines), words), delayMs);
+    else if (lines) speak(fill(pickUnsaid(lines), words), delayMs);
   },
   sayDuel(category, words = {}){
     const known = spoken().duels[category];
-    if (known) speak(`${spoken().announce(words.picker, known[0])} ${pick(known[1])}`);
+    if (known) speak(`${spoken().announce(words.picker, known[0])} ${pickUnsaid(known[1])}`);
   },
   toggle(){ return this.setOn(switchedOff); },
   setOn(on){
@@ -444,7 +466,7 @@ window.Narrator = {
     if (canSpeak) { speechSynthesis.cancel(); waiting = 0; pickVoice(); }
   },
   /* says hello in the chosen voice now: from a click, so Safari lets it talk */
-  test(){ if (canSpeak && voice && !switchedOff) sayNow(pick(spoken().lines.soundOn)); },
+  test(){ if (canSpeak && voice && !switchedOff) sayNow(pickUnsaid(spoken().lines.soundOn)); },
   /* what the start overlay and the settings say about the voice, in Swedish like the rest of the screen */
   status(){
     if (!canSpeak || !voice) return {on: false, text: `Ingen bra röst på ${spoken().name.toLowerCase()} finns i den här webbläsaren, så berättaren är tyst. Prova Chrome.`};
