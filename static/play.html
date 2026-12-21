@@ -145,6 +145,24 @@ input[type=text]:focus{outline:.4rem solid var(--spot-yellow);outline-offset:0}
 .mini{flex:none;margin-right:var(--drop);padding:1rem 1.3rem .7rem;font-family:var(--font-headline);font-stretch:70%;font-weight:900;font-size:2.3rem;
   text-transform:uppercase;line-height:1;color:var(--print);cursor:pointer}
 .gifts .burst{width:7.4rem;height:7.4rem;flex:none;transform:rotate(-10deg)}
+/* a superpower that can be used right now: a yellow box across the top of the screen */
+.power-now{background:var(--spot-yellow);color:var(--dark);border-bottom:var(--stroke) solid var(--print);padding:1.4rem 0 1.8rem}
+.power-now .label{display:block;padding:0 2.2rem}
+.power-now>b{display:block;font-size:5.4rem;line-height:.95;padding:.6rem 2.2rem 0}
+.screen .power-now p{padding-top:.5rem;font-size:1.8rem;line-height:1.2}
+.power-now .minor{margin-top:1.2rem;background:var(--sheet);color:var(--print)}
+.power-now .minor.armed{background:var(--spot-red);color:var(--light)}
+/* five gifts and the way out on one screen */
+h1.one-line{font-size:4.8rem;white-space:nowrap}
+.fold>.label:has(+.gifts.tight){display:block;padding:1.2rem 2.2rem 0}
+.fold>.gifts.tight+.minor{margin-bottom:1.4rem}
+/* a short phone: the top line already says "Sista chansen", so the headline gives its room to the button */
+@media (max-height:720px){h1.one-line{display:none}.gifts.tight li{padding:.4rem 0}.fold>.gifts.tight+.minor{margin-top:1rem;margin-bottom:1.2rem}}
+.gifts.tight li{padding:.7rem 0}
+.gifts.tight .print-photo{width:5.2rem;height:5.2rem}
+.gifts.tight .grow b{font-size:1.8rem}
+.gifts.tight .burst{width:5.6rem;height:5.6rem}
+.gifts.tight .burst .headline{font-size:1.6rem}
 .gifts .burst .headline{font-size:2.1rem}
 .gifts .frozen{flex:none;font-size:2rem;background:var(--spot-teal);color:var(--light);padding:.5rem .8rem .3rem}
 
@@ -571,6 +589,15 @@ function powerOfTheMoment(me){
   const canBeUsedNow = controls.includes('data-power-key');
   return canBeUsedNow ? controls : '';
 }
+/* Before the duel there is time to read: the power gets a yellow box of its own at the top of the screen, saying
+   what it is and what it does, so nobody learns afterwards that this was the moment. */
+function powerNow(me){
+  const controls = powerOfTheMoment(me);
+  if (!controls) return '';
+  const power = view.you.power;
+  return `<div class="power-now"><span class="label">Din superkraft går att använda nu</span>
+    <b class="headline">${esc(power.title)}</b><p>${esc(power.text)}</p>${controls}</div>`;
+}
 function powerField(me){
   const power = view.you.power;
   if (!power) return field('–', 'superkraft');
@@ -613,6 +640,7 @@ function body(me){
   const notes = said ? `<div class="notes">${said}</div>` : '';
   if (view.steal) return stealScreen(me, notes);
   if (quickIsShown(view.quick)) return screenOf(quickScreen(me));
+  if (iHaveALastChance(me)) return screenOf(notes + lastChance(me), `<span class="label">Vilka är kvar</span>${lastCallCard(me)}` + lastStealCard());
   return screenOf(notes + turnCard(me), iAmOnStage(me) ? '' : lastStealCard() + stealList(me));
 }
 
@@ -826,9 +854,14 @@ function lastCallCard(me){
   const waitingFor = (stillIn.length ? `<p>Kan fortfarande stjäla: ${stillIn.map(p => `<b>${esc(p.name)}</b>`).join(', ')}</p>` : '')
     + (doneOnes.length ? `<p>Klara: ${doneOnes.map(p => `<b>${esc(p.name)}</b>${p.said_done ? '' : ' (slut på stölder)'}`).join(', ')}</p>` : '');
   if (!stealsLeft(me)) return `${headline('Du är klar')}<p>Spelet slutar när alla är klara.</p><p class="deck">${pickOne(QUIPS.doneStealing, me.id)}</p>${waitingFor}`;
-  const done = confirming === 'done' ? press('Säker?', `data-do="done" ${busy ? 'disabled' : ''}`, {sub: 'Dina stölder försvinner', armed: true, small: true})
-    : press('Jag är klar', 'data-do="confirm" data-what="done"', {sub: 'stjäl inte mer', small: true});
-  return `${headline('Sista chansen att stjäla')}<p>Alla paket är öppnade. Stjäl nedan, eller säg att du är klar.</p><p class="deck">${pickOne(QUIPS.lastCall, view.version >> 3)}</p>${waitingFor}${done}`;
+  return waitingFor;
+}
+/* The last chance is the gifts themselves: they fill the screen, and being done is the smaller thing to press. */
+const iHaveALastChance = me => view.turn === null && theGameIsOn() && stealsLeft(me) > 0;
+function lastChance(me){
+  const done = confirming === 'done' ? minor('Säker? Dina stölder försvinner', `data-do="done" ${busy ? 'disabled' : ''}`, 'armed')
+    : minor('Jag är klar, stjäl inte mer', 'data-do="confirm" data-what="done"');
+  return `<h1 class="headline one-line">Sista chansen</h1>${stealList(me, {tight: true})}${done}`;
 }
 
 /* turns pause during a steal, but the next players should still know what is coming for them */
@@ -848,7 +881,7 @@ function lastStealCard(){
   return `<span class="label">Senaste stölden</span><p><b>${name(last.stealer)}</b> ${what}</p>`;
 }
 
-function stealList(me){
+function stealList(me, {tight = false} = {}){
   const others = view.gifts.filter(g => g.holder !== me.id);
   if (!others.length) return '';
   const canSteal = stealsLeft(me) > 0;
@@ -864,7 +897,8 @@ function stealList(me){
       <span class="grow"><b>${giftName(g.number)}</b>${name(g.holder)}${stolen}</span>${button}</li>`;
   };
   const title = canSteal ? `Stjäl ett paket · ${stealsTag(stealsLeft(me)).toLowerCase()}` : 'Paketen på bordet';
-  return `<span class="label">${title}</span><p>Ett paket som stulits ${STEALS_BEFORE_A_GIFT_LOCKS} gånger är låst.</p><ul class="gifts">${others.map(row).join('')}</ul>`;
+  const lockRule = tight ? '' : `<p>Ett paket som stulits ${STEALS_BEFORE_A_GIFT_LOCKS} gånger är låst.</p>`;
+  return `<span class="label">${title}</span>${lockRule}<ul class="gifts ${tight ? 'tight' : ''}">${others.map(row).join('')}</ul>`;
 }
 
 /* ---- a steal is running ---- */
@@ -930,7 +964,7 @@ function beforeTheDuel(s, me, what){
   const itIsTheChallengersPick = stealerPicks ? '<p><b>Utmanarens val!</b></p>' : '';
   if (s.picker !== me.id) {
     const iDuel = s.stealer === me.id || s.owner === me.id;
-    if (iDuel) return `${headline(`${name(s.picker)} väljer duell`)}${what}${itIsTheChallengersPick}${powerOfTheMoment(me)}`;
+    if (iDuel) return `${powerNow(me)}${headline(`${name(s.picker)} väljer duell`)}${what}${itIsTheChallengersPick}`;
     return `${headline('Titta på tv:n')}${what}<p>${name(s.picker)} väljer duell.</p>${itIsTheChallengersPick}${betCard(me)}`;
   }
   const tooEasy = (me.persona && me.persona.cant_pick) || [];
@@ -941,8 +975,8 @@ function beforeTheDuel(s, me, what){
       <span class="disc">${i + 1}</span><span><b>${DUELS[key].title}</b>
       <small>${isTooEasy ? 'För lätt för dig!' : DUELS[key].how}</small></span></button>`;
   }).join('');
-  return `${headline(takeoverIsPlaying ? 'Välj duell strax…' : 'Välj duell')}${what}${itIsTheChallengersPick}
-    <p>Oavgjort går alltid till försvararen.</p>${powerOfTheMoment(me)}<div class="rows">${doors}</div>`;
+  return `${powerNow(me)}${headline(takeoverIsPlaying ? 'Välj duell strax…' : 'Välj duell')}${what}${itIsTheChallengersPick}
+    <p>Oavgjort går alltid till försvararen.</p><div class="rows">${doors}</div>`;
 }
 
 /* A guesstimate round is counted up on the big screen. Until that is over the phone keeps the result to itself. */
