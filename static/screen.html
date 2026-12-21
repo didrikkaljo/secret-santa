@@ -364,6 +364,9 @@ body>.grain{position:fixed}
 #settings .choice-pair button+button{border-left:.25rem solid var(--print)}
 #settings .choice-pair button.on{background:var(--spot-yellow);color:var(--dark)}
 #settings .test{font:800 1.8rem var(--font-headline);font-stretch:78%;padding:.8rem 1rem .7rem;border:.25rem solid var(--print);background:var(--spot-red);color:var(--light);cursor:pointer}
+#settings .stepper b{display:grid;place-items:center;min-width:5.6rem;padding:0 1rem;font:800 1.9rem var(--font-headline);font-stretch:78%;border-left:.25rem solid var(--print)}
+#settings .rules{display:flex;flex-direction:column;gap:1rem;padding-bottom:1.4rem;border-bottom:.25rem solid var(--print)}
+#settings .rules .voice{color:var(--spot-red)}
 #settings .voice{font-size:1.6rem;font-style:italic;line-height:1.3}
 #settings select{max-width:26rem;font:600 1.6rem var(--font-text);padding:.5rem .8rem;border-radius:0;border:.25rem solid var(--print);background:var(--paper);color:var(--print);cursor:pointer}
 .toast{position:fixed;left:50%;bottom:7rem;transform:translateX(-50%);z-index:460;font-size:2.4rem;padding:.9rem 1.8rem .7rem;animation:fidget 2.4s ease forwards;pointer-events:none}
@@ -509,7 +512,11 @@ function strip(s){
 }
 
 const stealsLeft = p => p.steal_attempts_left || 0;
-const isLocked = g => (g.times_stolen || 0) >= 2;
+/* set before the start, in the S panel; a view from before settings existed plays with two */
+const stealsBeforeAGiftLocks = () => view.settings?.steals_before_a_gift_locks ?? 2;
+const isLocked = g => (g.times_stolen || 0) >= stealsBeforeAGiftLocks();
+const lockRule = () => stealsBeforeAGiftLocks() === 1 ? 'En stöld, sedan är paketet låst.'
+  : `${asWord(stealsBeforeAGiftLocks()).replace(/^./, c => c.toUpperCase())} stölder, sedan är paketet låst.`;
 /* At last call nobody is in line any more, so the panel lists who may still steal, and how many times. */
 function stealsLeftPanel(){
   const mayStillSteal = p => stealsLeft(p) > 0;
@@ -542,7 +549,7 @@ function giftPanel(g, holder, showsHowSafe = true){
     : isFrozen ? '<div class="burst teal"><span><b class="headline">Fryst!</b></span></div>' : '';
   const note = !showsHowSafe || isLocked(g) ? ''
     : isFrozen ? `fryst i ${g.frozen_for_steals === 1 ? 'en stöld' : `${asWord(g.frozen_for_steals)} stölder`}`
-    : g.times_stolen ? 'stulet en gång' : '';
+    : g.times_stolen ? `stulet ${g.times_stolen === 1 ? 'en gång' : `${asWord(g.times_stolen)} gånger`}` : '';
   return `<div class="gift-panel"><div class="print-photo"><img src="${photo(esc(g.photo))}" alt=""></div><span class="disc">${g.number}</span>
     <span class="holder nameplate headline">${esc(holder?.name ?? '')}</span>${stamp}
     <div class="nick">${esc(giftName(g.number))}${note ? `<em>${note}</em>` : ''}</div></div>`;
@@ -576,7 +583,7 @@ function table(){
       <b class="headline mark">?</b><div class="nick">${isBeingOpened ? 'Öppnas nu' : 'Under granen'}</div></div>`;
   }).join('');
   const wall = `<div class="wall"><div class="top"><span class="label">Paketen på bordet</span>
-      <i>${view.gifts.length ? 'Två stölder, sedan är paketet låst.' : `Inga paket öppnade än. ${pickOne(QUIPS.noGifts, view.players.length)}`}</i></div>
+      <i>${view.gifts.length ? lockRule() : `Inga paket öppnade än. ${pickOne(QUIPS.noGifts, view.players.length)}`}</i></div>
     <div ${wallGrid()}>${cards}${stillWrapped}</div></div>`;
   return `<div class="lead"><div class="label red">Just nu</div><h1 class="headline misprint" data-shrink>${headline}</h1>${story}</div>${wall}${lastSteal()}`;
 }
@@ -1219,6 +1226,7 @@ function connect(){
     clockOffset = view.now - Date.now() / 1000;
     reactTo(view, previous);
     render();
+    if (!settings.hidden) drawSettings();
   });
   stream.addEventListener('reaction', e => { lastHeard = Date.now(); throwReaction(JSON.parse(e.data)); });
   // Sidospelet has its own page; the screen goes there when a phone opens it, and comes back when it closes.
@@ -1260,9 +1268,32 @@ const settingsButton = document.getElementById('settingsButton');
 const settings = document.getElementById('settings');
 const pair = (setting, options) => `<div class="choice-pair">${options.map(([value, label, on]) =>
   `<button data-setting="${setting}" data-value="${value}" class="${on ? 'on' : ''}">${label}</button>`).join('')}</div>`;
+/* The game's own settings: changed here before the start, and the server says no after it. */
+const GAME_SETTINGS = [
+  {name: 'steal_attempts', label: 'Stölder per spelare', step: 1, unit: () => ''},
+  {name: 'steals_before_a_gift_locks', label: 'Paketet låses efter', step: 1, unit: n => n === 1 ? ' stöld' : ' stölder'},
+  {name: 'duel_answer_seconds', label: 'Tid att svara i en duell', step: 5, unit: () => ' s'},
+  {name: 'quick_answer_seconds', label: 'Tid för en snabbfråga', step: 5, unit: () => ' s'},
+];
+let settingsRefusal = '';
+function gameSettings(){
+  const theGameHasNotStarted = view && view.phase === 'lobby' && view.settings;
+  if (!theGameHasNotStarted) return '';
+  const row = s => `<div class="row"><span>${s.label}</span><div class="choice-pair stepper">
+    <button data-setting="game" data-name="${s.name}" data-step="${-s.step}" aria-label="Mindre">−</button><b>${view.settings[s.name]}${s.unit(view.settings[s.name])}</b>
+    <button data-setting="game" data-name="${s.name}" data-step="${s.step}" aria-label="Mer">+</button></div></div>`;
+  return `<div class="rules">${GAME_SETTINGS.map(row).join('')}${settingsRefusal ? `<div class="voice">${esc(settingsRefusal)}</div>` : ''}</div>`;
+}
+async function changeGameSetting(name, step){
+  const answer = await fetch('/api/settings', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({[name]: view.settings[name] + step})});
+  settingsRefusal = answer.ok ? '' : (await answer.json().catch(() => ({}))).error || 'Det gick inte att ändra.';
+  drawSettings();
+}
 function drawSettings(){
   const narratorOn = Narrator.isOn();
   settings.innerHTML = `<h2 class="headline">Inställningar</h2>
+    ${gameSettings()}
     <div class="row"><span>Berättare</span>${pair('narrator', [['on', 'På', narratorOn], ['off', 'Av', !narratorOn]])}</div>
     <div class="row"><span>Språk</span>${pair('language', Narrator.languages().map(l => [l.code, l.name, Narrator.language() === l.code]))}</div>
     ${voicePicker()}
@@ -1296,6 +1327,7 @@ settings.addEventListener('click', e => {
   if (!button) return;
   Challenger.unlock();   // a click here also lets the browser make sound
   const {setting, value} = button.dataset;
+  if (setting === 'game') { changeGameSetting(button.dataset.name, Number(button.dataset.step)); return; }
   if (setting === 'narrator') Narrator.setOn(value === 'on');
   if (setting === 'language') { Narrator.setLanguage(value); Narrator.test(); }
   if (setting === 'effects') {

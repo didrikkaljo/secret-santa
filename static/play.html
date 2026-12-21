@@ -529,8 +529,11 @@ const gift = n => view.gifts.find(g => g.number === n);
 const giftName = n => esc((gift(n) || {}).name || `Paket ${n}`);
 /* always inside a sentence, so the name starts in lower case: Har ”det ömtåliga” */
 const quoted = n => { const name = giftName(n); return `”${name.charAt(0).toLowerCase() + name.slice(1)}”`; };
-const STEALS_BEFORE_A_GIFT_LOCKS = 2;
-const isLocked = g => (g.times_stolen || 0) >= STEALS_BEFORE_A_GIFT_LOCKS;
+/* set before the start, on the big screen; a view from before settings existed plays with two */
+const stealsBeforeAGiftLocks = () => view?.settings?.steals_before_a_gift_locks ?? 2;
+const isLocked = g => (g.times_stolen || 0) >= stealsBeforeAGiftLocks();
+const timesInWords = n => n === 1 ? 'en gång' : `${n} gånger`;
+const lockRule = () => `Ett paket som stulits ${timesInWords(stealsBeforeAGiftLocks())} är låst.`;
 const isFrozen = g => (g.frozen_for_steals || 0) > 0;
 const stealsLeft = p => p.steal_attempts_left || 0;
 const stealsTag = n => n === 0 ? 'Inga stölder kvar' : n === 1 ? '1 stöld kvar' : `${n} stölder kvar`;
@@ -684,8 +687,9 @@ function giftCard(me){
   const mine = gift(me.gift);
   const back = minor('Tillbaka', 'data-do="close"');
   if (!mine) return back;
+  const stealsUntilItLocks = stealsBeforeAGiftLocks() - (mine.times_stolen || 0);
   const safety = isLocked(mine) ? 'Det är låst: ingen kan ta det.' : isFrozen(mine) ? 'Det är fryst just nu.'
-    : mine.times_stolen ? 'Det har stulits en gång. En stöld till och det är låst.' : `Ett paket som stulits ${STEALS_BEFORE_A_GIFT_LOCKS} gånger är låst.`;
+    : mine.times_stolen ? `Det har stulits ${timesInWords(mine.times_stolen)}. ${stealsUntilItLocks === 1 ? 'En stöld' : `${stealsUntilItLocks} stölder`} till och det är låst.` : lockRule();
   const points = myPoints(me) ? `<p>Du har <b>${myPoints(me)} stilpoäng</b>.</p>` : '';
   return `${headline(giftName(mine.number))}<p>${safety}</p>${points}
     <div class="keep"><div class="print-photo"><img src="/photos/${esc(mine.photo)}" alt=""></div></div>${back}`;
@@ -892,13 +896,13 @@ function stealList(me, {tight = false} = {}){
       : !canSteal ? ''
       : aimed ? `<button class="mini sheet armed" data-do="steal" data-gift="${g.number}" ${busy ? 'disabled' : ''}>Säker?</button>`
       : `<button class="mini sheet" data-do="aim" data-gift="${g.number}">Stjäl</button>`;
-    const stolen = g.times_stolen ? ` · stulet ${g.times_stolen === 1 ? 'en gång' : `${g.times_stolen} gånger`}` : '';
+    const stolen = g.times_stolen ? ` · stulet ${timesInWords(g.times_stolen)}` : '';
     return `<li><span class="print-photo"><img src="/photos/${esc(g.photo)}" alt=""></span>
       <span class="grow"><b>${giftName(g.number)}</b>${name(g.holder)}${stolen}</span>${button}</li>`;
   };
   const title = canSteal ? `Stjäl ett paket · ${stealsTag(stealsLeft(me)).toLowerCase()}` : 'Paketen på bordet';
-  const lockRule = tight ? '' : `<p>Ett paket som stulits ${STEALS_BEFORE_A_GIFT_LOCKS} gånger är låst.</p>`;
-  return `<span class="label">${title}</span>${lockRule}<ul class="gifts ${tight ? 'tight' : ''}">${others.map(row).join('')}</ul>`;
+  const rule = tight ? '' : `<p>${lockRule()}</p>`;
+  return `<span class="label">${title}</span>${rule}<ul class="gifts ${tight ? 'tight' : ''}">${others.map(row).join('')}</ul>`;
 }
 
 /* ---- a steal is running ---- */
