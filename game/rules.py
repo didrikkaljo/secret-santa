@@ -16,7 +16,7 @@ import copy
 import random
 from typing import Any
 
-from game import bets, duel, gift_names, quick, rounds
+from game import bets, duel, gift_names, quick, rounds, settings
 from game.errors import require
 
 State = dict[str, Any]
@@ -26,8 +26,6 @@ LOBBY, PICKING, LAST_CALL, ENDED = "lobby", "picking", "last_call", "ended"
 
 MAX_NAME_LENGTH = 24
 MIN_PLAYERS_TO_START = 2
-STEAL_ATTEMPTS_PER_PLAYER = 2  # few players means few steals, so everyone gets two
-STEALS_BEFORE_A_GIFT_LOCKS = 2
 
 # Length of each takeover in static/challenger.js, which fades out afterwards.
 TAKEOVER_SECONDS = {
@@ -75,8 +73,8 @@ def has_steal_attempt_left(player: Player) -> bool:
     return player["steal_attempts_left"] > 0
 
 
-def gift_is_locked(gift: dict[str, Any]) -> bool:
-    return gift.get("times_stolen", 0) >= STEALS_BEFORE_A_GIFT_LOCKS
+def gift_is_locked(state: State, gift: dict[str, Any]) -> bool:
+    return gift.get("times_stolen", 0) >= settings.of(state)["steals_before_a_gift_locks"]
 
 
 def gift_is_frozen(gift: dict[str, Any]) -> bool:
@@ -192,7 +190,7 @@ def add_player(state: State, name: str, selfie: str | None, persona: dict[str, A
         "selfie": selfie,
         "number": new["next_number"],
         "gift": None,
-        "steal_attempts_left": STEAL_ATTEMPTS_PER_PLAYER,
+        "steal_attempts_left": settings.of(state)["steal_attempts"],
         "persona": persona,
         "power": None,
     }
@@ -260,7 +258,8 @@ def start_steal(
     require(has_steal_attempt_left(stealer), "Du har inga stöldförsök kvar. Girighet har sina gränser.")
     gift = gift_in(state, gift_number)
     require(gift["holder"] != stealer_id, "Du har redan det paketet. Att stjäla från sig själv är ett nytt bottenrekord.")
-    require(not gift_is_locked(gift), f"Det paketet har stulits {STEALS_BEFORE_A_GIFT_LOCKS} gånger och är låst. Låt det vila i frid.")
+    times_before_it_locks = settings.of(state)["steals_before_a_gift_locks"]
+    require(not gift_is_locked(state, gift), f"Det paketet har stulits {times_before_it_locks} gånger och är låst. Låt det vila i frid.")
     require(not gift_is_frozen(gift), "Det paketet är fryst. Försök igen när det har tinat.")
 
     new = copy.deepcopy(state)

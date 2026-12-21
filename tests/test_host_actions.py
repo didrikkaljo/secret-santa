@@ -1,6 +1,6 @@
 import pytest
 
-from game import host_actions, rules
+from game import host_actions, rules, settings
 from game.errors import RuleError
 from tests.helpers import (
     TurnsInArrivalOrder,
@@ -63,7 +63,7 @@ def test_a_player_removed_in_the_lobby_leaves_no_gap_in_the_numbers():
 def test_the_host_can_give_back_and_take_away_a_steal_attempt():
     state, (ada, _, _) = lobby(3)
     state = host_actions.take_away_steal_attempt(state, ada)
-    assert state["players"][ada]["steal_attempts_left"] == rules.STEAL_ATTEMPTS_PER_PLAYER - 1
+    assert state["players"][ada]["steal_attempts_left"] == settings.DEFAULTS["steal_attempts"] - 1
     assert host_actions.give_back_steal_attempt(state, ada)["players"][ada]["steal_attempts_left"] == 2
 
 
@@ -151,7 +151,7 @@ def test_cancelling_a_duel_moves_nothing_and_refunds_the_attempt():
     state, (ada, bo, _) = all_unwrapped(3)
     state = host_actions.cancel_duel(begin(start_steal(state, bo, 1)))
     assert state["steal"] is None
-    assert state["players"][bo]["steal_attempts_left"] == rules.STEAL_ATTEMPTS_PER_PLAYER
+    assert state["players"][bo]["steal_attempts_left"] == settings.DEFAULTS["steal_attempts"]
     assert state["gifts"]["1"]["holder"] == ada
 
 

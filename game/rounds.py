@@ -8,9 +8,9 @@ The two duelists answer on their phones and the rules judge, so nobody has to si
 - rock-paper-scissors: the usual rules; a draw is played again and does not count as a round;
 - 50/50: the others in the room vote on who matches the statement.
 
-A round answered on the phones lasts ANSWER_SECONDS, so nobody can sit on a question. When the time is up, a duelist
-who answered takes the round if the answer holds (a right answer, any guess, a real reaction, any pick); when nobody
-answered, the round counts and nobody takes it.
+A round answered on the phones lasts the game's duel_answer_seconds (`game/settings.py`), so nobody can sit on a
+question. When the time is up, a duelist who answered takes the round if the answer holds (a right answer, any
+guess, a real reaction, any pick); when nobody answered, the round counts and nobody takes it.
 
 In quiz and guesstimate rounds the room answers too, for stilpoäng: a right answer, or the room's closest guess.
 The room's answers decide nothing in the duel, and they can be given only while the round is open.
@@ -27,7 +27,7 @@ import math
 import random
 from typing import Any
 
-from game import duel, questions
+from game import duel, questions, settings
 from game.errors import require
 
 State = dict[str, Any]
@@ -44,8 +44,6 @@ CLOSEST_GUESS_SHOWN_SECONDS = 4.0
 FASTEST_HUMAN_REACTION_MS = 100
 SLOWEST_REACTION_MS = 5000
 
-# How long the duelists have to answer, from the moment the round opens.
-ANSWER_SECONDS = 30.0
 ANSWERED_BY_THE_ROOM_TOO = (duel.QUIZ, duel.GUESSTIMATE)
 
 ROCK, SCISSORS, PAPER = "sten", "sax", "påse"
@@ -156,7 +154,7 @@ def open_round(state: State, banks: dict[str, Any], rng: random.Random, now: flo
         "answers": {},
         "votes": {},
         "crowd": {},
-        "answer_by": now + ANSWER_SECONDS if answered_on_the_phones else None,
+        "answer_by": now + settings.of(state)["duel_answer_seconds"] if answered_on_the_phones else None,
         **asked,
     }
     return new

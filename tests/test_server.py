@@ -12,7 +12,7 @@ import urllib.request
 import pytest
 
 import server
-from game import duel, powers, quick, rounds
+from game import duel, powers, quick, settings
 from game import live as live_game
 from tests.helpers import BANKS, NAMES, TurnsInArrivalOrder, assert_line_is_consistent
 
@@ -386,10 +386,10 @@ def test_the_referee_closes_a_round_nobody_answers_in_time_and_the_screens_can_c
     table.pass_time(10)
     table.must(tokens[ada], "pick_duel", category="trivia")
     shown = table.first_event()
-    assert shown["steal"]["duel"]["round"]["answer_by"] - shown["now"] == rounds.ANSWER_SECONDS
+    assert shown["steal"]["duel"]["round"]["answer_by"] - shown["now"] == settings.DEFAULTS["duel_answer_seconds"]
     right = table.state["steal"]["duel"]["round"]["answer"]
     table.must(tokens[bo], "answer", value=right)
-    table.pass_time(rounds.ANSWER_SECONDS)
+    table.pass_time(settings.DEFAULTS["duel_answer_seconds"])
     closed = table.first_event()["steal"]["duel"]["round"]
     assert closed["out_of_time"] and closed["winner"] == bo and closed["answers"] == {bo: right}
     status, answer = table.play(tokens[ada], "answer", value=right)

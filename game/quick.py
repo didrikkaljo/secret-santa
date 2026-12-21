@@ -1,7 +1,8 @@
 """Snabbfrågor: between duels, the big screen asks everyone one question, for stilpoäng.
 
 A quick question is due when DUELS_BETWEEN steals have been settled since the last one, and nothing else is going on.
-The referee's clock opens it and closes it: everyone has ANSWER_SECONDS, and it closes early when all have answered.
+The referee's clock opens it and closes it: everyone has the game's quick_answer_seconds (`game/settings.py`), and
+it closes early when all have answered.
 A right answer gives a stilpoäng, and the first right answer one more. No gift moves.
 
 While it is open no steal can start, so the question has the screens to itself. Unwrapping goes on as usual.
@@ -16,13 +17,12 @@ import copy
 import random
 from typing import Any
 
-from game import duel, questions
+from game import duel, questions, settings
 from game.errors import RuleError, require
 
 State = dict[str, Any]
 
 DUELS_BETWEEN = 2
-ANSWER_SECONDS = 20.0
 RESULT_SHOWN_SECONDS = 9.0  # how long the pages show who was right; nothing waits for it
 
 IN_PLAY = ("picking", "last_call")  # the phases of game.rules, which imports this module
@@ -76,7 +76,7 @@ def open_question(state: State, banks: dict[str, Any], rng: random.Random, now: 
         "answer": drawn["answer"],
         "answers": {},
         "is_open": True,
-        "answer_by": now + ANSWER_SECONDS,
+        "answer_by": now + settings.of(state)["quick_answer_seconds"],
         "after_steals": steals_settled(state),
     }
     return new

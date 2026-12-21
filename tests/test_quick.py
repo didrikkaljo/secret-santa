@@ -6,7 +6,7 @@ import random
 
 import pytest
 
-from game import awards, public_view, quick, rules
+from game import awards, public_view, quick, rules, settings
 from game import live as live_game
 from game.errors import RuleError
 from tests.helpers import BANKS, TurnsInArrivalOrder, all_unwrapped, decide_steal, started
@@ -103,7 +103,7 @@ def test_a_player_answers_once_and_only_with_one_of_the_options():
 def test_nobody_answers_after_the_time_is_up():
     state, (ada, bo, cy, di) = asked(now=100.0)
     with pytest.raises(RuleError, match="Tiden är ute"):
-        quick.answer(state, ada, state["quick"]["answer"], now=100.0 + quick.ANSWER_SECONDS)
+        quick.answer(state, ada, state["quick"]["answer"], now=100.0 + settings.DEFAULTS["quick_answer_seconds"])
 
 
 def test_a_right_answer_is_a_point_and_the_first_right_answer_one_more():
@@ -112,7 +112,7 @@ def test_a_right_answer_is_a_point_and_the_first_right_answer_one_more():
     state = quick.answer(state, cy, a_wrong_answer(state), now=101.0)
     state = quick.answer(state, bo, state["quick"]["answer"], now=102.0)
     state = quick.answer(state, ada, state["quick"]["answer"], now=103.0)
-    state = quick.close_out_of_time(state, now=100.0 + quick.ANSWER_SECONDS)
+    state = quick.close_out_of_time(state, now=100.0 + settings.DEFAULTS["quick_answer_seconds"])
     after = awards.style(state)["points"]
     earned = {player: after[player] - before[player] for player in after}
     assert earned == {ada: 1, bo: 2, cy: 0, di: 0}
@@ -185,14 +185,14 @@ def test_the_clock_opens_a_quick_question_a_moment_after_the_second_duel(tmp_pat
     clock.now += 1.0
     live.tick()
     assert quick.is_open(live.state)
-    assert live.state["quick"]["answer_by"] == clock.now + quick.ANSWER_SECONDS
+    assert live.state["quick"]["answer_by"] == clock.now + settings.DEFAULTS["quick_answer_seconds"]
 
 
 def test_the_clock_closes_a_quick_question_when_its_time_is_up(tmp_path):
     live, clock, (ada, bo, cy, di) = a_live_game_after_two_duels(tmp_path, quick_pause=0.0)
     live.tick()
     live.quick_answer(ada, live.state["quick"]["answer"])
-    clock.now += quick.ANSWER_SECONDS
+    clock.now += settings.DEFAULTS["quick_answer_seconds"]
     live.tick()
     assert not quick.is_open(live.state)
     assert live.state["quick"]["right"] == [ada]

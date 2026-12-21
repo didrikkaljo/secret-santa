@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from game import duel, rounds
+from game import duel, rounds, settings
 from game.errors import RuleError
 from tests.helpers import BANKS, all_unwrapped, begin, start_steal
 
@@ -140,7 +140,7 @@ def test_guesses_are_two_numbers_for_the_two_duelists_in_a_guesstimate_round_onl
 
 def test_a_round_answered_on_the_phones_has_thirty_seconds_and_a_vote_has_none():
     quiz, _ = asked(duel.MATHS)
-    assert quiz["steal"]["duel"]["round"]["answer_by"] == rounds.ANSWER_SECONDS
+    assert quiz["steal"]["duel"]["round"]["answer_by"] == settings.DEFAULTS["duel_answer_seconds"]
     vote, _ = asked(duel.FIFTY_FIFTY)
     assert vote["steal"]["duel"]["round"]["answer_by"] is None
 
@@ -172,7 +172,7 @@ def test_when_nobody_answered_in_time_the_round_counts_and_nobody_takes_it():
 def test_an_answer_after_the_time_is_up_is_refused():
     state, (_, bo, _, _) = asked()
     with pytest.raises(RuleError, match="Tiden är ute"):
-        rounds.submit_answer(state, bo, "42", now=rounds.ANSWER_SECONDS)
+        rounds.submit_answer(state, bo, "42", now=settings.DEFAULTS["duel_answer_seconds"])
 
 
 # --- the room answers too -----------------------------------------------------

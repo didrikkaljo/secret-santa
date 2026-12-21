@@ -15,7 +15,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from game import awards, bets, duel, gift_names, powers, rounds, rules
+from game import awards, bets, duel, gift_names, powers, rounds, rules, settings
 
 State = dict[str, Any]
 
@@ -43,6 +43,7 @@ def public_view(state: State) -> dict[str, Any]:
         "quick": _public_quick(state.get("quick")),
         "style": awards.style(state),
         "awards": awards.awards(state) if state["phase"] == rules.ENDED else None,
+        "settings": settings.of(state),  # nothing secret: how long rounds last and how many steals there are
     }
 
 

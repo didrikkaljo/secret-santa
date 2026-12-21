@@ -41,8 +41,8 @@ def holds_unused(player: dict[str, Any], kind: str) -> bool:
     return power is not None and power["kind"] == kind and not power["used"]
 
 
-def can_be_moved(gift: dict[str, Any]) -> bool:
-    return not rules.gift_is_locked(gift) and not rules.gift_is_frozen(gift)
+def can_be_moved(state: State, gift: dict[str, Any]) -> bool:
+    return not rules.gift_is_locked(state, gift) and not rules.gift_is_frozen(gift)
 
 
 def nothing_is_being_stolen(state: State) -> bool:
@@ -114,7 +114,7 @@ def _freeze(state, player_id, args, banks, rng, now):
     gift = rules.gift_in(state, int(args.get("gift", 0)))
     being_stolen_now = rules.a_steal_is_running(state) and state["steal"]["gift"] == gift["number"]
     require(not being_stolen_now, "Det paketet stjäls just nu.")
-    require(not rules.gift_is_locked(gift), "Det paketet är redan låst.")
+    require(not rules.gift_is_locked(state, gift), "Det paketet är redan låst.")
     new = copy.deepcopy(state)
     new["gifts"][str(gift["number"])]["frozen_for_steals"] = FROZEN_FOR_STEALS
     return new
@@ -163,7 +163,7 @@ def _challengers_pick(state, player_id, args, banks, rng, now):
 
 def _shuffle(state, player_id, args, banks, rng, now):
     require(nothing_is_being_stolen(state), "Vänta tills stölden är klar.")
-    movable = sorted((gift for gift in state["gifts"].values() if can_be_moved(gift)), key=lambda gift: gift["number"])
+    movable = sorted((gift for gift in state["gifts"].values() if can_be_moved(state, gift)), key=lambda gift: gift["number"])
     require(len(movable) >= 2, "Det finns för få paket att blanda.")
     holders = [gift["holder"] for gift in movable]
     shuffled = list(holders)
@@ -186,7 +186,7 @@ def _swap(state, player_id, args, banks, rng, now):
     first, second = (rules.player_in(state, chosen_id) for chosen_id in chosen)
     require(rules.holds_a_gift(first) and rules.holds_a_gift(second), "Båda måste ha ett paket.")
     first_gift, second_gift = state["gifts"][str(first["gift"])], state["gifts"][str(second["gift"])]
-    require(can_be_moved(first_gift) and can_be_moved(second_gift), "Låsta och frysta paket kan inte bytas.")
+    require(can_be_moved(state, first_gift) and can_be_moved(state, second_gift), "Låsta och frysta paket kan inte bytas.")
     new = copy.deepcopy(state)
     new["gifts"][str(first_gift["number"])]["holder"] = second["id"]
     new["gifts"][str(second_gift["number"])]["holder"] = first["id"]

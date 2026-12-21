@@ -108,6 +108,10 @@ class Handler(BaseHTTPRequestHandler):
                 answer = {"token": self.live.join(body.get("name", ""), body.get("selfie"), body.get("persona"), body.get("figure"))}
             elif path == "/api/rejoin":
                 answer = {"token": self.live.rejoin(str(body.get("code", "")))}
+            elif path == "/api/settings":
+                self.live.change_settings(body)  # from the big screen, which has no token; only in the lobby
+                print(f"{time.strftime('%H:%M:%S')} settings from {self.client_address[0]}: {body}", flush=True)
+                answer = {}
             elif path == "/api/side/result":
                 self.live.side.result(body.get("key"), body.get("order"))  # from the big screen, which has no token
                 answer = {}

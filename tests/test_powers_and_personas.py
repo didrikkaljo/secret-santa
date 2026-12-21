@@ -7,7 +7,7 @@ import random
 
 import pytest
 
-from game import duel, personas, phone_duel, powers, public_view, rules
+from game import duel, personas, phone_duel, powers, public_view, rules, settings
 from game.errors import RuleError
 from tests.helpers import BANKS, TurnsInArrivalOrder, all_unwrapped, decide_steal, holders, assert_line_is_consistent
 
@@ -276,7 +276,7 @@ def test_the_challengers_pick_lets_the_stealer_choose_the_duel():
 
 def test_christmas_chaos_shuffles_the_gifts_but_not_the_locked_ones():
     state, (ada, bo, cy) = all_unwrapped(3)
-    state["gifts"]["3"]["times_stolen"] = rules.STEALS_BEFORE_A_GIFT_LOCKS
+    state["gifts"]["3"]["times_stolen"] = settings.DEFAULTS["steals_before_a_gift_locks"]
     shuffled = use(give_power(state, ada, powers.SHUFFLE), ada, powers.SHUFFLE)
     assert shuffled["gifts"]["3"]["holder"] == cy
     assert {shuffled["gifts"]["1"]["holder"], shuffled["gifts"]["2"]["holder"]} == {ada, bo}

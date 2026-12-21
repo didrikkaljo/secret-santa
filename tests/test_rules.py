@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from game import host_actions, rules
+from game import host_actions, rules, settings
 from game.errors import RuleError
 from tests.helpers import (
     all_unwrapped,
@@ -114,7 +114,7 @@ def test_there_is_nothing_to_steal_before_the_photo_is_uploaded():
 def test_the_attempt_is_spent_when_the_steal_starts():
     state, (ada, bo, _) = all_unwrapped(3)
     state = start_steal(state, bo, 1)
-    assert state["players"][bo]["steal_attempts_left"] == rules.STEAL_ATTEMPTS_PER_PLAYER - 1
+    assert state["players"][bo]["steal_attempts_left"] == settings.DEFAULTS["steal_attempts"] - 1
     assert state["steal"]["owner"] == ada
 
 
@@ -138,7 +138,7 @@ def test_a_gift_stolen_twice_is_locked():
     state = decide_steal(start_steal(state, bo, 1), bo)
     assert state["gifts"]["1"]["times_stolen"] == 1
     state = decide_steal(start_steal(state, cy, 1), cy)
-    assert state["gifts"]["1"]["holder"] == cy and rules.gift_is_locked(state["gifts"]["1"])
+    assert state["gifts"]["1"]["holder"] == cy and rules.gift_is_locked(state, state["gifts"]["1"])
     with pytest.raises(RuleError, match="låst"):
         start_steal(state, ada, 1)
 
@@ -226,8 +226,8 @@ def test_a_lost_steal_moves_nothing_and_still_costs_the_attempt():
     before = holders(state)
     state = decide_steal(start_steal(state, bo, 1), ada)
     assert holders(state) == before
-    assert state["players"][bo]["steal_attempts_left"] == rules.STEAL_ATTEMPTS_PER_PLAYER - 1
-    assert state["players"][ada]["steal_attempts_left"] == rules.STEAL_ATTEMPTS_PER_PLAYER  # being stolen from is free
+    assert state["players"][bo]["steal_attempts_left"] == settings.DEFAULTS["steal_attempts"] - 1
+    assert state["players"][ada]["steal_attempts_left"] == settings.DEFAULTS["steal_attempts"]  # being stolen from is free
     assert not state["last_steal"]["stealer_won"]
 
 

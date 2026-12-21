@@ -33,6 +33,7 @@ from game import (
     reactions,
     rounds,
     rules,
+    settings,
     side,
     store,
 )
@@ -201,6 +202,12 @@ class LiveGame:
         with self.lock:
             rules.player_in(self.state, player_id)
             self._commit(powers.start_with_powers(self.state, self.rng), f"{self._name(player_id)} started the game")
+
+    def change_settings(self, changes: dict[str, Any]) -> None:
+        """From the big screen's settings, before the start. Not a player's move, so it carries no name."""
+        with self.lock:
+            new = settings.change(self.state, changes)
+            self._commit(new, "settings: " + ", ".join(f"{name} {value}" for name, value in changes.items()))
 
     def stop_stealing(self, player_id: str) -> None:
         with self.lock:
