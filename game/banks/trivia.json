@@ -52,7 +52,7 @@
   {"id": "largest_hot_desert_world", "question": "Vilken är världens största varma öken?", "answer": "Sahara", "wrong": ["Gobi", "Kalahari", "Atacama"]},
   {"id": "capital_denmark", "question": "Vad heter Danmarks huvudstad?", "answer": "Köpenhamn", "wrong": ["Århus", "Odense", "Aalborg"]},
   {"id": "zeros_one_million", "question": "Hur många nollor har en miljon?", "answer": "6", "wrong": ["5", "7", "9"]},
-  {"id": "fruit_wine_made_from", "question": "Vilken frukt gör man vin av?", "answer": "Vindruvor", "wrong": ["Äpplen", "Plommon", "Körsbär"]},
+  {"id": "fruit_wine_made_from", "question": "Vilken frukt odlar man på en vingård?", "answer": "Vindruvor", "wrong": ["Äpplen", "Plommon", "Körsbär"]},
   {"id": "planet_has_large_bright", "question": "Vilken planet är känd för sina stora ringar?", "answer": "Saturnus", "wrong": ["Jupiter", "Neptunus", "Mars"]},
   {"id": "invented_dynamite", "question": "Vem uppfann dynamiten?", "answer": "Alfred Nobel", "wrong": ["Anders Celsius", "Thomas Edison", "Nikola Tesla"]},
   {"id": "band_john_paul_george", "question": "Vilket band bestod av John, Paul, George och Ringo?", "answer": "The Beatles", "wrong": ["The Rolling Stones", "The Who", "The Kinks"]},
