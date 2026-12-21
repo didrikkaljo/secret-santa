@@ -3,7 +3,7 @@
   {"id": "shoe_size", "wins": "Den som har störst skostorlek vinner", "opposite": "Den som har minst skostorlek vinner"},
   {"id": "birthday", "wins": "Den som fyller år tidigast på året vinner", "opposite": "Den som fyller år senast på året vinner"},
   {"id": "next_birthday", "wins": "Den som fyller år först av er två vinner", "opposite": "Den som har längst kvar till sin födelsedag vinner"},
-  {"id": "siblings", "wins": "Den med flest syskon vinner", "opposite": "Den med färst syskon vinner"},
+  {"id": "parcel", "wins": "Den som senast fick ett paket hemskickat vinner", "opposite": "Den som fick ett paket hemskickat för längst sedan vinner"},
   {"id": "hand", "wins": "Den med störst händer vinner", "opposite": "Den med minst händer vinner"},
   {"id": "hair", "wins": "Den med längst hår vinner", "opposite": "Den med kortast hår vinner"},
   {"id": "phone_battery", "wins": "Den med mest batteri kvar på mobilen vinner", "opposite": "Den med minst batteri kvar på mobilen vinner"},

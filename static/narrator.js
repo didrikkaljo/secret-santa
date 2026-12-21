@@ -82,7 +82,7 @@ const SWEDISH = {
   ],
   locked: [
     '{gift} är låst. Det stannar hos {holder}, hur mycket ni än tjatar.',
-    '{gift} har stulits två gånger och är nu låst. Grattis, {holder}. Du kan andas ut.',
+    '{gift} har bytt ägare för sista gången och är nu låst. Grattis, {holder}. Du kan andas ut.',
     '{gift} är låst. {holder}, nu får du äntligen titta på det i lugn och ro.',
     '{gift} är låst. Ni andra kan sluta titta på det nu.',
   ],
@@ -94,12 +94,12 @@ const SWEDISH = {
     'Allt är öppnat. Nu vet ni vad som finns, och vem som har det.',
   ],
   quickOpens: [
-    'Snabbfråga! Alla svarar på mobilen. Ni har tjugo sekunder.',
+    'Snabbfråga! Alla svarar på mobilen. Klockan går.',
     'Snabbfråga till alla. Svara på mobilen. Rätt svar ger stilpoäng.',
-    'Alla tar fram mobilen. Snabbfråga, tjugo sekunder.',
+    'Alla tar fram mobilen. Snabbfråga, och klockan går redan.',
     'Snabbfråga! Lägg ifrån er pepparkakorna och ta fram mobilen.',
     'Paus i bråket. Snabbfråga till alla, på mobilen.',
-    'Snabbfråga! Tjugo sekunder. Den som googlar ser vi.',
+    'Snabbfråga! Den som googlar ser vi.',
   ],
   quickFirst: [
     '{name} var först med rätt svar. Ja, {name}, vi såg.',
@@ -186,7 +186,7 @@ const ENGLISH = {
   ],
   locked: [
     "{gift} is locked. No more attempts. Congratulations, {holder}.",
-    "{gift} has been stolen twice and is now locked. {holder} gets to keep it. For real this time.",
+    "{gift} has changed hands for the last time and is now locked. {holder} gets to keep it. For real this time.",
   ],
   lastCall: [
     "Every present is open. Now we'll see who you really are.",
@@ -194,9 +194,9 @@ const ENGLISH = {
     "All the presents are out. Let the greed begin.",
   ],
   quickOpens: [
-    "Quick question! Everyone answers on their phone. You have twenty seconds.",
+    "Quick question! Everyone answers on their phone. The clock is running.",
     "Time for a quick question. Everyone plays, and a right answer is worth style points.",
-    "A quick question for everyone. Twenty seconds, then it's too late.",
+    "A quick question for everyone. Answer before the clock runs out.",
   ],
   quickFirst: [
     "{name} was first with the right answer. Try to look humble.",
