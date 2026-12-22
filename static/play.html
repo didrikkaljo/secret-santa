@@ -465,14 +465,18 @@ const SMALLEST_FOLD = .66;
 function fitTheFold(){
   const screen = app.querySelector('.screen'), fold = screen && screen.querySelector('.fold');
   if (!fold) return;
-  fold.style.zoom = '';
+  fold.style.zoom = fold.style.minHeight = '';
   const somethingLiesBelow = fold.classList.contains('peek');
   const isHeldToTheWindow = !somethingLiesBelow || fold.matches(':has(.act,.answers,.bets,.pad,.keep)');
   if (!isHeldToTheWindow) return;
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   const room = screen.clientHeight - (somethingLiesBelow ? 4.2 * rem : 0);
   const fits = () => fold.getBoundingClientRect().height <= room + 1;
-  for (let zoom = 1; !fits() && zoom > SMALLEST_FOLD; zoom -= .03) fold.style.zoom = (zoom - .03).toFixed(2);
+  if (fits()) return;
+  fold.style.minHeight = '0';   // measure what is in it: a fold held to the window's height would never seem to fit
+  let zoom = 1;
+  while (!fits() && zoom > SMALLEST_FOLD) { zoom -= .03; fold.style.zoom = zoom.toFixed(2); }
+  fold.style.minHeight = `${room / zoom}px`;
 }
 addEventListener('resize', fitTheFold);
 
