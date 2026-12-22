@@ -198,8 +198,9 @@ h1.one-line{font-size:4.8rem;white-space:nowrap}
 .keep .burst>span>span{display:grid;justify-items:center;gap:.5rem;padding-top:.5rem}
 .keep .burst b{font-size:4.6rem;line-height:.8}
 /* A phone may refuse to draw letters this small and set them larger, and then the word outgrows a star that was made
-   smaller to fit. So the word is set at twice its size and drawn at half: a drawing has no smallest size */
-.keep .burst .label{font-size:1.56rem;line-height:1;letter-spacing:.1em;padding-left:.1em;margin:-.39rem 0;transform:scale(.5)}
+   smaller to fit. So the word is set at twice its size and drawn at half: a drawing has no smallest size.
+   The margins take back the room of the larger word, which would push the yellow off the middle of the star */
+.keep .burst .label{font-size:1.56rem;line-height:1;letter-spacing:.1em;padding-left:.1em;margin:-.39rem -3.1rem;transform:scale(.5)}
 .award{padding:1.2rem 2.2rem 0}
 .award b{display:block;font-size:3.4rem}
 .award .deck{padding:.3rem 0 0}
