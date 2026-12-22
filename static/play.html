@@ -237,6 +237,8 @@ h1.one-line{font-size:4.8rem;white-space:nowrap}
 </head>
 <body class="newsprint">
 <main id="app"><p class="plain">Laddar…</p></main>
+<!-- outside #app: a redraw while the camera is open must not take away the box the photo comes back to -->
+<input id="selfie" type="file" accept="image/*" capture="user"><input id="giftphoto" type="file" accept="image/*" capture="environment">
 <nav id="reactbar" hidden></nav>
 <div class="grain"></div>
 <script src="/static/stickers.js"></script>
@@ -562,8 +564,7 @@ function renderJoin(){
         data-do="figure" data-figure="${key}" aria-label="${label}"><img src="/static/figures/${key}.svg" alt=""></button>`).join('')}</div>
       ${joinFigure && !joinSelfie ? `<p class="figure-name headline">${FIGURES[joinFigure]}</p>` : ''}
       ${joinSelfie ? `<span class="preview iris"><img src="${joinSelfie}" alt="Din selfie"></span>` : ''}
-      <label class="minor sheet">${joinSelfie ? 'Ta om selfien' : 'Eller ta en selfie'}
-        <input id="selfie" type="file" accept="image/*" capture="user"></label>
+      <label class="minor sheet" for="selfie">${joinSelfie ? 'Ta om selfien' : 'Eller ta en selfie'}</label>
       ${press(busy ? 'Går med…' : 'Gå med', `data-do="join" ${busy || !(joinSelfie || joinFigure) ? 'disabled' : ''}`)}`) + refused;
 }
 
@@ -594,8 +595,8 @@ const pressLettering = label => Math.min(8, 66 / label.length).toFixed(1);
 const plateLettering = text => Math.min(4.6, 30 / text.length).toFixed(1);
 const fieldLettering = text => Math.min(2.5, 21 / String(text).length).toFixed(1);
 /* the one thing to press. A second, confirming tap is the same block in yellow */
-const press = (label, attrs, {sub = '', armed = false, off = false, small = false, tag = 'button', inside = ''} = {}) =>
-  `<div class="act ${small ? 'small' : ''}"><${tag} class="press raster-red ${armed ? 'armed' : ''} ${off ? 'off' : ''}" ${attrs}><span><b class="headline" style="font-size:${pressLettering(label)}rem">${label}</b>${sub ? `<i class="label">${sub}</i>` : ''}</span>${inside}</${tag}></div>`;
+const press = (label, attrs, {sub = '', armed = false, off = false, small = false, tag = 'button'} = {}) =>
+  `<div class="act ${small ? 'small' : ''}"><${tag} class="press raster-red ${armed ? 'armed' : ''} ${off ? 'off' : ''}" ${attrs}><span><b class="headline" style="font-size:${pressLettering(label)}rem">${label}</b>${sub ? `<i class="label">${sub}</i>` : ''}</span></${tag}></div>`;
 const minor = (label, attrs, cls = '') => `<button class="minor sheet ${cls}" ${attrs}>${label}</button>`;
 /* what is asked of the player fills the screen; what else there is lies below it, to scroll to */
 const screenOf = (fold, below = '') => `<div class="screen"><section class="fold ${below ? 'peek' : ''}">${fold}</section>${below ? `<section class="below">${below}</section>` : ''}</div>`;
@@ -915,8 +916,7 @@ function turnCard(me){
   if (isOnStage) return `${headline('Öppna ditt paket inför alla')}
     <p>Ta sedan ett foto av det. Turen går vidare när fotot är uppladdat.</p>
     <p class="deck">${pickOne(QUIPS.onStage, view.gifts.length)}</p>
-    ${press(busy ? 'Laddar upp…' : 'Ta fotot', '', {tag: 'label', off: busy,
-      inside: `<input id="giftphoto" type="file" accept="image/*" capture="environment" ${busy ? 'disabled' : ''}>`})}`;
+    ${press(busy ? 'Laddar upp…' : 'Ta fotot', busy ? '' : 'for="giftphoto"', {tag: 'label', off: busy})}`;
   if (isNext) return `${headline('Välj ett paket under granen')}
     <p>Låt det vara inslaget. Du öppnar det när det är din tur.</p><p class="deck">${pickOne(QUIPS.pickGift, view.gifts.length)}</p>${nowUnwrapping}`;
   if (isNextButOne) return `${headline('Du väljer paket om en tur')}
@@ -1423,17 +1423,28 @@ function rememberMyPick(value){
   if (r) myPicks[roundKey(s, r)] = value;
 }
 
-app.addEventListener('change', async e => {
-  const file = e.target.files && e.target.files[0];
-  if (!file) return;
-  try {
+function whenAPhotoComesTo(id, use){
+  document.getElementById(id).addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
     e.target.value = '';   // the same photo can be picked again after a cancelled edit
-    if (e.target.id === 'selfie') {
-      const edited = await PhotoEditor.open(file, 640);
-      if (edited) { joinSelfie = edited; notice = ''; render(); }
-    }
-    if (e.target.id === 'giftphoto') await move('/api/unwrap', {photo: await PhotoEditor.shrink(file, 1280)});
-  } catch (err) { notice = err.message; render(); }
+    try { await use(file); }
+    catch (err) { notice = err.message; render(); }
+  });
+}
+whenAPhotoComesTo('selfie', async file => {
+  const edited = await PhotoEditor.open(file, 640);
+  if (edited) { joinSelfie = edited; notice = ''; render(); }
+});
+let giftPhotoIsOnItsWay = false;
+whenAPhotoComesTo('giftphoto', async file => {
+  if (giftPhotoIsOnItsWay) return;
+  giftPhotoIsOnItsWay = true;
+  try {
+    const photo = await PhotoEditor.shrink(file, 1280);
+    while (busy) await new Promise(soon => setTimeout(soon, 100));   // move() drops what comes while another move is on its way
+    await move('/api/unwrap', {photo});
+  } finally { giftPhotoIsOnItsWay = false; }
 });
 
 async function join(){
