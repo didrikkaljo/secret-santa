@@ -494,6 +494,28 @@ function render(){
    its top again; until then a redraw leaves the screen where the thumb scrolled it. */
 const momentNow = () => `${view.phase}|${view.turn}|${view.steal ? `${view.steal.id}|${view.steal.duel ? view.steal.duel.status : ''}` : ''}`;
 let momentDrawn = null;
+/* "Säker?" is asked about what was on the screen just then. When that has changed, the question is withdrawn, so that
+   one tap in the next steal is not the second tap of this one. */
+let askedDuring = null;
+const askingMoment = () => {
+  const s = view.steal, r = s && s.duel && s.duel.round;
+  return `${momentNow()}|${r ? roundKey(s, r) : ''}|${view.quick?.is_open ? view.quick.id : ''}`;
+};
+const somethingIsArmed = () => Boolean(armedPower || confirming || stealTarget !== null);
+function disarm(){ armedPower = null; confirming = null; stealTarget = null; }
+/* A refusal is about one tap. It goes after a while, and sooner when the game has moved on, but never before it can be read. */
+const NOTICE_MS = 9000, NOTICE_CAN_BE_READ_MS = 3500;
+let noticeShown = '', noticeCameAt = 0, noticeEnd = null, noticeDuring = null;
+function letTheNoticeGo(){
+  if (notice !== noticeShown) {
+    noticeShown = notice; noticeCameAt = Date.now(); noticeDuring = momentNow();
+    clearTimeout(noticeEnd);
+    if (notice) noticeEnd = setTimeout(render, NOTICE_MS + 50);
+    return;
+  }
+  const age = Date.now() - noticeCameAt, theGameMovedOn = momentNow() !== noticeDuring;
+  if (notice && (age > NOTICE_MS || (theGameMovedOn && age > NOTICE_CAN_BE_READ_MS))) notice = noticeShown = '';
+}
 
 function draw(){
   if (!keyring.get()) return renderJoin();
@@ -503,6 +525,9 @@ function draw(){
   const typing = document.activeElement && document.activeElement.id === 'typed';
   const thePanelIsStale = opened && momentNow() !== openedDuring;
   if (thePanelIsStale) opened = null;
+  const theQuestionIsOld = askingMoment() !== askedDuring;
+  if (theQuestionIsOld) { disarm(); askedDuring = askingMoment(); }
+  letTheNoticeGo();
   const drawing = `${momentNow()}|${opened}`;
   const scrolledTo = drawing === momentDrawn ? (app.querySelector('.screen')?.scrollTop || 0) : 0;
   const reconnecting = streamIsSilent() ? '<div class="wire-note label">Återansluter…</div>' : '';
@@ -1345,14 +1370,16 @@ app.addEventListener('keydown', e => {
 });
 app.addEventListener('click', e => {
   const target = e.target.closest('[data-do]');
+  const isATapBeside = !target && somethingIsArmed();
+  if (isATapBeside) { disarm(); return render(); }
   if (!target || target.disabled) return;
   const what = target.dataset.do;
   if (what === 'join') return join();
   if (what === 'figure') { e.preventDefault(); joinFigure = target.dataset.figure; joinSelfie = null; notice = ''; return render(); }
   if (what === 'persona') { e.preventDefault(); joinPersona = target.dataset.persona || null; notice = ''; return render(); }
-  if (what === 'open') { opened = opened === target.dataset.what ? null : target.dataset.what; openedDuring = momentNow(); notice = ''; return render(); }
+  if (what === 'open') { disarm(); opened = opened === target.dataset.what ? null : target.dataset.what; openedDuring = momentNow(); notice = ''; return render(); }
   if (what === 'close') { opened = null; return render(); }
-  if (what === 'arm_power') { armedPower = target.dataset.powerKey; notice = ''; return render(); }
+  if (what === 'arm_power') { disarm(); armedPower = target.dataset.powerKey; notice = ''; return render(); }
   if (what === 'swap_pick') {
     const id = target.dataset.player;
     swapPicks = swapPicks.includes(id) ? swapPicks.filter(p => p !== id) : [...swapPicks, id].slice(-2);
@@ -1366,9 +1393,9 @@ app.addEventListener('click', e => {
     armedPower = null; swapPicks = []; opened = null;
     return move('/api/power', body);
   }
-  if (what === 'aim') { stealTarget = Number(target.dataset.gift); notice = ''; return render(); }
+  if (what === 'aim') { disarm(); stealTarget = Number(target.dataset.gift); notice = ''; return render(); }
   if (what === 'steal') return move('/api/steal', {gift: Number(target.dataset.gift)});
-  if (what === 'confirm') { confirming = target.dataset.what; notice = ''; return render(); }
+  if (what === 'confirm') { disarm(); confirming = target.dataset.what; notice = ''; return render(); }
   if (what === 'start') { confirming = null; return move('/api/start'); }
   if (what === 'done') { confirming = null; return move('/api/done_stealing'); }
   if (what === 'pick') return move('/api/pick_duel', {category: target.dataset.category});

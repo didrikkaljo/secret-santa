@@ -212,7 +212,8 @@ body>.grain{position:fixed}
 .past b{font-weight:600}
 .past b.is{color:var(--spot-red)}
 /* snabbfråga: the page under the masthead is the question, and everyone playing in a row under the answers */
-.quick{position:absolute;left:4rem;right:4rem;top:11.8rem;bottom:1.6rem}
+.quick{position:absolute;left:4rem;right:4rem;top:11.8rem;bottom:1.6rem;display:flex;flex-direction:column}
+.quick>*{flex:none}
 .quick h1{font-size:8.4rem;margin:.8rem 15rem 1.8rem 0}
 .quick .options{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:1.6rem}
 .quick .choice{min-height:9.2rem;padding:.6rem 1.6rem;font-size:3rem;line-height:1.02}
@@ -227,7 +228,7 @@ body>.grain{position:fixed}
 .quick-seat.right .iris{box-shadow:0 0 0 .5rem var(--spot-yellow)}
 .quick-seat.right .label{color:var(--spot-yellow)}
 .quick-seat.wrong .iris{opacity:.55}
-.quick .deck{position:absolute;left:0;right:0;bottom:0;font-size:2.8rem;text-align:center}
+.quick .deck{margin-top:auto;padding-top:1rem;font-size:2.8rem;text-align:center}
 
 /* picking the duel: the ten kinds, numbered as on the phones */
 .calendar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.2rem;margin-bottom:1.2rem}
@@ -620,7 +621,7 @@ function quick(){
   const outcome = q.is_open ? `Svara på mobilen. Rätt svar ger ${q.points.right} stilpoäng.${firstToo}`
     : q.first ? `<b>${esc(nameOf(q.first))}</b> var först med rätt svar. ${pickOne(QUIPS.quickFirst, q.id)}`
     : `Ingen hade rätt. ${pickOne(QUIPS.quickNobody, q.id)}`;
-  return `<div class="quick"><span class="label red">Snabbfråga &nbsp;·&nbsp; alla svarar</span>${countdown(q)}
+  return `<div class="quick" data-fits><span class="label red">Snabbfråga &nbsp;·&nbsp; alla svarar</span>${countdown(q)}
     <h1 class="headline sentence" data-shrink>${esc(q.question)}</h1>
     <div class="options" style="--n:${q.options.length}">${choices}</div>
     <div class="quick-seats">${view.players.map(seat).join('')}</div>
