@@ -186,9 +186,9 @@ body>.grain{position:fixed}
 .ask .choice{min-height:9.2rem;padding:.6rem 1.6rem;font-size:3rem;line-height:1.02}
 .ask .choice .disc{font-size:3.1rem}
 /* five answers (Känner du familjen?): narrower boxes, so a long name needs smaller type to stay inside */
-.ask .options.many .choice{font-size:2.5rem;padding:.6rem 1.1rem;gap:.9rem}
-.ask .options.many .choice .disc{font-size:2.6rem}
-.ask .options.many .choice span:last-child{min-width:0;overflow-wrap:anywhere}
+.ask .options.many .choice,.quick .options.many .choice{font-size:2.5rem;padding:.6rem 1.1rem;gap:.9rem}
+.ask .options.many .choice .disc,.quick .options.many .choice .disc{font-size:2.6rem}
+.ask .options.many .choice span:last-child,.quick .options.many .choice span:last-child{min-width:0;overflow-wrap:anywhere}
 /* a closed round: the answer and who took it matter more than the question now */
 .ask h2.asked{font-size:5.4rem;margin-bottom:1.2rem}
 .ask .options.answered .choice{min-height:6.6rem}
@@ -623,7 +623,7 @@ function quick(){
     : `Ingen hade rätt. ${pickOne(QUIPS.quickNobody, q.id)}`;
   return `<div class="quick" data-fits><span class="label red">Snabbfråga &nbsp;·&nbsp; alla svarar</span>${countdown(q)}
     <h1 class="headline sentence" data-shrink>${esc(q.question)}</h1>
-    <div class="options" style="--n:${q.options.length}">${choices}</div>
+    <div class="options ${q.options.length > 4 ? 'many' : ''}" style="--n:${q.options.length}">${choices}</div>
     <div class="quick-seats">${view.players.map(seat).join('')}</div>
     <p class="deck">${q.out_of_time && !q.is_open ? 'Tiden tog slut. ' : ''}${outcome}</p></div>`;
 }
